@@ -1,0 +1,117 @@
+﻿* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100vh;
+}
+
+/* Contenedor principal en pantalla completa */
+.Contenedor_Principal {
+    display: flex;
+    width: 100%;
+    min-height: 100vh;
+    background-color: black;
+}
+
+/* COLUMNA IZQUIERDA: Menú Lateral */
+.Container {
+    background-color: rgb(24, 24, 62);
+    width: min(100%, 300px);
+    min-height: 100vh;
+    padding: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0; /* Asegura que el menú nunca se encoja */
+}
+
+.Menu {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+
+    .Encabezado {
+        color: white;
+        text-align: center;
+        margin-bottom: 1.5rem;
+
+        h2 {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 0.3rem;
+        }
+
+        p {
+            color: whitesmoke;
+            font-size: 0.85rem;
+            margin: 0;
+        }
+    }
+
+    nav {
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+    }
+
+    .nav {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        padding-left: 0;
+        list-style: none;
+        height: 100%;
+
+        .nav-item {
+            margin-bottom: 12px;
+            width: 100%;
+            border-radius: 7px;
+            transition: background-color 0.3s ease;
+
+            .nav-link {
+                color: #a0a5b5;
+                text-decoration: none;
+                display: flex;
+                align-items: center;
+                padding: 10px 15px;
+                border-radius: 7px;
+                width: 100%;
+
+                i {
+                    font-size: 1.1rem;
+                }
+            }
+
+            &:hover {
+                background-color: dodgerblue;
+
+                .nav-link {
+                    color: white;
+                }
+            }
+        }
+    }
+}
+
+/* COLUMNA DERECHA: Zona donde se inyectan las vistas secundarias */
+.Admin-Page {
+    flex: 1 1 auto; /* Ocupa el 100% del espacio sobrante a la derecha */
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.Container2 {
+    display: flex;
+    flex-direction: column;
+    background-color: white; /* Puedes cambiar este fondo por el que gustes */
+    flex: 1;
+    padding: 2rem;
+    color: white;
+}

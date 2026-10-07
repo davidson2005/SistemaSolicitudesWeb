@@ -1,0 +1,122 @@
+﻿@model SistemaSolicitudesWeb.ViewModels.LoginViewModels.ViewModelsLogin;
+@{
+    ViewData["Title"] = "Login";
+    Layout = "Login/_VistaPrincipal";
+}
+
+<link rel="stylesheet" href="~/css/Login/Index.css" asp-append-version="true" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<main class="container-login">
+    <div class="container">
+        <div class="column1">
+            <div class="recuadro-info">
+                <p class="cuadrado"></p>
+                <h2>Portal de Mantenimiento</h2>
+                <p class="info">
+                    Optimización y control de Infraestructura para el TecNM Campus Campeche. Gestión eficiente para una comunidad de excelencia.
+                </p>
+
+                <div class="info-bottom">
+                    <div class="row1">
+                        <p></p>
+                    </div>
+                    <div class="row2">
+                        <h5>
+                            Excelencia Tecnológica
+                            <p>Infraestructura de Vanguardia</p>
+                        </h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="column2">
+            <div class="login-form">
+                <h2>
+                    Sistema de Gestión de Mantenimiento
+                    <p class="info-label">Inicia Sesión para continuar</p>
+                </h2>
+
+                <form asp-controller="Login" asp-action="Index" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <!-- Contenedor para mostrar alertas si falla el login o las validaciones -->
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="form-group">
+                        <label asp-for="Email" class="form-control1">Correo Institucional</label>
+                        <input asp-for="Email" class="form-control" placeholder="✉️ usuario@campeche.tecnm.mx" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Password" class="form-control2">Contraseña</label>
+                        <div class="input-group">
+                            <input asp-for="Password" class="form-control" placeholder="🔒 *****" type="password" id="passwordInput" />
+                            <span class="input-group-text" id="togglePassword"><i class="bi bi-eye-fill"></i></span>
+                        </div>
+                        <span asp-validation-for="Password" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-control3">Selecciona tu Rol</label>
+                        <div class="Roles">
+                            <label class="rol">
+                                <input type="radio" asp-for="Rol" value="Usuario">
+                                <i class="bi bi-person"></i>
+                                <span>USUARIO</span>
+                            </label>
+
+                            <label class="rol">
+                                <input type="radio" asp-for="Rol" value="Administrador">
+                                <i class="bi bi-shield"></i>
+                                <span>ADMINISTRADOR</span>
+                            </label>
+
+                            <label class="rol">
+                                <input type="radio" asp-for="Rol" value="Tecnico">
+                                <i class="bi bi-tools"></i>
+                                <span>TECNICO</span>
+                            </label>
+
+                            <label class="rol">
+                                <input type="radio" asp-for="Rol" value="Encargado">
+                                <i class="bi bi-clipboard"></i>
+                                <span>ENCARGADO</span>
+                            </label>
+                        </div>
+                        <span asp-validation-for="Rol" class="text-danger"></span>
+                    </div>
+
+                    <div class="check-principal">
+                        <div class="check-contenido1">
+                            <input type="checkbox" asp-for="Recordarme">
+                            <label>Recordarme</label>
+                        </div>
+
+                        <div class="check-contenido2">
+                            <a asp-action="RecuperarContraseña" class="btn">¿Olvidaste tu contraseña?</a>
+                        </div>
+
+                        <div class="check-contenido3">
+                            <!-- Botón ajustado sin el atributo asp-action repetido -->
+                            <button type="submit" class="btn btn-primary ">Iniciar sesión</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="info-text">
+                    <h6>TECNOLÓGICO NACIONAL DE MÉXICO</h6>
+                    <p>Campus Campeche</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+@section Scripts {
+    <!-- Scripts para habilitar la validación dinámica en el cliente de ASP.NET Core -->
+    @* <partial name="_ValidationScriptsPartial" /> *@
+    <script src="~/js/Login/ver_contraseña.js" asp-append-version="true"></script>
+}

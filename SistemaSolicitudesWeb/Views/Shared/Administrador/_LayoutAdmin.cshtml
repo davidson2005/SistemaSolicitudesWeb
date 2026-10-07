@@ -1,0 +1,85 @@
+﻿<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title>@ViewBag.Title - Sistema de Mantenimiento</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+ <link rel="stylesheet" href="~/css/Admin/Admin.css" />
+</head>
+<body>
+
+        <main class="Contenedor_Principal">
+        
+        <!-- COLUMNA IZQUIERDA: Menú Lateral Fijo -->
+        <div class="Container">
+            <header class="Menu">
+                <div class="Encabezado">
+                    <h2>Sistema de Mantenimiento</h2>
+                    <p>Administración Central</p>
+                </div>
+                <nav>
+                    <ul class="nav">
+                        <li class="nav-item" >
+                            <a class="nav-link" asp-controller="Admin" asp-action="DashBoardPrincipal">
+                                <i class="bi bi-house-door-fill me-2"></i>
+                                <span>Inicio</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Admin" asp-action="Solicitudes">
+                                <i class="bi bi-file-text-fill me-2"></i>
+                                <span>Solicitudes</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Admin" asp-action="Ordenes">
+                                <i class="bi bi-receipt-cutoff me-2"></i>
+                                <span>Órdenes de Trabajo</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Admin" asp-action="Reportes">
+                                <i class="bi bi-file-earmark-text me-2"></i>
+                                <span>Reportes</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Admin" asp-action="Herramientas">
+                                <i class="bi bi-tools me-2"></i>
+                                <span>Herramientas</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Admin" asp-action="Empleados">
+                                <i class="bi bi-person-workspace me-2"></i>
+                                <span>Empleados</span>
+                            </a>
+                        </li>
+                        <li class="nav-item mt-auto">
+                            <a class="nav-link text-danger" asp-controller="Account" asp-action="Logout">
+                                <i class="bi bi-box-arrow-left me-2"></i>
+                                <span>Cerrar sesión</span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </header>
+        </div>
+
+        <!-- COLUMNA DERECHA: Zona de Vistas / RenderBody -->
+        <section class="Admin-Page">
+            <div class="Container2">
+                @RenderBody()
+            </div>
+         
+        </section>
+
+    </main>
+
+
+</body>
+</html>
