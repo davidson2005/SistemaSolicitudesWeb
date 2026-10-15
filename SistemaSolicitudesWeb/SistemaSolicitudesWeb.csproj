@@ -26,4 +26,8 @@
     <ProjectReference Include="..\SistemaSolicitudesInfrastructure\SistemaSolicitudesInfrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="wwwroot\js\Admin\" />
+  </ItemGroup>
+
 </Project>

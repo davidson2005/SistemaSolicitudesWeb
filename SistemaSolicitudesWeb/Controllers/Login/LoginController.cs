@@ -1,20 +1,19 @@
 ﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
+using SistemaSolicitudesWeb.Services.Api;
+using SistemaSolicitudesWeb.Services.Api.Dtos;
 using SistemaSolicitudesWeb.ViewModels.LoginViewModels;
 using System.Security.Claims;
-using System.Text.Json;
 namespace SistemaSolicitudesWeb.Controllers.Login
 {
     public class LoginController : Controller
     {
-        private readonly IHttpClientFactory _httpClientFactory;
-        private readonly IConfiguration _configuration;
+        private readonly IApiService _apiService;
 
-        public LoginController(IHttpClientFactory httpClientFactory, IConfiguration configuration)
+        public LoginController(IApiService apiService)
         {
-            _httpClientFactory = httpClientFactory;
-            _configuration = configuration;
+            _apiService = apiService;
         }
 
         [HttpGet]
@@ -32,65 +31,35 @@ namespace SistemaSolicitudesWeb.Controllers.Login
             {
                 return View(model);
             }
-            //creamos el cliente HTTP
-            var client = _httpClientFactory.CreateClient();
-            // Configuramos la URL del endpoint de login
+
             var loginData = new
             {
                 Correo = model.Email,
                 Contrasena = model.Password,
                 Rol = model.Rol?.Trim() // Aseguramos que no haya espacios en blanco
             };
-            // Serializamos los datos de login a JSON
-            var jsonContent = new StringContent(
-                System.Text.Json.JsonSerializer.Serialize(loginData),
-                System.Text.Encoding.UTF8,
-                "application/json");
-            // Obtenemos la URL base de la API desde la configuración
-            string baseUrl = _configuration["ApiSettings:BaseUrl"]!;
-            var response = await client.PostAsync($"{baseUrl}/api/Authenthi/Login", jsonContent);
-            // Verificamos si la respuesta fue exitosa
-            if (response.IsSuccessStatusCode)
+
+            // ApiService se encarga de la URL base, el JSON y los errores de conexión
+            var resultado = await _apiService.PostAsync("api/Authenthi/Login", loginData);
+
+            if (resultado.SinConexion)
             {
-                // Leemos el contenido de la respuesta
-                var responseBody = await response.Content.ReadAsStringAsync();
+                ModelState.AddModelError(string.Empty, "No se pudo conectar con el servidor. Intenta de nuevo más tarde.");
+                return View(model);
+            }
 
-                // Permitir lectura insensible a mayúsculas/minúsculas para el JSON
-                var jsonOptions = new JsonDocumentOptions { AllowTrailingCommas = true };
-                using var doc = JsonDocument.Parse(responseBody, jsonOptions);
-                var root = doc.RootElement;
+            // La lectura del JSON no distingue mayúsculas/minúsculas ('token' o 'Token')
+            var login = resultado.Exito ? resultado.Leer<LoginRespuestaDto>() : null;
+            var token = login?.Token;
 
-                // Búsqueda flexible de la propiedad Token (por si la API manda 'token' o 'Token')
-                string? token = null;
-                if (root.TryGetProperty("token", out var tokenElem) || root.TryGetProperty("Token", out tokenElem))
-                {
-                    token = tokenElem.GetString();
-                }
-
+            if (resultado.Exito)
+            {
                 if (!string.IsNullOrEmpty(token))
                 {
-                    string rol = string.Empty;
-                    string nombre = string.Empty;
-                    string correo = string.Empty;
-
                     // Extraer los datos del objeto usuario retornado por la API
-                    if (root.TryGetProperty("user", out var usuarioElement) || root.TryGetProperty("User", out usuarioElement))
-                    {
-                        if (usuarioElement.TryGetProperty("rol", out var rolElem) || usuarioElement.TryGetProperty("Rol", out rolElem))
-                        {
-                            rol = rolElem.GetString() ?? string.Empty;
-                        }
-
-                        if (usuarioElement.TryGetProperty("nombre", out var nomElem) || usuarioElement.TryGetProperty("Nombre", out nomElem))
-                        {
-                            nombre = nomElem.GetString() ?? string.Empty;
-                        }
-
-                        if (usuarioElement.TryGetProperty("correo", out var mailElem) || usuarioElement.TryGetProperty("Correo", out mailElem))
-                        {
-                            correo = mailElem.GetString() ?? string.Empty;
-                        }
-                    }
+                    string rol = login!.User?.Rol ?? string.Empty;
+                    string nombre = login.User?.Nombre ?? string.Empty;
+                    string correo = login.User?.Correo ?? string.Empty;
 
                     string rolNormalizado = rol?.Trim().ToUpperInvariant() ?? string.Empty;
 

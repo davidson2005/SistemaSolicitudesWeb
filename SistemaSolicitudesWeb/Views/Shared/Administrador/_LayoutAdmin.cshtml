@@ -9,8 +9,11 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
 
  <link rel="stylesheet" href="~/css/Admin/Admin.css" />
+
+    <!-- Cliente de peticiones compartido por todas las vistas de administración -->
+    <script src="~/js/apiClient.js" asp-append-version="true"></script>
 </head>
-<body>
+<body data-url-login="@Url.Action("Index", "Login")">
 
         <main class="Contenedor_Principal">
         
@@ -72,6 +75,49 @@
 
         <!-- COLUMNA DERECHA: Zona de Vistas / RenderBody -->
         <section class="Admin-Page">
+            @{
+                // Datos del usuario desde los claims creados en LoginController
+                var nombreUsuario = User.Identity?.Name ?? "Usuario";
+                var rolUsuario = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "";
+                rolUsuario = rolUsuario.Length > 0
+                    ? char.ToUpper(rolUsuario[0]) + rolUsuario.Substring(1).ToLower()
+                    : rolUsuario;
+                var iniciales = string.Concat(nombreUsuario
+                    .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                    .Take(2)
+                    .Select(p => char.ToUpper(p[0])));
+            }
+
+            <!-- BARRA SUPERIOR: fija, fuera de la zona que se reemplaza con fetch -->
+            <header class="Barra-Superior">
+                <div class="Buscador" id="buscador"
+                     data-url-buscar="@Url.Action("Buscar", "Admin")"
+                     data-url-solicitud="@Url.Action("Solicitudes", "Admin")"
+                     data-url-tecnico="@Url.Action("Empleados", "Admin")"
+                     data-url-herramienta="@Url.Action("Herramientas", "Admin")"
+                     data-url-material="@Url.Action("Herramientas", "Admin")">
+                    <i class="bi bi-search"></i>
+                    <input type="search" id="buscadorGlobal" placeholder="Buscar folio, técnico o recurso..."
+                           autocomplete="off" role="combobox" aria-expanded="false" aria-controls="resultadosBusqueda" />
+                    <ul class="Resultados-Busqueda" id="resultadosBusqueda" role="listbox" hidden></ul>
+                </div>
+
+                <div class="Barra-Acciones">
+                    <button type="button" class="Notificaciones" id="btnNotificaciones" title="Notificaciones">
+                        <i class="bi bi-bell"></i>
+                        <span class="Punto-Notificacion" id="puntoNotificacion" hidden></span>
+                    </button>
+
+                    <div class="Usuario">
+                        <div class="Usuario-Datos">
+                            <span class="Usuario-Nombre">@nombreUsuario</span>
+                            <span class="Usuario-Rol">@rolUsuario</span>
+                        </div>
+                        <div class="Usuario-Avatar">@iniciales</div>
+                    </div>
+                </div>
+            </header>
+
             <div class="Container2">
                 @RenderBody()
             </div>
@@ -80,6 +126,10 @@
 
     </main>
 
-
+    <script src="~/js/Admin/Menu.js" asp-append-version="true"></script>
+    <!-- Intercepta los clics del menú y carga cada vista con fetch dentro de .Container2 -->
+    <script src="~/js/Admin/Navegacion.js" asp-append-version="true"></script>
+    <!-- Buscador de la barra superior con debounce -->
+    <script src="~/js/Admin/Buscador.js" asp-append-version="true"></script>
 </body>
 </html>

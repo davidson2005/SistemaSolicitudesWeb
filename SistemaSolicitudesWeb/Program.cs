@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using SistemaSolicitudesInfrastructure.Data;
+using SistemaSolicitudesWeb.Services.Api;
+using System.Net.Http.Headers;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,7 +15,16 @@ builder.Services.AddDbContext<AplicacionDbContext>(options =>
 
 builder.Services.AddControllersWithViews();
 
-builder.Services.AddHttpClient();
+// Typed Client para la API: URL base, encabezados y timeout en un solo lugar
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient<IApiService, ApiService>(client =>
+{
+    var baseUrl = builder.Configuration["ApiSettings:BaseUrl"]
+        ?? throw new InvalidOperationException("Falta ApiSettings:BaseUrl en appsettings.");
+    client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+    client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
 
 // Autenticación basada en Cookies para el sitio web MVC
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

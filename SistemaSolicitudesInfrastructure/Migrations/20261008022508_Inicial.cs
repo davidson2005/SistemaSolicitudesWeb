@@ -3,10 +3,12 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
+#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
+
 namespace SistemaSolicitudesInfrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class Inicial : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -50,6 +52,24 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_EstadosHerramienta", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Materiales",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Nombre = table.Column<string>(type: "varchar(50)", nullable: false),
+                    UnidadMedida = table.Column<string>(type: "varchar(20)", nullable: false),
+                    CantidadDisponible = table.Column<int>(type: "int", nullable: false),
+                    CantidadMinima = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Materiales", x => x.Id);
+                    table.CheckConstraint("CK_Material_CantidadDisponible", "[CantidadDisponible] >= 0");
+                    table.CheckConstraint("CK_Material_CantidadMinima", "[CantidadMinima] >= 0");
                 });
 
             migrationBuilder.CreateTable(
@@ -171,7 +191,6 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                 columns: table => new
                 {
                     Folio = table.Column<string>(type: "nvarchar(10)", nullable: false),
-                    Tipo_Servicio = table.Column<string>(type: "nvarchar(20)", nullable: false),
                     Descripcion_Servicio = table.Column<string>(type: "nvarchar(50)", nullable: false),
                     AreaID_Solicitante = table.Column<int>(type: "int", nullable: false),
                     UsuarioId_Solicitante = table.Column<int>(type: "int", nullable: false),
@@ -206,6 +225,13 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     AreaId = table.Column<int>(type: "int", nullable: false),
                     TecnicoIdAsignado = table.Column<int>(type: "int", nullable: true),
                     FechaRealizacion = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    TrabajoARealizar = table.Column<string>(type: "nvarchar(200)", nullable: false),
+                    TrabajoRealizado = table.Column<string>(type: "nvarchar(200)", nullable: true),
+                    Ejecucion = table.Column<string>(type: "nvarchar(10)", nullable: false),
+                    ProveedorExterno = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    AprobadoPorId = table.Column<int>(type: "int", nullable: true),
+                    FechaAprobacion = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    FechaVerificacion = table.Column<DateTime>(type: "datetime2", nullable: true),
                     UsuarioId_Verificador = table.Column<int>(type: "int", nullable: true),
                     TipoGestion = table.Column<string>(type: "nvarchar(20)", nullable: false),
                     Estado = table.Column<string>(type: "nvarchar(25)", nullable: false)
@@ -232,6 +258,12 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
+                        name: "FK_OrdenesDeTrabajo_Usuarios_AprobadoPorId",
+                        column: x => x.AprobadoPorId,
+                        principalTable: "Usuarios",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
                         name: "FK_OrdenesDeTrabajo_Usuarios_TecnicoIdAsignado",
                         column: x => x.TecnicoIdAsignado,
                         principalTable: "Usuarios",
@@ -251,7 +283,12 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                 {
                     Num_Control = table.Column<int>(type: "int", nullable: false),
                     Cod_Herramientas = table.Column<int>(type: "int", nullable: false),
-                    Cantidad_Utilizada = table.Column<int>(type: "int", nullable: false)
+                    Cantidad_Utilizada = table.Column<int>(type: "int", nullable: false),
+                    TecnicoId = table.Column<int>(type: "int", nullable: false),
+                    FechaPrestamo = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    FechaDevolucion = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    Estado = table.Column<string>(type: "nvarchar(20)", nullable: false),
+                    Observaciones = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -268,6 +305,48 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         principalTable: "OrdenesDeTrabajo",
                         principalColumn: "Num_control",
                         onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_OrdenHerramientas_Usuarios_TecnicoId",
+                        column: x => x.TecnicoId,
+                        principalTable: "Usuarios",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "OrdenMateriales",
+                columns: table => new
+                {
+                    Num_Control = table.Column<int>(type: "int", nullable: false),
+                    MaterialId = table.Column<int>(type: "int", nullable: false),
+                    Cantidad_Utilizada = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_OrdenMateriales", x => new { x.Num_Control, x.MaterialId });
+                    table.ForeignKey(
+                        name: "FK_OrdenMateriales_Materiales_MaterialId",
+                        column: x => x.MaterialId,
+                        principalTable: "Materiales",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_OrdenMateriales_OrdenesDeTrabajo_Num_Control",
+                        column: x => x.Num_Control,
+                        principalTable: "OrdenesDeTrabajo",
+                        principalColumn: "Num_control",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.InsertData(
+                table: "Roles",
+                columns: new[] { "Id", "RolNombre" },
+                values: new object[,]
+                {
+                    { 1, "Administrador" },
+                    { 2, "Tecnico" },
+                    { 3, "Encargado" },
+                    { 4, "Solicitante" }
                 });
 
             migrationBuilder.CreateIndex(
@@ -289,6 +368,11 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                 name: "IX_Herramientas_EstadoActualId",
                 table: "Herramientas",
                 column: "EstadoActualId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_OrdenesDeTrabajo_AprobadoPorId",
+                table: "OrdenesDeTrabajo",
+                column: "AprobadoPorId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_OrdenesDeTrabajo_AreaId",
@@ -319,6 +403,16 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                 name: "IX_OrdenHerramientas_Cod_Herramientas",
                 table: "OrdenHerramientas",
                 column: "Cod_Herramientas");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_OrdenHerramientas_TecnicoId",
+                table: "OrdenHerramientas",
+                column: "TecnicoId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_OrdenMateriales_MaterialId",
+                table: "OrdenMateriales",
+                column: "MaterialId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Solicitudes_AreaID_Solicitante",
@@ -354,7 +448,13 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                 name: "OrdenHerramientas");
 
             migrationBuilder.DropTable(
+                name: "OrdenMateriales");
+
+            migrationBuilder.DropTable(
                 name: "Herramientas");
+
+            migrationBuilder.DropTable(
+                name: "Materiales");
 
             migrationBuilder.DropTable(
                 name: "OrdenesDeTrabajo");

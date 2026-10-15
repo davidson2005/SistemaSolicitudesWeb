@@ -30,5 +30,7 @@ namespace SistemaSolicitudesCore.Entidades
         public ICollection<Solicitud> SolicitudesCreadas { get; set; } = new List<Solicitud>();
         public ICollection<OrdenDeTrabajo> OrdenesComoTecnico { get; set; } = new List<OrdenDeTrabajo>();
         public ICollection<OrdenDeTrabajo> OrdenesComoVerificador { get; set; } = new List<OrdenDeTrabajo>();
+        public ICollection<OrdenDeTrabajo> OrdenesComoAprobador { get; set; } = new List<OrdenDeTrabajo>();
+        public ICollection<OrdenHerramienta> HerramientasPrestadas { get; set; } = new List<OrdenHerramienta>();
     }
 }

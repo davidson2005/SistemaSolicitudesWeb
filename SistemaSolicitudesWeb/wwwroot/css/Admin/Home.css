@@ -1,0 +1,31 @@
+﻿/* Botón principal relleno en azul marino */
+.btn-navy {
+    background-color: rgb(24, 24, 62);
+    border-color: rgb(24, 24, 62);
+    color: #ffffff;
+}
+
+    .btn-navy:hover, .btn-navy:focus {
+        background-color: white;
+        border-color: rgb(24, 24, 62);
+        color: black;
+    }
+
+/* Botones secundarios con borde en azul marino */
+.btn-outline-navy {
+    background-color: transparent;
+    border-color: rgb(24, 24, 62);
+    color: rgb(24, 24, 62);
+}
+
+    .btn-outline-navy:hover, .btn-outline-navy:focus {
+        background-color: rgb(24, 24, 62);
+        border-color: rgb(24, 24, 62);
+        color: #ffffff;
+    }
+
+.card-navy {
+    background-color: rgb(24, 24, 62);
+    border-color: rgb(24, 24, 62);
+    color: #ffffff;
+}

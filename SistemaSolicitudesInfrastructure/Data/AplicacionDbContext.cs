@@ -24,6 +24,8 @@ namespace SistemaSolicitudesInfrastructure.Data
         public DbSet<TipoServicio> TiposDeServicio { get; set; }
         public DbSet<CondicionHerramienta> CondicionesHerramienta { get; set; }
         public DbSet<EstadoHerramienta> EstadosHerramienta { get; set; }
+        public DbSet<Material> Materiales { get; set; }
+        public DbSet<OrdenMaterial> OrdenMateriales { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -47,6 +49,16 @@ namespace SistemaSolicitudesInfrastructure.Data
                 .HasConversion<string>()
                 .HasColumnType("nvarchar(20)");
 
+            modelBuilder.Entity<OrdenDeTrabajo>()
+                .Property(o => o.Ejecucion)
+                .HasConversion<string>()
+                .HasColumnType("nvarchar(10)");
+
+            modelBuilder.Entity<OrdenHerramienta>()
+                .Property(oh => oh.Estado)
+                .HasConversion<string>()
+                .HasColumnType("nvarchar(20)");
+
             // ==========================================
             // 2. CONFIGURACIÓN ENTIDAD PUENTE (N:M)
             // ==========================================
@@ -64,6 +76,30 @@ namespace SistemaSolicitudesInfrastructure.Data
                 .WithMany(h => h.OrdenHerramientas)
                 .HasForeignKey(oh => oh.Cod_Herramientas)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // Entidad puente Orden - Material (N:M)
+            modelBuilder.Entity<OrdenMaterial>()
+                .HasKey(om => new { om.Num_Control, om.MaterialId });
+
+            modelBuilder.Entity<OrdenMaterial>()
+                .HasOne(om => om.OrdenDeTrabajo)
+                .WithMany(o => o.OrdenMateriales)
+                .HasForeignKey(om => om.Num_Control)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<OrdenMaterial>()
+                .HasOne(om => om.Material)
+                .WithMany(m => m.OrdenMateriales)
+                .HasForeignKey(om => om.MaterialId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Evita cantidades negativas en el inventario desde la BD
+            modelBuilder.Entity<Material>()
+                .ToTable(t =>
+                {
+                    t.HasCheckConstraint("CK_Material_CantidadDisponible", "[CantidadDisponible] >= 0");
+                    t.HasCheckConstraint("CK_Material_CantidadMinima", "[CantidadMinima] >= 0");
+                });
 
             // ==========================================
             // 3. MAPEO EXPLÍCITO DE RELACIONES A USUARIO
@@ -83,6 +119,13 @@ namespace SistemaSolicitudesInfrastructure.Data
                 .HasForeignKey(o => o.UsuarioId_Verificador)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // OrdenDeTrabajo -> Usuario que aprueba
+            modelBuilder.Entity<OrdenDeTrabajo>()
+                .HasOne(o => o.AprobadoPor)
+                .WithMany(u => u.OrdenesComoAprobador)
+                .HasForeignKey(o => o.AprobadoPorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             // Solicitud -> Usuario Solicitante
             modelBuilder.Entity<Solicitud>()
                 .HasOne(s => s.Usuario_Solicitante)
@@ -97,12 +140,30 @@ namespace SistemaSolicitudesInfrastructure.Data
                 .HasForeignKey(o => o.Folio_Solicitud)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // OrdenHerramienta -> Técnico que tiene la herramienta prestada
+            modelBuilder.Entity<OrdenHerramienta>()
+                .HasOne(oh => oh.Tecnico)
+                .WithMany(u => u.HerramientasPrestadas)
+                .HasForeignKey(oh => oh.TecnicoId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             // ==========================================
             // 4. ÍNDICES ÚNICOS
             // ==========================================
             modelBuilder.Entity<Usuario>()
                 .HasIndex(u => u.Correo)
                 .IsUnique();
+
+            // ==========================================
+            // 5. DATOS SEMILLA (ROLES)
+            // ==========================================
+            // RolNombre debe coincidir con el valor que manda el login (Views/Login/Index.cshtml)
+            modelBuilder.Entity<Rol>().HasData(
+                new Rol { Id = 1, RolNombre = "Administrador" },
+                new Rol { Id = 2, RolNombre = "Tecnico" },
+                new Rol { Id = 3, RolNombre = "Encargado" },
+                new Rol { Id = 4, RolNombre = "Solicitante" }
+            );
 
         }
     }

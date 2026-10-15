@@ -14,10 +14,6 @@ namespace SistemaSolicitudesCore.Entidades
         [Column(TypeName = "nvarchar(10)")]
         public string Folio { get; set; } = string.Empty;
 
-        [Column(TypeName = "nvarchar(20)")]
-        [Required(ErrorMessage = "El tipo de servicio es requerido")]
-        public string Tipo_Servicio { get; set; } = string.Empty;
-
         [Column(TypeName = "nvarchar(50)")]
         [Required(ErrorMessage = "La descripción es requerida")]
         public string Descripcion_Servicio { get; set; } = string.Empty;

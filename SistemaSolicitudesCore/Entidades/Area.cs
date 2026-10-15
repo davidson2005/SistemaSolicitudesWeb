@@ -23,6 +23,6 @@ namespace SistemaSolicitudesCore.Entidades
 
         public ICollection<Usuario>? Usuarios { get; set; } = new List<Usuario>();
         public ICollection<OrdenDeTrabajo> OrdenesDeTrabajo { get; set; } = new List<OrdenDeTrabajo>();
-        public ICollection<Solicitud>? Herramientas { get; set; } = new List<Solicitud>();
+        public ICollection<Herramienta> Herramientas { get; set; } = new List<Herramienta>();
     }
 }

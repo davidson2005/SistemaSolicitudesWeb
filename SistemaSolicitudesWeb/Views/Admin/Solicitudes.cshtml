@@ -1,0 +1,86 @@
+﻿@{
+    ViewData["Title"] = "Panel de Solicitudes";
+}
+
+<link rel="stylesheet" href="~/css/Admin/Solicitud.css" />
+
+<div class="container-fluid p-2" id="vistaSolicitudes"
+     data-url-solicitudes="@Url.Action("ObtenerSolicitudes", "Admin")"
+     data-folio="@ViewData["Folio"]">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold m-0 text-dark">Solicitudes</h2>
+            <p class="text-muted m-0">Gestion integral de requerimientos de mantenimiento institucional</p>
+        </div>
+        <div class="Agregar text-end">
+            <button class="btn btn-primary" id="btnNuevaSolicitud"><i class="bi bi-plus-circle"></i> Nueva Solicitud</button>
+        </div>
+    </div>
+
+    <!-- Altura ampliada con relleno vertical (py-4) -->
+    <div class="container-fluid border-navy-2 d-flex gap-4 flex-wrap px-4 py-4 mb-4 align-items-center rounded-3 bg-white">
+        <p class="form-label me-2 mb-0 fw-semibold">FILTRAR POR:</p>
+        <!-- data-estado debe coincidir con EstadoSolicitud (vacío = todas) -->
+        <div class="Filtrar d-flex flex-row flex-wrap gap-2 align-items-center">
+            <button type="button" class="btn btn-outline-navy rounded-pill active" data-estado="">Todas</button>
+            <button type="button" class="btn btn-outline-navy rounded-pill" data-estado="Pendiente">Pendientes</button>
+            <button type="button" class="btn btn-outline-navy rounded-pill" data-estado="EnProceso">En proceso</button>
+            <button type="button" class="btn btn-outline-navy rounded-pill" data-estado="Completada">Completadas</button>
+            <button type="button" class="btn btn-outline-navy rounded-pill" data-estado="Cancelada">Canceladas</button>
+        </div>
+
+        <!-- Aparece cuando se llega desde el buscador con ?folio= -->
+        <span class="badge rounded-pill text-bg-light border d-none" id="filtroFolio">
+            Folio: <span id="filtroFolioTexto"></span>
+            <button type="button" class="btn-close btn-close-sm ms-1 align-middle" id="btnQuitarFolio" aria-label="Quitar filtro de folio" style="font-size:0.6rem;"></button>
+        </span>
+
+        <div class="d-flex flex-row ms-auto justify-content-end">
+            <select id="ordenSolicitudes" class="rounded-3 form-select w-auto" aria-label="Ordenar por">
+                <option value="recientes" selected>Más recientes</option>
+                <option value="antiguas">Menos recientes</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm p-4 rounded-3 mb-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light text-uppercase small text-muted">
+                    <tr>
+                        <th>Folio</th>
+                        <th>Tipo de Servicio</th>
+                        <th>Descripción</th>
+                        <th>Solicitante</th>
+                        <th>Área</th>
+                        <th>Fecha</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <!-- El contenido de tbody se llena dinámicamente desde la API (TablaSolicitudes.js) -->
+                <tbody id="tbodySolicitudes" class="small">
+                    <tr id="filaCargando">
+                        <td colspan="7" class="text-center text-muted py-4">
+                            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                            Cargando solicitudes...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Paginación (TablaSolicitudes.js quita d-none cuando hay registros) -->
+        <div class="d-flex justify-content-between align-items-center mt-2 d-none" id="paginacionSolicitudes">
+            <small class="text-muted" id="paginacionTexto">Mostrando 0 de 0 registros</small>
+            <div class="btn-group btn-group-sm">
+                <button class="btn btn-outline-secondary" id="btnPaginaAnterior"><i class="bi bi-chevron-left"></i></button>
+                <button class="btn btn-outline-secondary" id="btnPaginaSiguiente"><i class="bi bi-chevron-right"></i></button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="~/js/Admin/TablaSolicitudes.js" asp-append-version="true"></script>
+<script src="~/js/Admin/Solicitudes.js" asp-append-version="true"></script>

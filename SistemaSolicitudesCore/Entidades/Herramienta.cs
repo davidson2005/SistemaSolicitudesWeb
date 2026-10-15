@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text;
@@ -35,6 +36,19 @@ namespace SistemaSolicitudesCore.Entidades
             public string Marca { get; set; } = string.Empty;
 
         public ICollection<OrdenHerramienta> OrdenHerramientas { get; set; } = new List<OrdenHerramienta>();
+
+        // Piezas que siguen prestadas (no devueltas). Requiere cargar OrdenHerramientas con Include.
+        [NotMapped]
+        public int CantidadPrestada => OrdenHerramientas
+            .Where(oh => oh.Estado == EstadoPrestamo.Prestada)
+            .Sum(oh => oh.Cantidad_Utilizada);
+
+        // Piezas que se pueden prestar en este momento
+        [NotMapped]
+        public int CantidadDisponible => Math.Max(0, Cantidad - CantidadPrestada);
+
+        // Indica si se puede prestar la cantidad pedida
+        public bool PuedePrestar(int cantidad) => cantidad > 0 && cantidad <= CantidadDisponible;
        
     }
 

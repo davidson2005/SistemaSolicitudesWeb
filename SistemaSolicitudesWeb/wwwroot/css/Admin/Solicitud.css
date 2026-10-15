@@ -1,0 +1,25 @@
+﻿.border-navy-2 {
+    border: 2px solid rgb(24, 24, 62) !important;
+}
+.Agregar {
+    .btn {
+        background-color: rgb(24, 24, 62) !important;
+        border-color: rgb(24, 24, 62) ;
+    }
+}
+.Filtrar{
+
+    .btn-outline-navy {
+        background-color: rgb(24, 24, 62) ;
+        color:white;
+     }
+
+    .btn-outline-navy:hover, .btn-outline-navy:focus, .btn-outline-navy.active{
+        background-color:white;
+        color:black;
+        border-color:black;
+    }
+
+}
+
+

@@ -1,12 +1,14 @@
 ﻿@{
      ViewData["Title"] = "Panel de Administración";
-   Layout = "Administrador/_LayoutAdmin";
+ /*  Layout = "Administrador/_LayoutAdmin"; */
 }
 
-<link rel="stylesheet" href="~/css/Admin/Home.css" />
+<link rel="stylesheet" href="~/css/Admin/Home.css"/>
 
 
-<div class="container-fluid p-2">
+<div class="container-fluid p-2" id="dashboardPrincipal"
+     data-url-resumen="@Url.Action("ObtenerResumenDashboard", "Admin")"
+     data-url-solicitudes="@Url.Action("ObtenerSolicitudesRecientes", "Admin")">
 
     <!-- Encabezado Superior / Perfil -->
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -23,7 +25,7 @@
     <!-- 1. Tarjetas de Métricas (KPIs) -->
     <div class="row g-3 mb-4">
         <div class="col">
-            <div class="card border-0 shadow-sm p-3 rounded-3">
+            <div class="card border-0 shadow p-3 rounded-3">
                 <div class="d-flex justify-content-between text-muted mb-2">
                     <i class="bi bi-inbox fs-4"></i>
                     <span class="badge bg-danger-subtle text-danger fw-bold" id="badgeSolicitudesHoy" style="display:none;"></span>
@@ -34,7 +36,7 @@
         </div>
 
         <div class="col">
-            <div class="card border-0 shadow-sm p-3 rounded-3">
+            <div class="card border-0 shadow p-3 rounded-3">
                 <div class="text-muted mb-2"><i class="bi bi-tools fs-4"></i></div>
                 <h2 class="fw-bold m-0 text-dark" id="kpiOrdenesActivas">--</h2>
                 <small class="text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Órdenes Activas</small>
@@ -42,7 +44,7 @@
         </div>
 
         <div class="col">
-            <div class="card border-0 shadow-sm p-3 rounded-3">
+            <div class="card border-0 shadow p-3 rounded-3">
                 <div class="text-muted mb-2"><i class="bi bi-box-seam fs-4"></i></div>
                 <h2 class="fw-bold m-0 text-dark" id="kpiHerramientas">--</h2>
                 <small class="text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Herramientas Disp.</small>
@@ -50,7 +52,7 @@
         </div>
 
         <div class="col">
-            <div class="card border-0 shadow-sm p-3 rounded-3">
+            <div class="card border-0 shadow p-3 rounded-3">
                 <div class="d-flex justify-content-between text-muted mb-2">
                     <i class="bi bi-people fs-4"></i>
                     <span class="fw-bold text-muted small" id="kpiTecnicosPorcentaje">--</span>
@@ -61,7 +63,7 @@
         </div>
 
         <div class="col">
-            <div class="card border-0 shadow-sm p-3 bg-dark text-white rounded-3">
+            <div class="card border-0 shadow-sm p-3 text-white rounded-3 card-navy">
                 <div class="text-white-50 mb-2"><i class="bi bi-check-circle fs-4"></i></div>
                 <h2 class="fw-bold m-0 text-white" id="kpiFinalizados">--</h2>
                 <small class="text-white-50 text-uppercase fw-bold" style="font-size: 0.7rem;">Mant. Finalizados</small>
@@ -73,16 +75,16 @@
     <div class="mb-4">
         <small class="text-muted text-uppercase fw-bold d-block mb-2" style="font-size: 0.75rem;">Acciones Rápidas</small>
         <div class="d-flex gap-2 flex-wrap">
-            <button class="btn btn-dark px-3 py-2 fw-semibold d-flex align-items-center gap-2" onclick="cargarVista('/Admin/CargarNuevaSolicitud')">
+            <button class="btn btn-navy px-3 py-2 fw-semibold d-flex align-items-center gap-2" onclick="cargarVista('/Admin/CargarNuevaSolicitud')">
                 <i class="bi bi-plus-circle"></i> Nueva solicitud
             </button>
-            <button class="btn btn-outline-dark px-3 py-2 fw-semibold d-flex align-items-center gap-2" onclick="cargarVista('/Admin/CargarNuevaOrden')">
+            <button class="btn btn-navy px-3 py-2 fw-semibold d-flex align-items-center gap-2" onclick="cargarVista('/Admin/CargarNuevaOrden')">
                 <i class="bi bi-file-earmark-plus"></i> Crear orden de trabajo
             </button>
-            <button class="btn btn-outline-secondary px-3 py-2 fw-semibold d-flex align-items-center gap-2">
+            <button class="btn btn-navy px-3 py-2 fw-semibold d-flex align-items-center gap-2" onclick="cargarVista('/Admin/CargarRegistroHerramienta')">
                 <i class="bi bi-box-arrow-in-down"></i> Registrar herramienta
             </button>
-            <button class="btn btn-outline-secondary px-3 py-2 fw-semibold d-flex align-items-center gap-2">
+            <button class="btn btn-navy px-3 py-2 fw-semibold d-flex align-items-center gap-2" onclick="cargarVista('/Admin/CargarAsignacionTecnico')">
                 <i class="bi bi-person-plus"></i> Asignar técnico
             </button>
         </div>
@@ -92,7 +94,7 @@
     <div class="card border-0 shadow-sm p-4 rounded-3 mb-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h4 class="fw-bold text-dark m-0">Solicitudes Recientes</h4>
-            <a href="#" class="text-decoration-none small fw-bold text-secondary" onclick="cargarVista('/Admin/CargarSolicitudes')">Ver todas &rarr;</a>
+            <a href="@Url.Action("Solicitudes", "Admin")" class="text-decoration-none small fw-bold text-secondary" onclick="cargarVista(this.href); return false;">Ver todas &rarr;</a>
         </div>
 
         <div class="table-responsive">
@@ -121,7 +123,7 @@
         </div>
 
         <!-- Paginación -->
-        <div class="d-flex justify-content-between align-items-center mt-2" id="paginacionSolicitudes" style="display:none;">
+        <div class="d-flex justify-content-between align-items-center mt-2 d-none" id="paginacionSolicitudes">
             <small class="text-muted" id="paginacionTexto">Mostrando 0 de 0 registros</small>
             <div class="btn-group btn-group-sm">
                 <button class="btn btn-outline-secondary" id="btnPaginaAnterior"><i class="bi bi-chevron-left"></i></button>
@@ -165,4 +167,5 @@
 
 </div>
 
-
+<script src="~/js/Admin/TablaSolicitudes.js" asp-append-version="true"></script>
+<script src="~/js/Admin/DashBoardPrincipal.js" asp-append-version="true"></script>
