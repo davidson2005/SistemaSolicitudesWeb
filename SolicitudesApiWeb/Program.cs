@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -7,7 +6,6 @@ using Scalar.AspNetCore;
 using SistemaSolicitudesApplication;
 using SistemaSolicitudesApplication.Auth;
 using SistemaSolicitudesApplication.Common.Interfaces;
-using SistemaSolicitudesCore.Entidades;
 using SistemaSolicitudesInfrastructure;
 using System.Text;
 using System.Threading.RateLimiting;
@@ -90,7 +88,7 @@ using (var scope = app.Services.CreateScope())
     // Contraseñas en texto plano -> hash (solo cambia las que aún no lo son)
     try
     {
-        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<Usuario>>();
+        var hasher = scope.ServiceProvider.GetRequiredService<IContrasenaHasher>();
         var convertidos = await ContrasenaMigracion.ConvertirTextoPlanoAsync(db, hasher);
         if (convertidos > 0)
             app.Logger.LogInformation("Se convirtieron {Cantidad} contraseñas a hash.", convertidos);

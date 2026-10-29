@@ -1,11 +1,9 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using SistemaSolicitudesApplication.Auth;
 using SistemaSolicitudesApplication.Busqueda;
 using SistemaSolicitudesApplication.Catalogos;
 using SistemaSolicitudesApplication.Dashboard;
 using SistemaSolicitudesApplication.Solicitudes;
-using SistemaSolicitudesCore.Entidades;
 
 namespace SistemaSolicitudesApplication
 {
@@ -19,7 +17,6 @@ namespace SistemaSolicitudesApplication
             services.AddScoped<IBusquedaService, BusquedaService>();
             services.AddScoped<ICatalogoService, CatalogoService>();
             services.AddScoped<IAuthService, AuthService>();
-            services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 
             // Bloqueo temporal por intentos fallidos de login (contadores en memoria, compartidos por toda la API)
             services.AddMemoryCache();

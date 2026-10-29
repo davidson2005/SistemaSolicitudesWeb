@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SistemaSolicitudesCore.Entidades;
@@ -20,11 +19,11 @@ namespace SistemaSolicitudesApplication.Auth
 
         private readonly IAplicacionDbContext _context;
         private readonly ITokenService _tokenService;
-        private readonly IPasswordHasher<Usuario> _hasher;
+        private readonly IContrasenaHasher _hasher;
         private readonly IIntentosLoginService _intentos;
         private readonly ILogger<AuthService> _logger;
 
-        public AuthService(IAplicacionDbContext context, ITokenService tokenService, IPasswordHasher<Usuario> hasher,
+        public AuthService(IAplicacionDbContext context, ITokenService tokenService, IContrasenaHasher hasher,
             IIntentosLoginService intentos, ILogger<AuthService> logger)
         {
             _context = context;
@@ -54,7 +53,7 @@ namespace SistemaSolicitudesApplication.Auth
             if (!await ContrasenaValidaAsync(user, request.Contrasena))
             {
                 _logger.LogWarning("Login rechazado: la contraseña de {Correo} no coincide (guardada como hash: {EsHash}).",
-                    request.Correo, ContrasenaMigracion.EsHash(user.Contrasena));
+                    request.Correo, _hasher.EsHash(user.Contrasena));
                 return Fallo(request.Correo);
             }
 
@@ -95,19 +94,16 @@ namespace SistemaSolicitudesApplication.Auth
 
         private async Task<bool> ContrasenaValidaAsync(Usuario user, string contrasena)
         {
-            // Las de texto plano las convierte ContrasenaMigracion al arrancar la API;
+            // Las de texto plano las convierte ContrasenaMigracion al arrancar la API (el hasher las da por incorrectas);
             // si se vuelve a correr DatosPrueba.sql hay que reiniciar la API
-            if (!ContrasenaMigracion.EsHash(user.Contrasena))
-                return false;
-
-            var verificacion = _hasher.VerifyHashedPassword(user, user.Contrasena, contrasena);
-            if (verificacion == PasswordVerificationResult.Failed)
+            var verificacion = _hasher.Verificar(user.Contrasena, contrasena);
+            if (verificacion == VerificacionContrasena.Incorrecta)
                 return false;
 
             // El algoritmo de hash cambió desde que se guardó: se actualiza al vuelo
-            if (verificacion == PasswordVerificationResult.SuccessRehashNeeded)
+            if (verificacion == VerificacionContrasena.CorrectaRequiereRehash)
             {
-                user.Contrasena = _hasher.HashPassword(user, contrasena);
+                user.Contrasena = _hasher.Hashear(contrasena);
                 await _context.SaveChangesAsync();
             }
             return true;
