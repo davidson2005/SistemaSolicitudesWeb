@@ -11,7 +11,7 @@ namespace SistemaSolicitudesInfrastructure
 {
     public static class DependencyInjection
     {
-        // Base de datos (SQL Server), generación de JWT y hash de contraseñas
+        // Base de datos (SQL Server), tareas de arranque, generación de JWT y hash de contraseñas
         public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
         {
             services.AddDbContext<AplicacionDbContext>(options =>
@@ -20,6 +20,9 @@ namespace SistemaSolicitudesInfrastructure
             services.TryAddSingleton(TimeProvider.System);
             services.AddScoped<ITokenService, TokenService>();
             services.AddSingleton<IContrasenaHasher, ContrasenaHasher>();
+
+            // Calentamiento de la conexión y contraseñas a hash al arrancar
+            services.AddHostedService<InicioBaseDatosHostedService>();
 
             return services;
         }

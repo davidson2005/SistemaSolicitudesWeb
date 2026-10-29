@@ -1,11 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using SistemaSolicitudesApplication;
-using SistemaSolicitudesApplication.Auth;
-using SistemaSolicitudesApplication.Common.Interfaces;
 using SistemaSolicitudesInfrastructure;
 using System.Text;
 using System.Threading.RateLimiting;
@@ -71,33 +68,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 var app = builder.Build();
 
-// Calentamiento: construye el modelo de EF y abre la primera conexión a SQL Server al arrancar,
-// para que ese costo no lo pague el primer login (que el navegador cuenta dentro del LCP del dashboard)
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<IAplicacionDbContext>();
-    try
-    {
-        await db.Usuarios.Select(u => u.Rol.RolNombre).FirstOrDefaultAsync();
-    }
-    catch (Exception ex)
-    {
-        app.Logger.LogWarning(ex, "No se pudo calentar la conexión a la base de datos al iniciar.");
-    }
-
-    // Contraseñas en texto plano -> hash (solo cambia las que aún no lo son)
-    try
-    {
-        var hasher = scope.ServiceProvider.GetRequiredService<IContrasenaHasher>();
-        var convertidos = await ContrasenaMigracion.ConvertirTextoPlanoAsync(db, hasher);
-        if (convertidos > 0)
-            app.Logger.LogInformation("Se convirtieron {Cantidad} contraseñas a hash.", convertidos);
-    }
-    catch (Exception ex)
-    {
-        app.Logger.LogError(ex, "No se pudieron convertir las contraseñas a hash.");
-    }
-}
+// Las tareas de base de datos al arrancar están en Infrastructure (InicioBaseDatosHostedService)
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
