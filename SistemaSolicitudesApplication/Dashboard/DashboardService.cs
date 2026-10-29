@@ -101,21 +101,21 @@ namespace SistemaSolicitudesApplication.Dashboard
             foreach (var m in materialesBajos)
             {
                 alertas.Add(m.CantidadDisponible <= 0
-                    ? new AlertaDto { Tipo = "danger", Mensaje = $"Material agotado: {m.Nombre}." }
-                    : new AlertaDto { Tipo = "warning", Mensaje = $"Material por agotarse: {m.Nombre} (quedan {m.CantidadDisponible} {m.UnidadMedida})." });
+                    ? new AlertaDto { Severidad = SeveridadAlerta.Alta, Mensaje = $"Material agotado: {m.Nombre}." }
+                    : new AlertaDto { Severidad = SeveridadAlerta.Media, Mensaje = $"Material por agotarse: {m.Nombre} (quedan {m.CantidadDisponible} {m.UnidadMedida})." });
             }
 
             // Órdenes detenidas
             var ordenesEnPausa = await _context.OrdenesDeTrabajo.CountAsync(o => o.Estado == EstadoOrden.EnPausa);
             if (ordenesEnPausa > 0)
-                alertas.Add(new AlertaDto { Tipo = "warning", Mensaje = $"{ordenesEnPausa} orden(es) de trabajo en pausa." });
+                alertas.Add(new AlertaDto { Severidad = SeveridadAlerta.Media, Mensaje = $"{ordenesEnPausa} orden(es) de trabajo en pausa." });
 
             // Solicitudes pendientes con más de 3 días
             var limite = hoy.AddDays(-3);
             var solicitudesAtrasadas = await _context.Solicitudes
                 .CountAsync(s => s.Estado == EstadoSolicitud.Pendiente && s.Fecha_Elaboracion < limite);
             if (solicitudesAtrasadas > 0)
-                alertas.Add(new AlertaDto { Tipo = "danger", Mensaje = $"{solicitudesAtrasadas} solicitud(es) pendiente(s) con más de 3 días sin atender." });
+                alertas.Add(new AlertaDto { Severidad = SeveridadAlerta.Alta, Mensaje = $"{solicitudesAtrasadas} solicitud(es) pendiente(s) con más de 3 días sin atender." });
 
             // Herramientas prestadas con más de 7 días sin devolver
             var limitePrestamo = hoy.AddDays(-7);
@@ -123,7 +123,7 @@ namespace SistemaSolicitudesApplication.Dashboard
                 .Where(OrdenHerramienta.SigueSinDevolver)
                 .CountAsync(oh => oh.FechaPrestamo < limitePrestamo);
             if (prestamosAtrasados > 0)
-                alertas.Add(new AlertaDto { Tipo = "warning", Mensaje = $"{prestamosAtrasados} préstamo(s) de herramienta con más de 7 días sin devolver." });
+                alertas.Add(new AlertaDto { Severidad = SeveridadAlerta.Media, Mensaje = $"{prestamosAtrasados} préstamo(s) de herramienta con más de 7 días sin devolver." });
 
             return alertas;
         }

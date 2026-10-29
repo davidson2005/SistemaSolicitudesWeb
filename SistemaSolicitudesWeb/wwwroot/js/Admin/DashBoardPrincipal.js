@@ -8,6 +8,9 @@
 
     const $ = id => document.getElementById(id);
 
+    // La API manda la severidad de cada alerta; aquí se decide el color
+    const clasePorSeveridad = { Alta: 'danger', Media: 'warning' };
+
     async function cargarResumen() {
         try {
             const d = await apiClient.get(urlResumen);
@@ -36,7 +39,7 @@
             } else {
                 d.alertas.forEach(a => {
                     const div = document.createElement('div');
-                    div.className = 'alert alert-' + (a.tipo === 'danger' ? 'danger' : 'warning') + ' py-2 px-3 small mb-2';
+                    div.className = 'alert alert-' + (clasePorSeveridad[a.severidad] || 'warning') + ' py-2 px-3 small mb-2';
                     div.textContent = a.mensaje;
                     contenedor.appendChild(div);
                 });

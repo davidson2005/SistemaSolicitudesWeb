@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace SistemaSolicitudesApplication.Dashboard
 {
     public class DashboardResumenDto
@@ -14,9 +16,17 @@ namespace SistemaSolicitudesApplication.Dashboard
         public List<AlertaDto> Alertas { get; set; } = new();
     }
 
+    // Qué tan urgente es una alerta. La vista decide cómo pintarla
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public enum SeveridadAlerta
+    {
+        Media,
+        Alta
+    }
+
     public class AlertaDto
     {
-        public string Tipo { get; set; } = "warning"; // "warning" o "danger" (clases de Bootstrap)
+        public SeveridadAlerta Severidad { get; set; } = SeveridadAlerta.Media;
         public string Mensaje { get; set; } = string.Empty;
     }
 }
