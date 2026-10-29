@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SistemaSolicitudesWeb.Constantes;
 using SistemaSolicitudesWeb.Services.Api;
 using SistemaSolicitudesWeb.Services.Login;
+using SistemaSolicitudesWeb.ViewModels.SolicitudViewModels;
 
 namespace SistemaSolicitudesWeb.Controllers.Admin
 {
@@ -176,19 +177,5 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
             var esFetch = Request.Headers["X-Requested-With"] == "fetch";
             return esFetch ? PartialView(nombreVista, modelo) : View(nombreVista, modelo);
         }
-    }
-
-    // Cuerpo que manda Solicitudes.js al rechazar
-    public class RechazoSolicitudPeticion
-    {
-        public string? Motivo { get; set; }
-    }
-
-    // Cuerpo que manda NuevaSolicitud.js (la API valida los datos)
-    public class NuevaSolicitudPeticion
-    {
-        public int AreaId { get; set; }
-        public string? Descripcion { get; set; }
-        public string? Ejecucion { get; set; }
     }
 }
