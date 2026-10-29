@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using SistemaSolicitudesWeb.Constantes;
 using SistemaSolicitudesWeb.Services.Api;
 using SistemaSolicitudesWeb.Services.Api.Dtos;
 using System.Security.Claims;
@@ -55,7 +56,7 @@ namespace SistemaSolicitudesWeb.Services.Login
             if (login is null || string.IsNullOrEmpty(login.Token))
                 return ResultadoLogin.Fallido(MensajeCredencialesIncorrectas);
 
-            string rolUsuario = login.User?.Rol?.Trim().ToUpperInvariant() ?? string.Empty;
+            string rolUsuario = Roles.Normalizar(login.User?.Rol);
             string nombre = login.User?.Nombre ?? string.Empty;
             string correoUsuario = login.User?.Correo ?? string.Empty;
 

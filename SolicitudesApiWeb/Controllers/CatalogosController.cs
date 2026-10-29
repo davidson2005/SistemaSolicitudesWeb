@@ -1,12 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SistemaSolicitudesCore.Entidades.Usuarios;
 using SistemaSolicitudesApplication.Catalogos;
 
 namespace SolicitudesApiWeb.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Administrador")]
+    [Authorize(Roles = Rol.Administrador)]
     public class CatalogosController : ControllerBase
     {
         private readonly ICatalogoService _catalogoService;

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SistemaSolicitudesCore.Entidades.Ordenes;
 using SistemaSolicitudesCore.Entidades.Solicitudes;
+using SistemaSolicitudesCore.Entidades.Usuarios;
 using SistemaSolicitudesApplication.Common.Interfaces;
 
 namespace SistemaSolicitudesApplication.Dashboard
@@ -54,7 +55,7 @@ namespace SistemaSolicitudesApplication.Dashboard
 
             // Técnicos con al menos una orden activa
             var totalTecnicos = await _context.Usuarios
-                .CountAsync(u => u.activo && u.Rol != null && u.Rol.RolNombre == "Tecnico");
+                .CountAsync(u => u.activo && u.Rol != null && u.Rol.RolNombre == Rol.Tecnico);
             var tecnicosAsignados = await _context.OrdenesDeTrabajo
                 .Where(o => o.TecnicoIdAsignado != null
                          && (o.Estado == EstadoOrden.Asignada

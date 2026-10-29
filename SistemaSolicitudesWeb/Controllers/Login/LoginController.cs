@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using SistemaSolicitudesWeb.Constantes;
 using SistemaSolicitudesWeb.Services.Login;
 using SistemaSolicitudesWeb.ViewModels.LoginViewModels;
 namespace SistemaSolicitudesWeb.Controllers.Login
@@ -42,9 +43,9 @@ namespace SistemaSolicitudesWeb.Controllers.Login
 
             return resultado.Rol switch
             {
-                "ADMINISTRADOR" => RedirectToAction("DashBoardPrincipal", "Admin"),
-                "TECNICO" => RedirectToAction("Index", "Tecnico"),
-                "ENCARGADO" => RedirectToAction("Index", "Encargado"),
+                Roles.Administrador => RedirectToAction("DashBoardPrincipal", "Admin"),
+                Roles.Tecnico => RedirectToAction("Index", "Tecnico"),
+                Roles.Encargado => RedirectToAction("Index", "Encargado"),
                 _ => RedirectToAction("Index", "Login")
             };
         }

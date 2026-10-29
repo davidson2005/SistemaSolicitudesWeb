@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SistemaSolicitudesApplication.Common.Interfaces;
+using SistemaSolicitudesCore.Entidades.Usuarios;
 
 namespace SistemaSolicitudesApplication.Busqueda
 {
@@ -42,7 +43,7 @@ namespace SistemaSolicitudesApplication.Busqueda
                 .ToListAsync();
 
             var tecnicos = await _context.Usuarios
-                .Where(u => u.activo && u.Rol != null && u.Rol.RolNombre == "Tecnico"
+                .Where(u => u.activo && u.Rol != null && u.Rol.RolNombre == Rol.Tecnico
                          && (u.Nombre.Contains(termino) || u.Apellido.Contains(termino)
                           || (u.Nombre + " " + u.Apellido).Contains(termino)))
                 .OrderBy(u => u.Nombre)

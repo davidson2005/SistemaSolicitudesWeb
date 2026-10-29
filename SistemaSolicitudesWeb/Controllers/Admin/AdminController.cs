@@ -1,11 +1,12 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SistemaSolicitudesWeb.Constantes;
 using SistemaSolicitudesWeb.Services.Api;
 using SistemaSolicitudesWeb.Services.Login;
 
 namespace SistemaSolicitudesWeb.Controllers.Admin
 {
-    [Authorize(Roles = "ADMINISTRADOR")]
+    [Authorize(Roles = Roles.Administrador)]
     public class AdminController : Controller
     {
         private readonly IApiService _apiService;

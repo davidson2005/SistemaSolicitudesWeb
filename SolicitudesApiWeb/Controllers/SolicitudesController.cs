@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SistemaSolicitudesCore.Entidades.Usuarios;
 using System.Security.Claims;
 using SistemaSolicitudesApplication.Solicitudes;
 
@@ -7,8 +8,7 @@ namespace SolicitudesApiWeb.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    // Debe coincidir con Rol.RolNombre en la base (es el claim de rol del JWT)
-    [Authorize(Roles = "Administrador")]
+    [Authorize(Roles = Rol.Administrador)]
     public class SolicitudesController : ControllerBase
     {
         private readonly ISolicitudService _solicitudService;
