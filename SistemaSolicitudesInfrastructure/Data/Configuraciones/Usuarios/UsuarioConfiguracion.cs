@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SistemaSolicitudesCore.Entidades;
+using SistemaSolicitudesCore.Entidades.Usuarios;
 
-namespace SistemaSolicitudesInfrastructure.Data.Configuraciones
+namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Usuarios
 {
     public class UsuarioConfiguracion : IEntityTypeConfiguration<Usuario>
     {

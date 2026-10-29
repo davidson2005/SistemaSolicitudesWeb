@@ -13,7 +13,7 @@
       "label": "test",
       "type": "process",
       "command": "dotnet",
-      "args": ["test", "${workspaceFolder}/SolicitudesApiWeb.Tests/SolicitudesApiWeb.Tests.csproj"],
+      "args": ["test", "${workspaceFolder}/SistemaSolicitudes.Tests/SistemaSolicitudes.Tests.csproj"],
       "problemMatcher": "$msCompile",
       "group": "test"
     },

@@ -1,8 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using SistemaSolicitudesCore.Entidades.Inventario;
+using SistemaSolicitudesCore.Entidades.Ordenes;
+using SistemaSolicitudesCore.Entidades.Usuarios;
 
-namespace SistemaSolicitudesCore.Entidades
+namespace SistemaSolicitudesCore.Entidades.Catalogos
 {
     public class Area
     {

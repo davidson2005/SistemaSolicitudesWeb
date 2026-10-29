@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using SistemaSolicitudesCore.Entidades.Ordenes;
+using SistemaSolicitudesCore.Entidades.Solicitudes;
 
-namespace SistemaSolicitudesCore.Entidades
+namespace SistemaSolicitudesCore.Entidades.Usuarios
 {
     public class Usuario
     {

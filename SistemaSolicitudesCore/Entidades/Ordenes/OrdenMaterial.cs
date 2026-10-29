@@ -1,8 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using SistemaSolicitudesCore.Entidades.Inventario;
 
-namespace SistemaSolicitudesCore.Entidades
+namespace SistemaSolicitudesCore.Entidades.Ordenes
 {
     public class OrdenMaterial
     {

@@ -1,7 +1,11 @@
 ﻿using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using SistemaSolicitudesApplication.Common.Interfaces;
-using SistemaSolicitudesCore.Entidades;
+using SistemaSolicitudesCore.Entidades.Catalogos;
+using SistemaSolicitudesCore.Entidades.Inventario;
+using SistemaSolicitudesCore.Entidades.Ordenes;
+using SistemaSolicitudesCore.Entidades.Solicitudes;
+using SistemaSolicitudesCore.Entidades.Usuarios;
 
 namespace SistemaSolicitudesInfrastructure.Data
 {

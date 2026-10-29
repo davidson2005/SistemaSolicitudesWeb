@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace SistemaSolicitudesCore.Entidades
+namespace SistemaSolicitudesCore.Entidades.Catalogos
 {
      public class Edificio
     {

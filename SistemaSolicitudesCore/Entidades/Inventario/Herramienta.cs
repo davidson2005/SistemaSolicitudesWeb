@@ -2,8 +2,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using SistemaSolicitudesCore.Entidades.Catalogos;
+using SistemaSolicitudesCore.Entidades.Ordenes;
 
-namespace SistemaSolicitudesCore.Entidades
+namespace SistemaSolicitudesCore.Entidades.Inventario
 {
         public class Herramienta
         {

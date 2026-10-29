@@ -1,8 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using SistemaSolicitudesCore.Entidades.Catalogos;
+using SistemaSolicitudesCore.Entidades.Solicitudes;
+using SistemaSolicitudesCore.Entidades.Usuarios;
 
-namespace SistemaSolicitudesCore.Entidades
+namespace SistemaSolicitudesCore.Entidades.Ordenes
 {
     public class OrdenDeTrabajo
     {

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using SistemaSolicitudesCore.Entidades;
+using SistemaSolicitudesCore.Entidades.Ordenes;
+using SistemaSolicitudesCore.Entidades.Solicitudes;
 using SistemaSolicitudesApplication.Common;
 using SistemaSolicitudesApplication.Common.Interfaces;
 

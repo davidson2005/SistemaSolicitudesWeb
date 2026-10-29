@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SistemaSolicitudesCore.Entidades;
+using SistemaSolicitudesCore.Entidades.Catalogos;
 
-namespace SistemaSolicitudesInfrastructure.Data.Configuraciones
+namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Catalogos
 {
     public class TipoServicioConfiguracion : IEntityTypeConfiguration<TipoServicio>
     {

@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SistemaSolicitudesCore.Entidades;
+using SistemaSolicitudesCore.Entidades.Solicitudes;
 
-namespace SistemaSolicitudesInfrastructure.Data.Configuraciones
+namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Solicitudes
 {
     public class SolicitudConfiguracion : IEntityTypeConfiguration<Solicitud>
     {

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using SistemaSolicitudesCore.Entidades;
+using SistemaSolicitudesCore.Entidades.Usuarios;
 using SistemaSolicitudesApplication.Common;
 using SistemaSolicitudesApplication.Common.Interfaces;
 

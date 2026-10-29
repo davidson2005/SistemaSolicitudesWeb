@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SistemaSolicitudesCore.Entidades;
+using SistemaSolicitudesCore.Entidades.Inventario;
 
-namespace SistemaSolicitudesInfrastructure.Data.Configuraciones
+namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Inventario
 {
     public class HerramientaConfiguracion : IEntityTypeConfiguration<Herramienta>
     {

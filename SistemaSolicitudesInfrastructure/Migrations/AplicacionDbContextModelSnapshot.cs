@@ -22,7 +22,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Area", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Area", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -44,7 +44,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("Areas");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.CondicionHerramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.CondicionHerramienta", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -61,7 +61,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("CondicionesHerramienta");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Edificio", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Edificio", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -87,7 +87,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("Edificios");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.EstadoHerramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.EstadoHerramienta", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -104,7 +104,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("EstadosHerramienta");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Herramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.Herramienta", b =>
                 {
                     b.Property<int>("Cod_Herramientas")
                         .ValueGeneratedOnAdd()
@@ -150,7 +150,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("Herramientas");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Material", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.Material", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -182,7 +182,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.OrdenDeTrabajo", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", b =>
                 {
                     b.Property<int>("Num_control")
                         .ValueGeneratedOnAdd()
@@ -258,7 +258,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("OrdenesDeTrabajo");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.OrdenHerramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenHerramienta", b =>
                 {
                     b.Property<int>("Num_Control")
                         .HasColumnType("int");
@@ -295,7 +295,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("OrdenHerramientas");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.OrdenMaterial", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenMaterial", b =>
                 {
                     b.Property<int>("Num_Control")
                         .HasColumnType("int");
@@ -313,7 +313,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("OrdenMateriales");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Rol", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Rol", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -353,7 +353,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Solicitud", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Solicitudes.Solicitud", b =>
                 {
                     b.Property<string>("Folio")
                         .HasColumnType("nvarchar(10)");
@@ -394,7 +394,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("Solicitudes");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.TipoServicio", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.TipoServicio", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -414,7 +414,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("TiposDeServicio");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuario", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -465,28 +465,28 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("Usuarios");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Area", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Area", b =>
                 {
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Edificio", "Edificio")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.Edificio", "Edificio")
                         .WithMany("Areas")
                         .HasForeignKey("EdificioId");
 
                     b.Navigation("Edificio");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Herramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.Herramienta", b =>
                 {
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Area", "Area")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.Area", "Area")
                         .WithMany("Herramientas")
                         .HasForeignKey("AreaId");
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.CondicionHerramienta", "Condicion")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Inventario.CondicionHerramienta", "Condicion")
                         .WithMany("Herramientas")
                         .HasForeignKey("CondicionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.EstadoHerramienta", "EstadoActual")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Inventario.EstadoHerramienta", "EstadoActual")
                         .WithMany("Herramientas")
                         .HasForeignKey("EstadoActualId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -499,37 +499,37 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Navigation("EstadoActual");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.OrdenDeTrabajo", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", b =>
                 {
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuario", "AprobadoPor")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "AprobadoPor")
                         .WithMany("OrdenesComoAprobador")
                         .HasForeignKey("AprobadoPorId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Area", "Area")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.Area", "Area")
                         .WithMany("OrdenesDeTrabajo")
                         .HasForeignKey("AreaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Solicitud", "Solicitud")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Solicitudes.Solicitud", "Solicitud")
                         .WithMany("OrdenesDeTrabajo")
                         .HasForeignKey("Folio_Solicitud")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuario", "TecnicoAsignado")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "TecnicoAsignado")
                         .WithMany("OrdenesComoTecnico")
                         .HasForeignKey("TecnicoIdAsignado")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.TipoServicio", "TipoServicio")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.TipoServicio", "TipoServicio")
                         .WithMany("OrdenesDeTrabajo")
                         .HasForeignKey("TipoServicioId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuario", "Usuario_Verificador")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Usuario_Verificador")
                         .WithMany("OrdenesComoVerificador")
                         .HasForeignKey("UsuarioId_Verificador")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -547,21 +547,21 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Navigation("Usuario_Verificador");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.OrdenHerramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenHerramienta", b =>
                 {
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Herramienta", "Herramienta")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Inventario.Herramienta", "Herramienta")
                         .WithMany("OrdenHerramientas")
                         .HasForeignKey("Cod_Herramientas")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.OrdenDeTrabajo", "OrdenDeTrabajo")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", "OrdenDeTrabajo")
                         .WithMany("OrdenHerramientas")
                         .HasForeignKey("Num_Control")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuario", "Tecnico")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Tecnico")
                         .WithMany("HerramientasPrestadas")
                         .HasForeignKey("TecnicoId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -574,15 +574,15 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Navigation("Tecnico");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.OrdenMaterial", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenMaterial", b =>
                 {
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Material", "Material")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Inventario.Material", "Material")
                         .WithMany("OrdenMateriales")
                         .HasForeignKey("MaterialId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.OrdenDeTrabajo", "OrdenDeTrabajo")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", "OrdenDeTrabajo")
                         .WithMany("OrdenMateriales")
                         .HasForeignKey("Num_Control")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -593,15 +593,15 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Navigation("OrdenDeTrabajo");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Solicitud", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Solicitudes.Solicitud", b =>
                 {
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Area", "Area")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.Area", "Area")
                         .WithMany()
                         .HasForeignKey("AreaID_Solicitante")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuario", "Usuario_Solicitante")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Usuario_Solicitante")
                         .WithMany("SolicitudesCreadas")
                         .HasForeignKey("UsuarioId_Solicitante")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -612,13 +612,13 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Navigation("Usuario_Solicitante");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuario", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", b =>
                 {
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Area", null)
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.Area", null)
                         .WithMany("Usuarios")
                         .HasForeignKey("AreaId");
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Rol", "Rol")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Rol", "Rol")
                         .WithMany("Usuarios")
                         .HasForeignKey("RolId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -627,7 +627,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Navigation("Rol");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Area", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Area", b =>
                 {
                     b.Navigation("Herramientas");
 
@@ -636,54 +636,54 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Navigation("Usuarios");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.CondicionHerramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.CondicionHerramienta", b =>
                 {
                     b.Navigation("Herramientas");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Edificio", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Edificio", b =>
                 {
                     b.Navigation("Areas");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.EstadoHerramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.EstadoHerramienta", b =>
                 {
                     b.Navigation("Herramientas");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Herramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.Herramienta", b =>
                 {
                     b.Navigation("OrdenHerramientas");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Material", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.Material", b =>
                 {
                     b.Navigation("OrdenMateriales");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.OrdenDeTrabajo", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", b =>
                 {
                     b.Navigation("OrdenHerramientas");
 
                     b.Navigation("OrdenMateriales");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Rol", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Rol", b =>
                 {
                     b.Navigation("Usuarios");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Solicitud", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Solicitudes.Solicitud", b =>
                 {
                     b.Navigation("OrdenesDeTrabajo");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.TipoServicio", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.TipoServicio", b =>
                 {
                     b.Navigation("OrdenesDeTrabajo");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuario", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", b =>
                 {
                     b.Navigation("HerramientasPrestadas");
 

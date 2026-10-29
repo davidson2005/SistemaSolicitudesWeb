@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Identity;
 using SistemaSolicitudesApplication.Auth;
-using SistemaSolicitudesCore.Entidades;
+using SistemaSolicitudesCore.Entidades.Usuarios;
 using SistemaSolicitudesInfrastructure.Auth;
 
-namespace SolicitudesApiWeb.Tests
+namespace SistemaSolicitudes.Tests.Infrastructure
 {
     public class ContrasenaHasherTests
     {

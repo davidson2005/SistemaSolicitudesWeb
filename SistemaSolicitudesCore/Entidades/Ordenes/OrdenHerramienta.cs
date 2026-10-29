@@ -2,8 +2,10 @@
 using System.Collections.Generic;
 using System.Linq.Expressions;
 using System.Text;
+using SistemaSolicitudesCore.Entidades.Inventario;
+using SistemaSolicitudesCore.Entidades.Usuarios;
 
-namespace SistemaSolicitudesCore.Entidades
+namespace SistemaSolicitudesCore.Entidades.Ordenes
 {
     public class OrdenHerramienta
     {

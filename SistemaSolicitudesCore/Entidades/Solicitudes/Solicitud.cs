@@ -1,4 +1,7 @@
-﻿namespace SistemaSolicitudesCore.Entidades
+﻿using SistemaSolicitudesCore.Entidades.Catalogos;
+using SistemaSolicitudesCore.Entidades.Ordenes;
+using SistemaSolicitudesCore.Entidades.Usuarios;
+namespace SistemaSolicitudesCore.Entidades.Solicitudes
 {
     public class Solicitud
     {

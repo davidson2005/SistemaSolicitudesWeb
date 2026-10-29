@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Caching.Memory;
 using SistemaSolicitudesApplication.Auth;
 
-namespace SolicitudesApiWeb.Tests
+namespace SistemaSolicitudes.Tests.Application
 {
     public class IntentosLoginServiceTests
     {

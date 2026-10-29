@@ -19,7 +19,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\SolicitudesApiWeb\SolicitudesApiWeb.csproj" />
+    <!-- Pruebas de Core, Application e Infrastructure (Infrastructure trae a las otras dos) -->
+    <ProjectReference Include="..\SistemaSolicitudesInfrastructure\SistemaSolicitudesInfrastructure.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SistemaSolicitudesCore.Entidades;
+using SistemaSolicitudesCore.Entidades.Ordenes;
 
-namespace SistemaSolicitudesInfrastructure.Data.Configuraciones
+namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Ordenes
 {
     // Entidad puente Orden - Herramienta (N:M)
     public class OrdenHerramientaConfiguracion : IEntityTypeConfiguration<OrdenHerramienta>

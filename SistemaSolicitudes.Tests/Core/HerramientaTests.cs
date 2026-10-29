@@ -1,6 +1,7 @@
-using SistemaSolicitudesCore.Entidades;
+using SistemaSolicitudesCore.Entidades.Inventario;
+using SistemaSolicitudesCore.Entidades.Ordenes;
 
-namespace SolicitudesApiWeb.Tests
+namespace SistemaSolicitudes.Tests.Core
 {
     public class HerramientaTests
     {
