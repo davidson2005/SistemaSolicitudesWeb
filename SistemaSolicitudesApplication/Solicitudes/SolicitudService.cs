@@ -222,8 +222,9 @@ namespace SistemaSolicitudesApplication.Solicitudes
             for (var intento = 1; ; intento++)
             {
                 var folio = await SiguienteFolioAsync();
-                if (folio.Length > 10)
-                    return ResultadoServicio<SolicitudCreadaDto>.Conflicto("Se alcanzó el máximo de 999 folios del año.");
+                if (folio is null)
+                    return ResultadoServicio<SolicitudCreadaDto>.Conflicto(
+                        $"Se alcanzó el máximo de {Solicitud.MaximoFoliosPorAnio} folios del año.");
 
                 var solicitud = Solicitud.Crear(folio, descripcion, datos.AreaId, solicitanteId.Value, ejecucion, Ahora());
                 _context.Solicitudes.Add(solicitud);
@@ -242,18 +243,19 @@ namespace SistemaSolicitudesApplication.Solicitudes
             }
         }
 
-        // Folio de 10 caracteres: SOL-AA-NNN (AA = año). Hay lugar para 999 solicitudes por año
-        private async Task<string> SiguienteFolioAsync()
+        // Busca el último folio del año; el formato y el límite por año los decide Solicitud.
+        // Devuelve null si ya no quedan folios en el año
+        private async Task<string?> SiguienteFolioAsync()
         {
-            var prefijo = $"SOL-{Ahora():yy}-";
+            var anio = Ahora().Year;
+            var prefijo = Solicitud.PrefijoFolio(anio);
             var ultimo = await _context.Solicitudes
                 .Where(s => s.Folio.StartsWith(prefijo))
                 .OrderByDescending(s => s.Folio)
                 .Select(s => s.Folio)
                 .FirstOrDefaultAsync();
 
-            var numero = ultimo is not null && int.TryParse(ultimo[prefijo.Length..], out var n) ? n + 1 : 1;
-            return $"{prefijo}{numero:D3}";
+            return Solicitud.SiguienteFolio(anio, ultimo);
         }
 
         // La entidad valida que siga Pendiente. Estado es token de concurrencia: si dos administradores

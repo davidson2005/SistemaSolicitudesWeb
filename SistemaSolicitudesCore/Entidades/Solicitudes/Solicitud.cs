@@ -5,10 +5,39 @@
         // EF Core la usa al leer de la base; el código crea solicitudes con Crear
         private Solicitud() { }
 
+        // Folio de 10 caracteres: SOL-AA-NNN (AA = año a dos dígitos, NNN = consecutivo del año)
+        public const int MaximoFoliosPorAnio = 999;
+
+        public static string PrefijoFolio(int anio) => $"SOL-{anio % 100:D2}-";
+
+        // Siguiente folio del año a partir del último registrado (null si todavía no hay ninguno).
+        // Devuelve null si ya se usaron los 999 folios del año
+        public static string? SiguienteFolio(int anio, string? ultimoFolioDelAnio)
+        {
+            var prefijo = PrefijoFolio(anio);
+            var consecutivo = ultimoFolioDelAnio is not null
+                && ultimoFolioDelAnio.StartsWith(prefijo)
+                && int.TryParse(ultimoFolioDelAnio[prefijo.Length..], out var n)
+                ? n + 1
+                : 1;
+
+            return consecutivo > MaximoFoliosPorAnio ? null : $"{prefijo}{consecutivo:D3}";
+        }
+
+        public static bool EsFolioValido(string? folio) =>
+            folio is { Length: 10 }
+            && folio.StartsWith("SOL-")
+            && char.IsAsciiDigit(folio[4]) && char.IsAsciiDigit(folio[5])
+            && folio[6] == '-'
+            && folio[7..].All(char.IsAsciiDigit)
+            && folio[7..] != "000";
+
         // Toda solicitud nueva nace Pendiente
         public static Solicitud Crear(string folio, string descripcion, int areaId, int solicitanteId,
             TipoEjecucion ejecucion, DateTime fechaElaboracion)
         {
+            if (!EsFolioValido(folio))
+                throw new ArgumentException($"El folio '{folio}' no tiene el formato SOL-AA-NNN.", nameof(folio));
             if (string.IsNullOrWhiteSpace(descripcion))
                 throw new ArgumentException("La descripción es requerida.", nameof(descripcion));
 
