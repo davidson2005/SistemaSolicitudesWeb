@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using SistemaSolicitudesWeb.Services.Api;
+using SistemaSolicitudesWeb.Services.Login;
 using System.Net.Http.Headers;
 using System.Threading.RateLimiting;
 
@@ -18,6 +19,9 @@ builder.Services.AddHttpClient<IApiService, ApiService>(client =>
     client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
     client.Timeout = TimeSpan.FromSeconds(30);
 });
+
+// Inicio y cierre de sesión (habla con la API y maneja la cookie)
+builder.Services.AddScoped<ILoginService, LoginService>();
 
 // Autenticación basada en Cookies para el sitio web MVC
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

@@ -1,8 +1,7 @@
-﻿using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SistemaSolicitudesWeb.Services.Api;
+using SistemaSolicitudesWeb.Services.Login;
 
 namespace SistemaSolicitudesWeb.Controllers.Admin
 {
@@ -10,10 +9,12 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
     public class AdminController : Controller
     {
         private readonly IApiService _apiService;
+        private readonly ILoginService _loginService;
 
-        public AdminController(IApiService apiService)
+        public AdminController(IApiService apiService, ILoginService loginService)
         {
             _apiService = apiService;
+            _loginService = loginService;
         }
 
         // ?folio= llega desde el buscador de la barra superior; la vista lo pasa a Solicitudes.js
@@ -141,7 +142,7 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
             if (resultado.NoAutorizado)
             {
                 // El JWT expiró (dura menos que la cookie): cerramos sesión para que vuelva a entrar
-                await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                await _loginService.CerrarSesionAsync();
                 return Unauthorized();
             }
 
