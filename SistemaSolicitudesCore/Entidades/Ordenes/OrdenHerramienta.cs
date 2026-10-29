@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq.Expressions;
 using System.Text;
 
 namespace SistemaSolicitudesCore.Entidades
@@ -34,6 +35,10 @@ namespace SistemaSolicitudesCore.Entidades
         public EstadoPrestamo Estado { get; set; } = EstadoPrestamo.Prestada;
 
         public string? Observaciones { get; set; } // Ej. "Se devolvió con la punta dañada" / Opcional
+
+        // El técnico todavía tiene la herramienta. Es una expresión para que EF la traduzca a SQL
+        public static readonly Expression<Func<OrdenHerramienta, bool>> SigueSinDevolver =
+            oh => oh.Estado == EstadoPrestamo.Prestada;
     }
 
     public enum EstadoPrestamo

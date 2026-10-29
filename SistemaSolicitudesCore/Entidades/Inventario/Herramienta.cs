@@ -25,16 +25,14 @@ namespace SistemaSolicitudesCore.Entidades
 
         public ICollection<OrdenHerramienta> OrdenHerramientas { get; set; } = new List<OrdenHerramienta>();
 
-        // Piezas que siguen prestadas (no devueltas). Requiere cargar OrdenHerramientas con Include.
-        public int CantidadPrestada => OrdenHerramientas
-            .Where(oh => oh.Estado == EstadoPrestamo.Prestada)
-            .Sum(oh => oh.Cantidad_Utilizada);
-
-        // Piezas que se pueden prestar en este momento
-        public int CantidadDisponible => Math.Max(0, Cantidad - CantidadPrestada);
+        // Piezas que se pueden prestar. Las piezas prestadas se cuentan con una consulta
+        // (sumando Cantidad_Utilizada de los préstamos que cumplen OrdenHerramienta.SigueSinDevolver),
+        // así el resultado no depende de haber cargado OrdenHerramientas con Include
+        public int CantidadDisponible(int piezasPrestadas) => Math.Max(0, Cantidad - piezasPrestadas);
 
         // Indica si se puede prestar la cantidad pedida
-        public bool PuedePrestar(int cantidad) => cantidad > 0 && cantidad <= CantidadDisponible;
+        public bool PuedePrestar(int cantidad, int piezasPrestadas) =>
+            cantidad > 0 && cantidad <= CantidadDisponible(piezasPrestadas);
        
     }
 

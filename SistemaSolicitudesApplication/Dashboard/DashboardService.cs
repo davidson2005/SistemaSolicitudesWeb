@@ -48,7 +48,7 @@ namespace SistemaSolicitudesApplication.Dashboard
             // Herramientas disponibles = piezas totales - piezas prestadas
             var piezasTotales = await _context.Herramientas.SumAsync(h => h.Cantidad);
             var piezasPrestadas = await _context.OrdenHerramientas
-                .Where(oh => oh.Estado == EstadoPrestamo.Prestada)
+                .Where(OrdenHerramienta.SigueSinDevolver)
                 .SumAsync(oh => oh.Cantidad_Utilizada);
 
             // Técnicos con al menos una orden activa
@@ -119,7 +119,8 @@ namespace SistemaSolicitudesApplication.Dashboard
             // Herramientas prestadas con más de 7 días sin devolver
             var limitePrestamo = hoy.AddDays(-7);
             var prestamosAtrasados = await _context.OrdenHerramientas
-                .CountAsync(oh => oh.Estado == EstadoPrestamo.Prestada && oh.FechaPrestamo < limitePrestamo);
+                .Where(OrdenHerramienta.SigueSinDevolver)
+                .CountAsync(oh => oh.FechaPrestamo < limitePrestamo);
             if (prestamosAtrasados > 0)
                 alertas.Add(new AlertaDto { Tipo = "warning", Mensaje = $"{prestamosAtrasados} préstamo(s) de herramienta con más de 7 días sin devolver." });
 
