@@ -13,10 +13,12 @@ namespace SistemaSolicitudesInfrastructure.Auth
         private static readonly TimeSpan Duracion = TimeSpan.FromHours(3);
 
         private readonly IConfiguration _configuration;
+        private readonly TimeProvider _reloj;
 
-        public TokenService(IConfiguration configuration)
+        public TokenService(IConfiguration configuration, TimeProvider reloj)
         {
             _configuration = configuration;
+            _reloj = reloj;
         }
 
         public string GenerarToken(string nombre, string correo, string rol)
@@ -36,7 +38,7 @@ namespace SistemaSolicitudesInfrastructure.Auth
                 issuer: _configuration["Jwt:Issuer"],
                 audience: _configuration["Jwt:Audience"],
                 claims: claims,
-                expires: DateTime.Now.Add(Duracion),
+                expires: _reloj.GetUtcNow().UtcDateTime.Add(Duracion),
                 signingCredentials: credenciales
             );
 

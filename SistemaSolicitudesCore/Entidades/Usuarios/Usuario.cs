@@ -12,7 +12,8 @@ namespace SistemaSolicitudesCore.Entidades
         public string Correo { get; set; } = string.Empty;
         public string Contrasena { get; set; } = string.Empty;
         public bool activo { get; set; } = true;
-        public DateTime FechaCreacion { get; set; } = DateTime.Now;
+        // La fija quien da de alta al usuario (con TimeProvider, no DateTime.Now)
+        public required DateTime FechaCreacion { get; set; }
         public int RolId { get; set; }
         public Rol? Rol { get; set; }
 

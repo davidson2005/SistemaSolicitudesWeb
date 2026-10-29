@@ -25,7 +25,8 @@ namespace SistemaSolicitudesCore.Entidades
 
         public Usuario Tecnico { get; set; } = null!;
 
-        public DateTime FechaPrestamo { get; set; } = DateTime.Now;
+        // La fija quien registra el préstamo (con TimeProvider, no DateTime.Now)
+        public required DateTime FechaPrestamo { get; set; }
 
         // NULL mientras no se haya devuelto
         public DateTime? FechaDevolucion { get; set; }

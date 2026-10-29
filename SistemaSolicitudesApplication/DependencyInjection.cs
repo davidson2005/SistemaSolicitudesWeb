@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SistemaSolicitudesApplication.Auth;
 using SistemaSolicitudesApplication.Busqueda;
 using SistemaSolicitudesApplication.Catalogos;
@@ -12,6 +13,9 @@ namespace SistemaSolicitudesApplication
         // Lógica de negocio: los controladores solo reciben la petición y llaman a estos servicios
         public static IServiceCollection AddApplication(this IServiceCollection services)
         {
+            // Reloj del sistema; las pruebas usan uno falso para fijar la fecha
+            services.TryAddSingleton(TimeProvider.System);
+
             services.AddScoped<ISolicitudService, SolicitudService>();
             services.AddScoped<IDashboardService, DashboardService>();
             services.AddScoped<IBusquedaService, BusquedaService>();

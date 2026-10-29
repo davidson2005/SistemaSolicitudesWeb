@@ -31,11 +31,16 @@ namespace SistemaSolicitudesApplication.Solicitudes
         private const int IntentosFolio = 3;
 
         private readonly IAplicacionDbContext _context;
+        private readonly TimeProvider _reloj;
 
-        public SolicitudService(IAplicacionDbContext context)
+        public SolicitudService(IAplicacionDbContext context, TimeProvider reloj)
         {
             _context = context;
+            _reloj = reloj;
         }
+
+        // Hora local del servidor; en las pruebas se usa un reloj fijo
+        private DateTime Ahora() => _reloj.GetLocalNow().DateTime;
 
         public async Task<ResultadoServicio<PaginaDto<SolicitudRecienteDto>>> ListarAsync(FiltroSolicitudes filtro)
         {
@@ -154,7 +159,7 @@ namespace SistemaSolicitudesApplication.Solicitudes
 
         public async Task<SolicitudesResumenDto> ObtenerResumenAsync()
         {
-            var hoy = DateTime.Today;
+            var hoy = Ahora().Date;
             var hace30Dias = hoy.AddDays(-30);
 
             // Minutos entre que se creó la solicitud y que se aceptó o rechazó (null si no hay respondidas).
@@ -178,7 +183,7 @@ namespace SistemaSolicitudesApplication.Solicitudes
         // Una solicitud aceptada queda lista para generar su orden de trabajo
         public Task<ResultadoServicio> AceptarAsync(string folio)
         {
-            return ResponderAsync(folio, s => s.Aceptar(DateTime.Now), "aceptar");
+            return ResponderAsync(folio, s => s.Aceptar(Ahora()), "aceptar");
         }
 
         // Una solicitud rechazada guarda el motivo
@@ -188,7 +193,7 @@ namespace SistemaSolicitudesApplication.Solicitudes
             if (string.IsNullOrEmpty(motivo))
                 return Task.FromResult(ResultadoServicio.Invalido("El motivo del rechazo es obligatorio."));
 
-            return ResponderAsync(folio, s => s.Rechazar(motivo, DateTime.Now), "rechazar");
+            return ResponderAsync(folio, s => s.Rechazar(motivo, Ahora()), "rechazar");
         }
 
         // Registra una solicitud nueva como Pendiente con el siguiente folio del año (SOL-26-001, SOL-26-002...).
@@ -220,7 +225,7 @@ namespace SistemaSolicitudesApplication.Solicitudes
                 if (folio.Length > 10)
                     return ResultadoServicio<SolicitudCreadaDto>.Conflicto("Se alcanzó el máximo de 999 folios del año.");
 
-                var solicitud = Solicitud.Crear(folio, descripcion, datos.AreaId, solicitanteId.Value, ejecucion, DateTime.Now);
+                var solicitud = Solicitud.Crear(folio, descripcion, datos.AreaId, solicitanteId.Value, ejecucion, Ahora());
                 _context.Solicitudes.Add(solicitud);
 
                 try
@@ -240,7 +245,7 @@ namespace SistemaSolicitudesApplication.Solicitudes
         // Folio de 10 caracteres: SOL-AA-NNN (AA = año). Hay lugar para 999 solicitudes por año
         private async Task<string> SiguienteFolioAsync()
         {
-            var prefijo = $"SOL-{DateTime.Now:yy}-";
+            var prefijo = $"SOL-{Ahora():yy}-";
             var ultimo = await _context.Solicitudes
                 .Where(s => s.Folio.StartsWith(prefijo))
                 .OrderByDescending(s => s.Folio)

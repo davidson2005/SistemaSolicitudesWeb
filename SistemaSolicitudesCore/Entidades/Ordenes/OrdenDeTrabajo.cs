@@ -26,7 +26,8 @@ namespace SistemaSolicitudesCore.Entidades
 
         public Usuario? TecnicoAsignado { get; set; } // Navigation property to the related Usuario entity
 
-        public DateTime FechaRealizacion { get; set; } = DateTime.Now;
+        // La fija quien crea la orden (con TimeProvider, no DateTime.Now)
+        public required DateTime FechaRealizacion { get; set; }
 
         // Descripción del trabajo que se va a hacer (la llena el encargado)
         public string TrabajoARealizar { get; set; } = string.Empty;

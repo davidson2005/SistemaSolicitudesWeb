@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SistemaSolicitudesApplication.Auth;
 using SistemaSolicitudesApplication.Common.Interfaces;
 using SistemaSolicitudesInfrastructure.Auth;
@@ -16,6 +17,7 @@ namespace SistemaSolicitudesInfrastructure
             services.AddDbContext<AplicacionDbContext>(options =>
                 options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
             services.AddScoped<IAplicacionDbContext>(sp => sp.GetRequiredService<AplicacionDbContext>());
+            services.TryAddSingleton(TimeProvider.System);
             services.AddScoped<ITokenService, TokenService>();
             services.AddSingleton<IContrasenaHasher, ContrasenaHasher>();
 

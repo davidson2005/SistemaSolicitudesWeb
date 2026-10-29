@@ -16,15 +16,17 @@ namespace SistemaSolicitudesApplication.Dashboard
         private const int ObjetivoEficiencia = 85;
 
         private readonly IAplicacionDbContext _context;
+        private readonly TimeProvider _reloj;
 
-        public DashboardService(IAplicacionDbContext context)
+        public DashboardService(IAplicacionDbContext context, TimeProvider reloj)
         {
             _context = context;
+            _reloj = reloj;
         }
 
         public async Task<DashboardResumenDto> ObtenerResumenAsync()
         {
-            var hoy = DateTime.Today;
+            var hoy = _reloj.GetLocalNow().Date;
             var inicioMes = new DateTime(hoy.Year, hoy.Month, 1);
 
             // Solicitudes

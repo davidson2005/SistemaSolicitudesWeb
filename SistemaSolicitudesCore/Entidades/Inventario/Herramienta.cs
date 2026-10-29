@@ -20,7 +20,7 @@ namespace SistemaSolicitudesCore.Entidades
             public int? AreaId { get; set; }
         public Area? Area { get; set; }
             public string Numero_Serie { get; set; } = string.Empty;
-            public DateTime Fecha_Adquisicion { get; set; } = DateTime.Now;
+            public required DateTime Fecha_Adquisicion { get; set; }
             public string Marca { get; set; } = string.Empty;
 
         public ICollection<OrdenHerramienta> OrdenHerramientas { get; set; } = new List<OrdenHerramienta>();

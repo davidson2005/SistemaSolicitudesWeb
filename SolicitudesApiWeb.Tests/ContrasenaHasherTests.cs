@@ -30,7 +30,7 @@ namespace SolicitudesApiWeb.Tests
         public void AceptaLosHashGuardadosAntesDelCambio()
         {
             // Antes se registraba PasswordHasher<Usuario>; los hash ya guardados en la base deben seguir sirviendo
-            var hashAnterior = new PasswordHasher<Usuario>().HashPassword(new Usuario(), "Secreta123");
+            var hashAnterior = new PasswordHasher<Usuario>().HashPassword(null!, "Secreta123");
 
             Assert.True(_hasher.EsHash(hashAnterior));
             Assert.Equal(VerificacionContrasena.Correcta, _hasher.Verificar(hashAnterior, "Secreta123"));
