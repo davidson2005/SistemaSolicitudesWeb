@@ -1,0 +1,36 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SistemaSolicitudesCore.Entidades;
+
+namespace SistemaSolicitudesInfrastructure.Data.Configuraciones
+{
+    public class SolicitudConfiguracion : IEntityTypeConfiguration<Solicitud>
+    {
+        public void Configure(EntityTypeBuilder<Solicitud> e)
+        {
+            e.HasKey(s => s.Folio);
+            e.Property(s => s.Folio).HasColumnType("nvarchar(10)");
+            e.Property(s => s.Descripcion_Servicio).HasColumnType("nvarchar(500)");
+            e.Property(s => s.MotivoRechazo).HasColumnType("nvarchar(250)");
+
+            // Enums guardados como texto
+            e.Property(s => s.Estado)
+                .HasConversion<string>()
+                .HasColumnType("nvarchar(20)")
+                // El UPDATE incluye "AND Estado = <el que se leyó>": dos respuestas a la vez no se pisan
+                .IsConcurrencyToken();
+            e.Property(s => s.Ejecucion)
+                .HasConversion<string>()
+                .HasColumnType("nvarchar(10)");
+
+            // La solicitud apunta a su área, pero Area no tiene la lista de solicitudes
+            e.HasOne(s => s.Area).WithMany().HasForeignKey(s => s.AreaID_Solicitante);
+
+            // Usuario que creó la solicitud
+            e.HasOne(s => s.Usuario_Solicitante)
+                .WithMany(u => u.SolicitudesCreadas)
+                .HasForeignKey(s => s.UsuarioId_Solicitante)
+                .OnDelete(DeleteBehavior.Restrict);
+        }
+    }
+}

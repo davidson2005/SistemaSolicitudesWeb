@@ -47,8 +47,16 @@
         }
     }
 
-    $('fechaHoy').textContent = new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+    $('fechaHoy').textContent = apiClient.fechaLarga();
+
+    const tabla = TablaSolicitudes.crear({ url: urlSolicitudes, tamanoPagina: 5 });
+
+    // Al registrar una solicitud se recargan las tarjetas y la tabla de recientes
+    $('btnNuevaSolicitud').addEventListener('click', () => NuevaSolicitud.abrir(() => {
+        cargarResumen();
+        tabla.cargar(1);
+    }));
 
     cargarResumen();
-    TablaSolicitudes.crear({ url: urlSolicitudes, tamanoPagina: 5 }).cargar(1);
+    tabla.cargar(1);
 })();

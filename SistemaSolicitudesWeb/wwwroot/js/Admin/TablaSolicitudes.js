@@ -4,9 +4,19 @@
     // #btnPaginaAnterior y #btnPaginaSiguiente. Las peticiones pasan por apiClient.
     const estados = {
         Pendiente: { texto: 'Pendiente', clase: 'bg-warning-subtle text-warning-emphasis' },
-        EnProceso: { texto: 'En proceso', clase: 'bg-primary-subtle text-primary' },
-        Completada: { texto: 'Completada', clase: 'bg-success-subtle text-success' },
+        Aceptada: { texto: 'Aceptada', clase: 'bg-info-subtle text-info-emphasis' },
+        Rechazada: { texto: 'Rechazada', clase: 'bg-danger-subtle text-danger' },
         Cancelada: { texto: 'Cancelada', clase: 'bg-secondary-subtle text-secondary' }
+    };
+
+    // Estado de la orden de trabajo, que se muestra debajo del de la solicitud aceptada
+    const estadosOrden = {
+        Asignada: 'OT asignada',
+        EnProceso: 'OT en proceso',
+        EnPausa: 'OT en pausa',
+        FinalizadaTecnico: 'OT finalizada',
+        Cerrada: 'OT cerrada',
+        Cancelada: 'OT cancelada'
     };
 
     function celda(texto) {
@@ -15,19 +25,40 @@
         return td;
     }
 
+    // Para que otras vistas (por ejemplo el modal de Solicitudes) usen los mismos colores
+    function badgeEstado(estado) {
+        const est = estados[estado] || { texto: estado, clase: 'bg-light text-dark' };
+        const badge = document.createElement('span');
+        badge.className = 'badge ' + est.clase;
+        badge.textContent = est.texto;
+        return badge;
+    }
+
     // url: acción de AdminController que devuelve { pagina, tamanoPagina, total, datos }
     // filtros: función que devuelve los parámetros extra (estado, folio, orden...) en cada carga
-    function crear({ url, tamanoPagina = 10, filtros = () => ({}), mensajeVacio = 'No hay solicitudes registradas.' }) {
+    // acciones: opcional, función (solicitud) => elemento para la última columna; si no se pasa
+    //           no se dibuja la columna (el dashboard no la usa)
+    function crear({ url, tamanoPagina = 6, filtros = () => ({}), mensajeVacio = 'No hay solicitudes registradas.', acciones = null }) {
         const $ = id => document.getElementById(id);
         const tbody = $('tbodySolicitudes');
+        // Las filas de mensaje ocupan todas las columnas del encabezado
+        const columnas = tbody.closest('table').querySelectorAll('thead th').length || 7;
         let paginaActual = 1;
         let peticionActual = null;
 
-        function mostrarMensaje(texto, clase) {
+        // Cierra los tooltips de Bootstrap de las filas antes de borrarlas (si no, se quedan flotando)
+        function limpiarFilas() {
+            if (window.bootstrap) {
+                tbody.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => bootstrap.Tooltip.getInstance(el)?.dispose());
+            }
             tbody.innerHTML = '';
+        }
+
+        function mostrarMensaje(texto, clase) {
+            limpiarFilas();
             const tr = document.createElement('tr');
             const td = celda(texto);
-            td.colSpan = 7;
+            td.colSpan = columnas;
             td.className = 'text-center py-4 ' + clase;
             tr.appendChild(td);
             tbody.appendChild(tr);
@@ -44,13 +75,23 @@
             tr.appendChild(celda(s.area));
             tr.appendChild(celda(new Date(s.fecha).toLocaleDateString('es-MX')));
 
-            const est = estados[s.estado] || { texto: s.estado, clase: 'bg-light text-dark' };
             const tdEstado = document.createElement('td');
-            const badge = document.createElement('span');
-            badge.className = 'badge ' + est.clase;
-            badge.textContent = est.texto;
-            tdEstado.appendChild(badge);
+            tdEstado.appendChild(badgeEstado(s.estado));
+            if (s.estadoOrden) {
+                const orden = document.createElement('div');
+                orden.className = 'text-muted small';
+                orden.textContent = estadosOrden[s.estadoOrden] || s.estadoOrden;
+                tdEstado.appendChild(orden);
+            }
             tr.appendChild(tdEstado);
+
+            if (acciones) {
+                const tdAcciones = document.createElement('td');
+                tdAcciones.className = 'text-end text-nowrap';
+                const contenido = acciones(s);
+                if (contenido) tdAcciones.appendChild(contenido);
+                tr.appendChild(tdAcciones);
+            }
 
             tbody.appendChild(tr);
         }
@@ -75,7 +116,7 @@
                 if (!d.datos || d.datos.length === 0) {
                     mostrarMensaje(mensajeVacio, 'text-muted');
                 } else {
-                    tbody.innerHTML = '';
+                    limpiarFilas();
                     d.datos.forEach(pintarFila);
                 }
 
@@ -99,8 +140,9 @@
         $('btnPaginaAnterior').addEventListener('click', () => cargar(paginaActual - 1));
         $('btnPaginaSiguiente').addEventListener('click', () => cargar(paginaActual + 1));
 
-        return { cargar };
+        // recargar: vuelve a pedir la página actual (después de aceptar o rechazar)
+        return { cargar, recargar: () => cargar(paginaActual) };
     }
 
-    window.TablaSolicitudes = { crear };
+    window.TablaSolicitudes = { crear, badgeEstado };
 })();

@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using SistemaSolicitudesWeb.Services.Api;
 using SistemaSolicitudesWeb.Services.Api.Dtos;
 using SistemaSolicitudesWeb.ViewModels.LoginViewModels;
@@ -17,13 +18,18 @@ namespace SistemaSolicitudesWeb.Controllers.Login
         }
 
         [HttpGet]
-        public IActionResult Index()
+        public IActionResult Index(bool demasiadosIntentos = false)
         {
+            // Llega aquí cuando el límite de peticiones de Program.cs rechazó el envío
+            if (demasiadosIntentos)
+                ModelState.AddModelError(string.Empty, "Demasiados intentos de inicio de sesión. Espera un minuto e intenta de nuevo.");
+
             return View();
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [EnableRateLimiting("login")]
         public async Task<IActionResult> Index(ViewModelsLogin model)
         {
             // Validar el modelo
@@ -45,6 +51,23 @@ namespace SistemaSolicitudesWeb.Controllers.Login
             if (resultado.SinConexion)
             {
                 ModelState.AddModelError(string.Empty, "No se pudo conectar con el servidor. Intenta de nuevo más tarde.");
+                return View(model);
+            }
+
+            // 429: correo bloqueado por intentos fallidos o demasiadas peticiones; la API manda el mensaje
+            if ((int?)resultado.CodigoEstado == StatusCodes.Status429TooManyRequests)
+            {
+                var mensaje = resultado.Leer<LoginRespuestaDto>()?.Mensaje;
+                ModelState.AddModelError(string.Empty, string.IsNullOrEmpty(mensaje)
+                    ? "Demasiados intentos de inicio de sesión. Intenta de nuevo más tarde."
+                    : mensaje);
+                return View(model);
+            }
+
+            // 401 es credenciales incorrectas; cualquier otro error es falla de la API (se ve en su consola)
+            if (!resultado.Exito && !resultado.NoAutorizado)
+            {
+                ModelState.AddModelError(string.Empty, $"El servidor respondió con un error ({(int)resultado.CodigoEstado!}). Intenta de nuevo más tarde.");
                 return View(model);
             }
 
@@ -100,6 +123,15 @@ namespace SistemaSolicitudesWeb.Controllers.Login
 
             ModelState.AddModelError(string.Empty, "Correo, contraseña o rol incorrectos.");
             return View(model);
+        }
+
+        // POST para que un enlace o imagen de otro sitio no pueda cerrar la sesión
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CerrarSesion()
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return RedirectToAction("Index");
         }
 
         [HttpGet]

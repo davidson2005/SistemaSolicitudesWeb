@@ -30,6 +30,13 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
             return VistaAdmin();
         }
 
+        [HttpGet]
+        public IActionResult Ordenes(string? folio)
+        {
+            ViewData["Folio"] = folio;
+            return VistaAdmin();
+        }
+
         // Datos de las tarjetas, alertas y eficiencia del dashboard (los pide la vista con fetch)
         [HttpGet]
         public async Task<IActionResult> ObtenerResumenDashboard()
@@ -55,6 +62,59 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
             return await ReenviarGetApi(ruta);
         }
 
+        // Tarjetas de la vista Solicitudes
+        [HttpGet]
+        public async Task<IActionResult> ObtenerResumenSolicitudes()
+        {
+            return await ReenviarGetApi("api/Solicitudes/Resumen");
+        }
+
+        // Detalle para el modal "Ver solicitud"
+        [HttpGet]
+        public async Task<IActionResult> ObtenerSolicitud(string folio)
+        {
+            return await ReenviarGetApi($"api/Solicitudes/{Uri.EscapeDataString(folio ?? string.Empty)}");
+        }
+
+        // Aceptar: la solicitud pasa a "Aceptada" (lo decide la API)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AceptarSolicitud(string folio)
+        {
+            return await ReenviarApi(_apiService.PutAsync(
+                $"api/Solicitudes/{Uri.EscapeDataString(folio ?? string.Empty)}/Aceptar", null, HttpContext.RequestAborted));
+        }
+
+        // Rechazar: la solicitud pasa a "Rechazada" con su motivo (lo decide la API)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RechazarSolicitud(string folio, [FromBody] RechazoSolicitudPeticion peticion)
+        {
+            return await ReenviarApi(_apiService.PutAsync(
+                $"api/Solicitudes/{Uri.EscapeDataString(folio ?? string.Empty)}/Rechazar",
+                new { motivo = peticion?.Motivo }, HttpContext.RequestAborted));
+        }
+
+        // Listas del modal "Nueva solicitud"
+        [HttpGet]
+        public async Task<IActionResult> ObtenerAreas()
+        {
+            return await ReenviarGetApi("api/Catalogos/Areas");
+        }
+
+        // Registrar una solicitud nueva: folio, fecha, estado y solicitante (el usuario del JWT) los pone la API
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CrearSolicitud([FromBody] NuevaSolicitudPeticion peticion)
+        {
+            return await ReenviarApi(_apiService.PostAsync("api/Solicitudes", new
+            {
+                areaId = peticion?.AreaId ?? 0,
+                descripcion = peticion?.Descripcion,
+                ejecucion = peticion?.Ejecucion
+            }, HttpContext.RequestAborted));
+        }
+
         // Buscador de la barra superior (folio, técnico o recurso)
         [HttpGet]
         public async Task<IActionResult> Buscar(string? termino)
@@ -63,9 +123,15 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
         }
 
         // Llama a la API (ApiService agrega el JWT) y devuelve el JSON tal cual a la vista
-        private async Task<IActionResult> ReenviarGetApi(string ruta)
+        private Task<IActionResult> ReenviarGetApi(string ruta)
         {
-            var resultado = await _apiService.GetAsync(ruta, HttpContext.RequestAborted);
+            return ReenviarApi(_apiService.GetAsync(ruta, HttpContext.RequestAborted));
+        }
+
+        // Igual que ReenviarGetApi pero para cualquier método (POST, PUT, DELETE)
+        private async Task<IActionResult> ReenviarApi(Task<ApiResultado> llamada)
+        {
+            var resultado = await llamada;
 
             if (resultado.SinConexion)
             {
@@ -81,7 +147,18 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
 
             if (!resultado.Exito)
             {
+                // Si la API explicó el error ({ mensaje: "..." }) se pasa tal cual para mostrarlo en la vista
+                if (!string.IsNullOrWhiteSpace(resultado.Contenido) && resultado.Contenido.Contains("\"mensaje\""))
+                {
+                    return new ContentResult { StatusCode = (int)resultado.CodigoEstado!, Content = resultado.Contenido, ContentType = "application/json" };
+                }
                 return StatusCode((int)resultado.CodigoEstado!, new { mensaje = "La API devolvió un error." });
+            }
+
+            // 204 (aceptar/rechazar) no trae cuerpo
+            if (string.IsNullOrWhiteSpace(resultado.Contenido))
+            {
+                return NoContent();
             }
 
             return Content(resultado.Contenido, "application/json");
@@ -97,5 +174,19 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
             var esFetch = Request.Headers["X-Requested-With"] == "fetch";
             return esFetch ? PartialView(nombreVista, modelo) : View(nombreVista, modelo);
         }
+    }
+
+    // Cuerpo que manda Solicitudes.js al rechazar
+    public class RechazoSolicitudPeticion
+    {
+        public string? Motivo { get; set; }
+    }
+
+    // Cuerpo que manda NuevaSolicitud.js (la API valida los datos)
+    public class NuevaSolicitudPeticion
+    {
+        public int AreaId { get; set; }
+        public string? Descripcion { get; set; }
+        public string? Ejecucion { get; set; }
     }
 }

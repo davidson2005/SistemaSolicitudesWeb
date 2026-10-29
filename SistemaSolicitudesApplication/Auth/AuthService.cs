@@ -1,0 +1,116 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using SistemaSolicitudesCore.Entidades;
+using SistemaSolicitudesApplication.Common;
+using SistemaSolicitudesApplication.Common.Interfaces;
+
+namespace SistemaSolicitudesApplication.Auth
+{
+    public interface IAuthService
+    {
+        // NoAutorizado si el correo, la contraseña o el rol no coinciden;
+        // DemasiadosIntentos si el correo está bloqueado por intentos fallidos
+        Task<ResultadoServicio<LoginRespuestaDto>> LoginAsync(LoginRequest request);
+    }
+
+    public class AuthService : IAuthService
+    {
+        private const string MensajeCredenciales = "Correo, contraseña o rol incorrectos.";
+
+        private readonly IAplicacionDbContext _context;
+        private readonly ITokenService _tokenService;
+        private readonly IPasswordHasher<Usuario> _hasher;
+        private readonly IIntentosLoginService _intentos;
+        private readonly ILogger<AuthService> _logger;
+
+        public AuthService(IAplicacionDbContext context, ITokenService tokenService, IPasswordHasher<Usuario> hasher,
+            IIntentosLoginService intentos, ILogger<AuthService> logger)
+        {
+            _context = context;
+            _tokenService = tokenService;
+            _hasher = hasher;
+            _intentos = intentos;
+            _logger = logger;
+        }
+
+        public async Task<ResultadoServicio<LoginRespuestaDto>> LoginAsync(LoginRequest request)
+        {
+            // Si el correo está bloqueado ni siquiera se consulta la base de datos
+            var restante = _intentos.TiempoBloqueoRestante(request.Correo);
+            if (restante is not null)
+                return ResultadoServicio<LoginRespuestaDto>.DemasiadosIntentos(MensajeBloqueo(restante.Value));
+
+            // Primero se busca por correo y rol; la contraseña se compara contra su hash
+            var user = await _context.Usuarios
+                .Include(u => u.Rol)
+                .FirstOrDefaultAsync(u => u.Correo == request.Correo && u.Rol!.RolNombre == request.Rol);
+            if (user is null)
+            {
+                _logger.LogWarning("Login rechazado: no existe un usuario {Correo} con el rol {Rol}.", request.Correo, request.Rol);
+                return Fallo(request.Correo);
+            }
+
+            if (!await ContrasenaValidaAsync(user, request.Contrasena))
+            {
+                _logger.LogWarning("Login rechazado: la contraseña de {Correo} no coincide (guardada como hash: {EsHash}).",
+                    request.Correo, ContrasenaMigracion.EsHash(user.Contrasena));
+                return Fallo(request.Correo);
+            }
+
+            _intentos.Reiniciar(request.Correo);
+
+            var rol = user.Rol?.RolNombre ?? string.Empty;
+            return ResultadoServicio<LoginRespuestaDto>.Ok(new LoginRespuestaDto
+            {
+                Exito = true,
+                Mensaje = "Inicio de sesión exitoso.",
+                Token = _tokenService.GenerarToken(user.Nombre, user.Correo, rol),
+                User = new UsuarioLoginDto
+                {
+                    Id = user.Id,
+                    Nombre = user.Nombre,
+                    Correo = user.Correo,
+                    Rol = rol
+                }
+            });
+        }
+
+        // Cuenta el intento fallido; si fue el último permitido, se avisa del bloqueo de una vez
+        private ResultadoServicio<LoginRespuestaDto> Fallo(string correo)
+        {
+            if (!_intentos.RegistrarFallo(correo))
+                return ResultadoServicio<LoginRespuestaDto>.NoAutorizado(MensajeCredenciales);
+
+            _logger.LogWarning("Correo {Correo} bloqueado {Minutos} minutos por {Intentos} intentos fallidos.",
+                correo, IntentosLoginService.DuracionBloqueo.TotalMinutes, IntentosLoginService.MaximoIntentos);
+            return ResultadoServicio<LoginRespuestaDto>.DemasiadosIntentos(MensajeBloqueo(IntentosLoginService.DuracionBloqueo));
+        }
+
+        private static string MensajeBloqueo(TimeSpan restante)
+        {
+            var minutos = Math.Max(1, (int)Math.Ceiling(restante.TotalMinutes));
+            return $"Demasiados intentos fallidos. Intenta de nuevo en {minutos} minuto{(minutos == 1 ? "" : "s")}.";
+        }
+
+        private async Task<bool> ContrasenaValidaAsync(Usuario user, string contrasena)
+        {
+            // Las de texto plano las convierte ContrasenaMigracion al arrancar la API;
+            // si se vuelve a correr DatosPrueba.sql hay que reiniciar la API
+            if (!ContrasenaMigracion.EsHash(user.Contrasena))
+                return false;
+
+            var verificacion = _hasher.VerifyHashedPassword(user, user.Contrasena, contrasena);
+            if (verificacion == PasswordVerificationResult.Failed)
+                return false;
+
+            // El algoritmo de hash cambió desde que se guardó: se actualiza al vuelo
+            if (verificacion == PasswordVerificationResult.SuccessRehashNeeded)
+            {
+                user.Contrasena = _hasher.HashPassword(user, contrasena);
+                await _context.SaveChangesAsync();
+            }
+            return true;
+        }
+    }
+}

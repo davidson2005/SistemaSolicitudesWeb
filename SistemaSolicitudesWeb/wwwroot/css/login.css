@@ -14,7 +14,10 @@ body {
     min-height: 100vh;
 }
 
+/* Columna: la tarjeta crece al centro y el pie queda abajo */
 .login-page {
+    display: flex;
+    flex-direction: column;
     min-height: 100vh;
     width: 100%;
     max-width: none;

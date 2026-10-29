@@ -73,7 +73,7 @@ BEGIN TRY
     DECLARE @CondRegularId      INT = (SELECT Id FROM [dbo].[CondicionesHerramienta] WHERE Nombre = 'Regular');
     DECLARE @EstadoDisponibleId INT = (SELECT Id FROM [dbo].[EstadosHerramienta] WHERE Nombre = 'Disponible');
 
-    -- 6. USUARIOS (la API compara la contraseña en texto plano)
+    -- 6. USUARIOS (contraseñas de prueba en texto plano: la API las convierte a hash al arrancar)
     INSERT INTO [dbo].[Usuarios] ([Nombre], [Apellido], [Correo], [Contrasena], [activo], [FechaCreacion], [RolId], [AreaId])
     VALUES 
         (N'Carlos',  N'Mendoza',   'admin@sistemas.edu.mx',          'Admin123*', 1, GETDATE(), @RolAdminId,       @AreaDireccionId),
@@ -117,16 +117,16 @@ BEGIN TRY
     DECLARE @MatPastaId  INT = (SELECT Id FROM [dbo].[Materiales] WHERE Nombre = 'Pasta térmica');
 
     -- 9. SOLICITUDES (Folio nvarchar(10), Descripcion nvarchar(50))
-    -- Estado: Pendiente | EnProceso | Completada | Cancelada
+    -- Estado: Pendiente | Aceptada | Rechazada | Cancelada (el avance del trabajo está en la orden)
     INSERT INTO [dbo].[Solicitudes] 
         ([Folio], [Descripcion_Servicio], [Fecha_Elaboracion], [Estado], [AreaID_Solicitante], [UsuarioId_Solicitante])
     VALUES 
-        (N'SOL-26-001', N'Fallo de conexión en nodos 12 y 13 del laboratorio', DATEADD(DAY,  -2, GETDATE()), N'EnProceso',  @AreaRedesId,     @SolicitanteAnaId),
+        (N'SOL-26-001', N'Fallo de conexión en nodos 12 y 13 del laboratorio', DATEADD(DAY,  -2, GETDATE()), N'Aceptada',   @AreaRedesId,     @SolicitanteAnaId),
         (N'SOL-26-002', N'Proyector del aula 3 no enciende',                    DATEADD(DAY,  -5, GETDATE()), N'Pendiente',  @AreaComputoId,   @SolicitanteLuisId), -- Atrasada (> 3 días)
         (N'SOL-26-003', N'Fuente de poder dañada en banco de pruebas 4',       DATEADD(DAY,  -4, GETDATE()), N'Pendiente',  @AreaTallerId,    @SolicitanteAnaId),  -- Atrasada (> 3 días)
         (N'SOL-26-004', N'Instalar 2 nodos de red en sala de juntas',          GETDATE(),                    N'Pendiente',  @AreaDireccionId, @SolicitanteLuisId), -- Solicitud de hoy
-        (N'SOL-26-005', N'Mantenimiento preventivo a equipos del centro',      DATEADD(DAY, -10, GETDATE()), N'Completada', @AreaComputoId,   @SolicitanteLuisId),
-        (N'SOL-26-006', N'Switch del rack principal se reinicia solo',         DATEADD(DAY, -12, GETDATE()), N'EnProceso',  @AreaRedesId,     @SolicitanteAnaId);
+        (N'SOL-26-005', N'Mantenimiento preventivo a equipos del centro',      DATEADD(DAY, -10, GETDATE()), N'Aceptada',   @AreaComputoId,   @SolicitanteLuisId),
+        (N'SOL-26-006', N'Switch del rack principal se reinicia solo',         DATEADD(DAY, -12, GETDATE()), N'Aceptada',   @AreaRedesId,     @SolicitanteAnaId);
 
     -- 10. ÓRDENES DE TRABAJO
     -- Estado: Asignada | EnProceso | EnPausa | FinalizadaTecnico | Cerrada | Cancelada

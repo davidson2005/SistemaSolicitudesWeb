@@ -1,0 +1,43 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SistemaSolicitudesCore.Entidades;
+
+namespace SistemaSolicitudesInfrastructure.Data.Configuraciones
+{
+    public class OrdenDeTrabajoConfiguracion : IEntityTypeConfiguration<OrdenDeTrabajo>
+    {
+        public void Configure(EntityTypeBuilder<OrdenDeTrabajo> e)
+        {
+            e.HasKey(o => o.Num_control);
+            e.Property(o => o.Folio_Solicitud).HasColumnType("nvarchar(10)");
+            e.Property(o => o.TrabajoARealizar).HasColumnType("nvarchar(200)");
+            e.Property(o => o.TrabajoRealizado).HasColumnType("nvarchar(200)");
+            e.Property(o => o.ProveedorExterno).HasMaxLength(100).HasColumnType("nvarchar(100)");
+
+            // Enums guardados como texto
+            e.Property(o => o.Estado).HasConversion<string>().HasColumnType("nvarchar(25)");
+            e.Property(o => o.TipoGestion).HasConversion<string>().HasColumnType("nvarchar(20)");
+            e.Property(o => o.Ejecucion).HasConversion<string>().HasColumnType("nvarchar(10)");
+
+            // Solicitud de origen (Restrict evita el borrado en cascada múltiple en SQL Server)
+            e.HasOne(o => o.Solicitud)
+                .WithMany(s => s.OrdenesDeTrabajo)
+                .HasForeignKey(o => o.Folio_Solicitud)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Usuarios relacionados con la orden
+            e.HasOne(o => o.TecnicoAsignado)
+                .WithMany(u => u.OrdenesComoTecnico)
+                .HasForeignKey(o => o.TecnicoIdAsignado)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(o => o.Usuario_Verificador)
+                .WithMany(u => u.OrdenesComoVerificador)
+                .HasForeignKey(o => o.UsuarioId_Verificador)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(o => o.AprobadoPor)
+                .WithMany(u => u.OrdenesComoAprobador)
+                .HasForeignKey(o => o.AprobadoPorId)
+                .OnDelete(DeleteBehavior.Restrict);
+        }
+    }
+}

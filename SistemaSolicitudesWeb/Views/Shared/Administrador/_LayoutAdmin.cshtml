@@ -5,10 +5,21 @@
     <meta name="viewport" content="width=device-width" />
     <title>@ViewBag.Title - Sistema de Mantenimiento</title>
 
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <!-- Bootstrap desde wwwroot/lib: evita esperar DNS + TLS del CDN antes de pintar la página -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
 
- <link rel="stylesheet" href="~/css/Admin/Admin.css" />
+    <!-- Los íconos no son contenido principal: se cargan sin bloquear el primer pintado -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" /></noscript>
+
+ <link rel="stylesheet" href="~/css/Admin/Admin.css" asp-append-version="true" />
+
+    <!-- Aplica el menú oculto antes del primer pintado para que no parpadee (Menu.js lo guarda al alternarlo) -->
+    <script>
+        try { if (localStorage.getItem('menuAdminOculto') === '1') document.documentElement.classList.add('menu-oculto'); } catch (e) { }
+    </script>
 
     <!-- Cliente de peticiones compartido por todas las vistas de administración -->
     <script src="~/js/apiClient.js" asp-append-version="true"></script>
@@ -18,9 +29,13 @@
         <main class="Contenedor_Principal">
         
         <!-- COLUMNA IZQUIERDA: Menú Lateral Fijo -->
-        <div class="Container">
+        <div class="Container" id="menuLateral">
             <header class="Menu">
                 <div class="Encabezado">
+                    <!-- Solo se ve en celular, donde el menú es un panel encima del contenido -->
+                    <button type="button" class="Cerrar-Menu" id="btnCerrarMenu" aria-label="Cerrar menú">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
                     <h2>Sistema de Mantenimiento</h2>
                     <p>Administración Central</p>
                 </div>
@@ -63,15 +78,21 @@
                             </a>
                         </li>
                         <li class="nav-item mt-auto">
-                            <a class="nav-link text-danger" asp-controller="Account" asp-action="Logout">
-                                <i class="bi bi-box-arrow-left me-2"></i>
-                                <span>Cerrar sesión</span>
-                            </a>
+                            <!-- El form tag helper agrega el token antiforgery -->
+                            <form asp-controller="Login" asp-action="CerrarSesion" method="post">
+                                <button type="submit" class="nav-link text-danger border-0 bg-transparent w-100 text-start">
+                                    <i class="bi bi-box-arrow-left me-2"></i>
+                                    <span>Cerrar sesión</span>
+                                </button>
+                            </form>
                         </li>
                     </ul>
                 </nav>
             </header>
         </div>
+
+        <!-- Fondo oscuro detrás del menú en celular; tocarlo cierra el menú -->
+        <div class="Fondo-Menu" id="fondoMenu" aria-hidden="true"></div>
 
         <!-- COLUMNA DERECHA: Zona de Vistas / RenderBody -->
         <section class="Admin-Page">
@@ -90,6 +111,12 @@
 
             <!-- BARRA SUPERIOR: fija, fuera de la zona que se reemplaza con fetch -->
             <header class="Barra-Superior">
+                <div class="Barra-Izquierda">
+                <button type="button" class="Boton-Menu" id="btnAlternarMenu" title="Ocultar menú"
+                        aria-controls="menuLateral" aria-expanded="true" aria-label="Mostrar u ocultar el menú">
+                    <i class="bi bi-list"></i>
+                </button>
+
                 <div class="Buscador" id="buscador"
                      data-url-buscar="@Url.Action("Buscar", "Admin")"
                      data-url-solicitud="@Url.Action("Solicitudes", "Admin")"
@@ -100,6 +127,7 @@
                     <input type="search" id="buscadorGlobal" placeholder="Buscar folio, técnico o recurso..."
                            autocomplete="off" role="combobox" aria-expanded="false" aria-controls="resultadosBusqueda" />
                     <ul class="Resultados-Busqueda" id="resultadosBusqueda" role="listbox" hidden></ul>
+                </div>
                 </div>
 
                 <div class="Barra-Acciones">
@@ -113,7 +141,8 @@
                             <span class="Usuario-Nombre">@nombreUsuario</span>
                             <span class="Usuario-Rol">@rolUsuario</span>
                         </div>
-                        <div class="Usuario-Avatar">@iniciales</div>
+                        <!-- En celular el nombre se oculta: queda en el title del avatar -->
+                        <div class="Usuario-Avatar" title="@nombreUsuario · @rolUsuario">@iniciales</div>
                     </div>
                 </div>
             </header>
@@ -126,6 +155,8 @@
 
     </main>
 
+    <!-- JS de Bootstrap (modales y tooltips de las vistas) -->
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
     <script src="~/js/Admin/Menu.js" asp-append-version="true"></script>
     <!-- Intercepta los clics del menú y carga cada vista con fetch dentro de .Container2 -->
     <script src="~/js/Admin/Navegacion.js" asp-append-version="true"></script>

@@ -1,0 +1,81 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace SistemaSolicitudesApplication.Solicitudes
+{
+    // Lo que muestra el modal "Ver solicitud" de la vista Solicitudes
+    public class SolicitudDetalleDto
+    {
+        public string Folio { get; set; } = string.Empty;
+        public string TipoServicio { get; set; } = string.Empty;
+        public string Descripcion { get; set; } = string.Empty;
+        public string Solicitante { get; set; } = string.Empty;
+        public string CorreoSolicitante { get; set; } = string.Empty;
+        public string Area { get; set; } = string.Empty;
+        public string? Ejecucion { get; set; }                    // Interno / Externo (null en las anteriores)
+        public DateTime Fecha { get; set; }
+        public DateTime? FechaRespuesta { get; set; }
+        public string Estado { get; set; } = string.Empty;
+        public string? MotivoRechazo { get; set; }
+        public OrdenResumenDto? Orden { get; set; }
+    }
+
+    // Resumen de la orden de trabajo de una solicitud (modal "Ver orden de trabajo")
+    public class OrdenResumenDto
+    {
+        public int NumControl { get; set; }
+        public string Estado { get; set; } = string.Empty;
+        public string TipoServicio { get; set; } = string.Empty;
+        public string? Tecnico { get; set; }
+        public DateTime Fecha { get; set; }
+        public string TrabajoARealizar { get; set; } = string.Empty;
+        public string? TrabajoRealizado { get; set; }
+    }
+
+    // Tarjetas de la vista Solicitudes
+    public class SolicitudesResumenDto
+    {
+        public int SolicitudesHoy { get; set; }
+        public int PorAtender { get; set; }                       // pendientes de aceptar o rechazar
+        public double? TiempoRespuestaMinutos { get; set; }       // promedio de los últimos 30 días; null si no hay
+    }
+
+    // Lo que manda el modal "Nueva solicitud" (basado en el formato ITC-AD-PO-01-002).
+    // El folio, la fecha de elaboración, el estado y el solicitante (quien inició sesión) los pone la API.
+    public class CrearSolicitudDto
+    {
+        [Range(1, int.MaxValue, ErrorMessage = "Selecciona el área solicitante.")]
+        public int AreaId { get; set; }
+
+        [Required(ErrorMessage = "Describe el servicio solicitado o la falla a reparar.")]
+        [StringLength(500, ErrorMessage = "La descripción no puede pasar de 500 caracteres.")]
+        public string Descripcion { get; set; } = string.Empty;
+
+        // Nombre de TipoEjecucion: "Interno" o "Externo"
+        [Required(ErrorMessage = "Selecciona el tipo de servicio.")]
+        public string Ejecucion { get; set; } = string.Empty;
+    }
+
+    public class SolicitudCreadaDto
+    {
+        public string Folio { get; set; } = string.Empty;
+    }
+
+    public class RechazarSolicitudDto
+    {
+        [Required(ErrorMessage = "El motivo del rechazo es obligatorio.")]
+        [StringLength(250, ErrorMessage = "El motivo no puede pasar de 250 caracteres.")]
+        public string Motivo { get; set; } = string.Empty;
+    }
+
+    public class SolicitudRecienteDto
+    {
+        public string Folio { get; set; } = string.Empty;
+        public string TipoServicio { get; set; } = string.Empty;
+        public string Descripcion { get; set; } = string.Empty;
+        public string Solicitante { get; set; } = string.Empty;
+        public string Area { get; set; } = string.Empty;
+        public DateTime Fecha { get; set; }
+        public string Estado { get; set; } = string.Empty;
+        public string? EstadoOrden { get; set; }   // estado de su orden de trabajo más reciente (null si no tiene)
+    }
+}

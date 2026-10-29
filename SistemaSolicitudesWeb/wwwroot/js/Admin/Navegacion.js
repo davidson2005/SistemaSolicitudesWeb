@@ -7,10 +7,6 @@
     const tituloBase = 'Sistema de Mantenimiento';
     let peticionActual = null;
 
-    function urlLogin() {
-        return document.body.dataset.urlLogin || '/Login/Index';
-    }
-
     // Los <script> que llegan dentro de innerHTML no se ejecutan: se recrean uno por uno, en orden
     async function ejecutarScripts(raiz) {
         for (const viejo of Array.from(raiz.querySelectorAll('script'))) {
@@ -56,7 +52,7 @@
 
             // Sesión expirada: la cookie redirige al login
             if (resp.status === 401 || resp.redirected) {
-                window.location.href = urlLogin();
+                window.location.href = apiClient.urlLogin();
                 return;
             }
 

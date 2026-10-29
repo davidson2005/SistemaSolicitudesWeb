@@ -1,0 +1,50 @@
+﻿@{
+    ViewData["Title"] = "Ordenes";
+}
+
+<link rel="stylesheet" href="~/css/Admin/Ordenes/Ordenes.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<div class = "Plantilla-Principal">
+  <div class = "Contenedor d-flex align-items-center">
+    <div class = "Info d-flex flex-column">
+       <h2>Ordenes de Trabajo</h2>
+       <p>Gestion y seguimiento de mantenimiento institucional</p>
+    </div>
+    <div class = "d-flex ms-auto column align-items-center"> 
+          <div class="filtros position-relative">
+
+              <button class="btn btn-navy rounded-3 d-flex align-items-center gap-2"
+                type="button"
+                id="btn-dropdown-filtro"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+              >
+              <i class="bi bi-filter mi-icono-white"></i>
+              <span id="texto-filtro-seleccionado" class="text-white">Filtrar</span>
+              </button>
+
+                <!-- Opciones del Dropdown -->
+                <ul class="dropdown-menu shadow-sm" aria-labelledby="btn-dropdown-filtro">
+                    <li><a class="dropdown-item" href="#" data-filtro="recientes">Recientes</a></li>
+                    <li><a class="dropdown-item" href="#" data-filtro="antiguas">Menos Recientes</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item" href="#" data-filtro="fechas">Elegir fecha...</a></li>
+                </ul>
+
+                <input type="date" id="input-fecha-filtro" class="form-control d-none mt-2"/>
+          </div>
+
+          <div class ="CSV d-flex row ms-4">
+          <button class ="btn btn-primary" id="btn-exportar-csv">Exportar CSV</button>     
+          </div>
+
+          <div class = "Nueva-Orden d-flex row ms-4">
+             <button class="btn btn-primary ms-2" id="btn-nueva-orden">Nueva Orden</button>
+          </div>
+    </div>
+  </div>
+</div>
+
+
+<script src="~/js/Admin/Ordenes.js" asp-append-version="true"></script>

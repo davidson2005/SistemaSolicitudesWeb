@@ -1,295 +1,435 @@
-﻿
-/** ===== Contenedor principal ===== */
-.container-login {
-    width: min(92%, 900px); /* se encoge con la ventana, pero nunca pasa de 900px */
-    min-height: 70vh; /* min-height en vez de height: crece si el contenido lo necesita */
-    margin: 2rem auto; /* centrado real, sin margin-left: 14% */
+﻿/* Login (Views/Login/Index.cshtml)
+   Laptop: tarjeta de dos columnas centrada. Celular (< 768px): columnas apiladas y centradas.
+   Sin translate para acomodar: todo se alinea con flex/grid para que no se descuadre en otros tamaños. */
+
+:root {
+    --navy: rgb(24, 24, 62);
+    --navy-oscuro: #0f1a33;
+    --amarillo: #ffd429;
+    --celeste: rgb(135, 206, 235);
+    --gris-campo: #f3f4f6;
+    --borde: #e5e7eb;
 }
 
-.container {
+/* ===== Página: tarjeta centrada y pie abajo ===== */
+.Pagina-Login {
+    flex: 1;
     display: flex;
-    min-height: 70vh;
-    width: 90%;
-    margin: 30px 50px 50px 70px;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
 }
 
-.column1,
-.column2 {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 50%;
-    min-width: 0; /* permite que los hijos se encojan */
-}
-
-.column1 {
-    background: rgb(24, 24, 62);
-    border-top-left-radius: 10px;
-    border-bottom-left-radius: 10px;
-}
-
-.column2 {
+.Tarjeta-Login {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    max-width: 880px;
     background-color: white;
-    border-top-right-radius: 10px;
-    border-bottom-right-radius: 10px;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 20px 45px rgba(15, 26, 51, 0.18);
 }
 
 /* ===== Columna izquierda ===== */
-.recuadro-info {
-    padding: 20px;
+.Panel-Info {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 2.5rem 2rem;
+    background-color: var(--navy-oscuro);
+    color: white;
 
-    h2 {
-        color: white;
-        font-size: clamp(20px, 3vw, 25px);
-        font-weight: bold;
+    .Logo {
+        width: 44px;
+        height: 44px;
+        background-color: white;
+        border-radius: 4px;
     }
 
-    .info {
-        color: rgb(135, 206, 235);
+    h1 {
+        margin: 0.5rem 0 0;
+        font-size: clamp(1.3rem, 2.4vw, 1.6rem);
+        font-weight: 700;
+    }
+
+    .Panel-Descripcion {
+        margin: 0;
+        color: var(--celeste);
+        font-size: 0.85rem;
+        line-height: 1.5;
     }
 }
 
-.cuadrado {
-    width: 40px;
-    height: 40px;
-    background-color: white;
-}
-
-/* margin-top:auto lo manda al fondo SIN usar translateY */
-.info-bottom {
+/* margin-top: auto lo manda al fondo de la columna */
+.Panel-Pie {
     display: flex;
     align-items: center;
-    column-gap: 10px;
+    gap: 0.75rem;
     margin-top: auto;
-    padding: 20px;
-    transform: translateY(310px); /* elimina el translateY */
 
-    .row1 p {
-        background-color: #ffd429;
+    p {
+        margin: 0;
+    }
+
+    .Panel-Icono {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
         width: 40px;
         height: 40px;
-        margin: 0;
-        border-radius: 10%;
+        border-radius: 6px;
+        background-color: var(--amarillo);
+        color: var(--navy-oscuro);
+        font-size: 1.2rem;
     }
 
-    .row2 {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
+    .Panel-Pie-Titulo {
+        color: var(--amarillo);
+        font-weight: 700;
+        font-size: 1rem;
+    }
 
-        h5, p {
-            margin: 0;
-        }
-
-        h5 {
-            color: #ffd429;
-            font-size: 20px;
-            /* transform: translateY(200px); /* elimina el translateY */
-        }
-
-        p {
-            color: whitesmoke;
-            font-size: 12px;
-        }
+    .Panel-Pie-Texto {
+        color: whitesmoke;
+        font-size: 0.75rem;
     }
 }
 
-/* ===== Columna derecha (formulario) ===== */
-.login-form {
+/* ===== Columna derecha: formulario ===== */
+.Panel-Formulario {
     display: flex;
     flex-direction: column;
-    gap: 14px; /* reemplaza todos los translateY */
-    padding: 20px 25px;
+    padding: 2.25rem 2rem 1.75rem;
+    min-width: 0;
 
     h2 {
-        font-size: clamp(18px, 2.5vw, 20px);
         margin: 0;
+        font-size: clamp(1.1rem, 2vw, 1.3rem);
+        font-weight: 600;
+        color: #111827;
+    }
 
-        p {
-            font-size: 12px;
-            color: gray;
-            margin: 4px 0 0;
-        }
+    .Subtitulo {
+        margin: 0.25rem 0 1.25rem;
+        font-size: 0.8rem;
+        color: #6b7280;
+    }
+
+    form {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
     }
 }
 
-.form-group {
+.Alerta-Login {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.6rem 2.5rem 0.6rem 0.9rem;
+    font-size: 0.8rem;
+
+    .btn-close {
+        padding: 0.85rem;
+    }
+}
+
+.Campo-Grupo {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 0.35rem;
 
-    .form-control1 {
-        font-size: 12px;
-        color: black;
+    label,
+    .Etiqueta {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #111827;
+    }
+}
+
+.Campo-Error {
+    font-size: 0.75rem;
+
+    &:empty {
+        display: none;
+    }
+}
+
+/* Input con ícono a la izquierda (y botón a la derecha en la contraseña) */
+.Campo {
+    position: relative;
+
+    .Campo-Icono {
+        position: absolute;
+        top: 50%;
+        left: 0.8rem;
+        transform: translateY(-50%);
+        color: #6b7280;
+        pointer-events: none;
     }
 
     .form-control {
-        width: 100%; /* antes 370px fijos: era el problema principal */
-        min-width: 0;
-        height: 35px;
-        border-radius: 5px;
-        font-size: 12px;
-        padding-left: 10px;
-        border-color: whitesmoke;
-        background-color: whitesmoke;
-        box-sizing: border-box;
-    }
+        height: 40px;
+        padding-left: 2.3rem;
+        font-size: 0.85rem;
+        background-color: var(--gris-campo);
+        border: 1px solid var(--borde);
+        border-radius: 6px;
 
-    .input-group {
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        column-gap: 10px;
-
-        .form-control {
-            flex: 1;
+        &:focus {
+            background-color: white;
+            border-color: var(--navy);
+            box-shadow: 0 0 0 0.2rem rgba(24, 24, 62, 0.15);
         }
     }
 
-    .form-control2,
-    .form-control3 {
-        font-size: 12px;
+    .Campo-Con-Boton {
+        padding-right: 2.6rem;
+    }
+
+    .Ver-Contrasena {
+        position: absolute;
+        top: 50%;
+        right: 0.4rem;
+        transform: translateY(-50%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: #374151;
+
+        &:hover,
+        &:focus-visible {
+            background-color: #e5e7eb;
+        }
     }
 }
 
-    .form-group .Roles {
-        display: flex;
-        flex-wrap: wrap; /* si no caben, pasan a la siguiente línea */
-        gap: 10px;
-        width: 100%;
+/* Roles: 4 en fila; en pantallas muy angostas pasan a 2 x 2 */
+.Roles {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+}
 
-        .rol {
-            flex: 1 1 90px;
-            min-height: 60px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            gap: 6px;
-            padding: 6px;
-            box-sizing: border-box;
-            background-color: #f8f9fa;
-            border: 2px solid transparent;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: 0.2s;
+.Rol {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    min-height: 60px;
+    padding: 0.5rem 0.25rem;
+    background-color: #f8f9fa;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: border-color 0.2s, background-color 0.2s;
 
-            input {
-                display: none;
-            }
-
-            span {
-                font-size: 12px;
-                text-align: center;
-                overflow-wrap: anywhere;
-            }
-        }
-
-            .rol:hover {
-                border-color: #d4af37;
-                background-color: #fffbea;
-            }
-
-            .rol:has(input:checked) {
-                border-color: #002855;
-                background-color: #eaf2fa;
-            }
-
-                .rol:has(input:checked) i,
-                .rol:has(input:checked) span {
-                    color: #002855;
-                }
+    input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
     }
 
-/* ===== Recordarme / Olvidaste contraseña / Botón ===== */
-.check-principal {
+    i {
+        font-size: 1rem;
+        color: #374151;
+    }
+
+    span {
+        font-size: 0.68rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        text-align: center;
+        color: #374151;
+    }
+
+    &:hover {
+        border-color: #d4af37;
+        background-color: #fffbea;
+    }
+
+    &:has(input:checked) {
+        border-color: var(--navy);
+        background-color: #eaf2fa;
+
+        i, span {
+            color: var(--navy);
+        }
+    }
+
+    &:has(input:focus-visible) {
+        outline: 2px solid var(--navy);
+        outline-offset: 2px;
+    }
+}
+
+.Fila-Opciones {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between; /* reemplaza translateX(240px) */
-    gap: 12px;
-    margin-top: 14px;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.78rem;
 
-    .check-contenido1 {
+    .Recordarme {
         display: flex;
-        flex-direction: row;
         align-items: center;
-        gap: 6px;
-
-        label {
-            font-size: 10px;
-        }
+        gap: 0.4rem;
+        margin: 0;
+        font-weight: 400;
+        color: #374151;
+        cursor: pointer;
     }
 
-    .check-contenido2 {
-        display: flex;
+    .Olvide {
+        color: #111827;
+        font-weight: 600;
+        text-decoration: underline;
+    }
+}
 
-        .btn {
-            border: transparent;
-            background-color: transparent;
-            text-decoration: underline;
-            font-size: 13px;
-            cursor: pointer;
-        }
+.Fila-Botones {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 0.75rem;
+    margin-top: 0.25rem;
+
+    .btn {
+        height: 42px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        border-radius: 6px;
     }
 
-    .check-contenido3 {
-        display: flex;
-        width: 100%; /* ocupa su propia fila, sin translate */
-        margin-top: 20px;
+    .Boton-Entrar {
+        background-color: var(--navy-oscuro);
+        border: 1px solid var(--navy-oscuro);
+        color: white;
 
-        .btn {
-            font-size: 15px;
-            width: 40%;
-            padding: 8px;
-            background: rgb(24, 24, 62);
+        &:hover, &:focus-visible {
+            background-color: var(--navy);
             color: white;
-            border-radius: 5px;
-            cursor: pointer;
-            transform: translateX(70%);
+        }
+    }
+
+    .Boton-Limpiar {
+        background-color: white;
+        border: 1px solid #d1d5db;
+        color: #111827;
+
+        &:hover, &:focus-visible {
+            background-color: var(--gris-campo);
         }
     }
 }
 
-.info-text {
-    display: flex;
-    transform: translateY(10px);
-    flex-direction: column;
-
-    h6, p {
-        margin: 0;
-        font-size: 12px;
-    }
+.Institucion {
+    margin-top: 1.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--borde);
 
     p {
-        color: rgb(24, 24, 62);
+        margin: 0;
+    }
+
+    .Institucion-Nombre {
+        font-size: 0.65rem;
+        letter-spacing: 0.05em;
+        color: #6b7280;
+    }
+
+    .Institucion-Campus {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--navy);
     }
 }
 
-/* ===== Pantallas pequeñas: apila las columnas ===== */
-@media (max-width: 768px) {
-    .container-login {
-        min-height: auto;
-        margin: 1rem auto;
+/* ===== Pie de página ===== */
+.Pie-Login {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    padding: 1rem 2rem;
+    border-top: 1px solid var(--borde);
+    background-color: rgba(255, 255, 255, 0.75);
+    font-size: 0.75rem;
+    color: #6b7280;
+
+    .Pie-Enlaces {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.5rem;
+
+        a {
+            color: #374151;
+            text-decoration: none;
+
+            &:hover {
+                text-decoration: underline;
+            }
+        }
     }
 
-    .container {
+    .Pie-Derechos {
+        margin: 0;
+    }
+}
+
+/* ===== Celular y tablet angosta: columnas apiladas y centradas ===== */
+@media (max-width: 767.98px) {
+    .Pagina-Login {
+        align-items: flex-start;
+        padding: 1.25rem 1rem;
+    }
+
+    .Tarjeta-Login {
+        grid-template-columns: 1fr;
+        max-width: 480px;
+    }
+
+    .Panel-Info {
+        padding: 1.75rem 1.5rem;
+
+        .Panel-Pie {
+            display: none; /* en celular se prioriza el formulario */
+        }
+    }
+
+    .Panel-Formulario {
+        padding: 1.75rem 1.5rem 1.5rem;
+    }
+
+    .Pie-Login {
         flex-direction: column;
-        min-height: auto;
+        justify-content: center;
+        text-align: center;
+        padding: 1rem;
+
+        .Pie-Enlaces {
+            justify-content: center;
+        }
+    }
+}
+
+@media (max-width: 380px) {
+    .Roles {
+        grid-template-columns: repeat(2, 1fr);
     }
 
-    .column1 {
-        border-radius: 10px 10px 0 0;
-    }
-
-    .column2 {
-        border-radius: 0 0 10px 10px;
-    }
-
-    .info-bottom {
-        display: none; /* opcional: oculta el pie del panel azul en móvil */
-    }
-
-    .info-text {
-        display: none; /* opcional: oculta el texto informativo en móvil */
+    .Fila-Botones {
+        grid-template-columns: 1fr;
     }
 }
