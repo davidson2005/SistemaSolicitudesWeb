@@ -44,23 +44,6 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("Areas");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.CondicionHerramienta", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Nombre")
-                        .IsRequired()
-                        .HasColumnType("varchar(20)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("CondicionesHerramienta");
-                });
-
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Edificio", b =>
                 {
                     b.Property<int>("Id")
@@ -85,6 +68,43 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Edificios");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.TipoServicio", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("varchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TiposDeServicio");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.CondicionHerramienta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CondicionesHerramienta");
                 });
 
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.EstadoHerramienta", b =>
@@ -217,6 +237,13 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(10)");
 
+                    b.Property<string>("Prioridad")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("Programa")
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("ProveedorExterno")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -313,46 +340,6 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("OrdenMateriales");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Rol", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("RolNombre")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Roles");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            RolNombre = "Administrador"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            RolNombre = "Tecnico"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            RolNombre = "Encargado"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            RolNombre = "Solicitante"
-                        });
-                });
-
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Solicitudes.Solicitud", b =>
                 {
                     b.Property<string>("Folio")
@@ -394,7 +381,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("Solicitudes");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.TipoServicio", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Rol", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -402,16 +389,36 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<bool>("Activo")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Nombre")
+                    b.Property<string>("RolNombre")
                         .IsRequired()
-                        .HasColumnType("varchar(50)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("TiposDeServicio");
+                    b.ToTable("Roles");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            RolNombre = "Administrador"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            RolNombre = "Tecnico"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            RolNombre = "Encargado"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            RolNombre = "Solicitante"
+                        });
                 });
 
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", b =>
@@ -636,14 +643,19 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Navigation("Usuarios");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.CondicionHerramienta", b =>
-                {
-                    b.Navigation("Herramientas");
-                });
-
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Edificio", b =>
                 {
                     b.Navigation("Areas");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.TipoServicio", b =>
+                {
+                    b.Navigation("OrdenesDeTrabajo");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.CondicionHerramienta", b =>
+                {
+                    b.Navigation("Herramientas");
                 });
 
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.EstadoHerramienta", b =>
@@ -668,19 +680,14 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Navigation("OrdenMateriales");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Rol", b =>
-                {
-                    b.Navigation("Usuarios");
-                });
-
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Solicitudes.Solicitud", b =>
                 {
                     b.Navigation("OrdenesDeTrabajo");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.TipoServicio", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Rol", b =>
                 {
-                    b.Navigation("OrdenesDeTrabajo");
+                    b.Navigation("Usuarios");
                 });
 
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", b =>

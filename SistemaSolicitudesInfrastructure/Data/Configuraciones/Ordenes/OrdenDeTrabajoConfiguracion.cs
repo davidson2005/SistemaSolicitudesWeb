@@ -18,6 +18,8 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Ordenes
             e.Property(o => o.Estado).HasConversion<string>().HasColumnType("nvarchar(25)");
             e.Property(o => o.TipoGestion).HasConversion<string>().HasColumnType("nvarchar(20)");
             e.Property(o => o.Ejecucion).HasConversion<string>().HasColumnType("nvarchar(10)");
+            e.Property(o => o.Programa).HasConversion<string>().HasColumnType("nvarchar(20)");
+            e.Property(o => o.Prioridad).HasConversion<string>().HasColumnType("nvarchar(10)");
 
             // Solicitud de origen (Restrict evita el borrado en cascada múltiple en SQL Server)
             e.HasOne(o => o.Solicitud)

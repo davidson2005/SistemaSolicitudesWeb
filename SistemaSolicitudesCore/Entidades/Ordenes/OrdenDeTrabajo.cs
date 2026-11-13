@@ -61,6 +61,11 @@ namespace SistemaSolicitudesCore.Entidades.Ordenes
 
         public EstadoOrden Estado { get; set; } = EstadoOrden.Asignada;
 
+        // Solo aplica a las órdenes de mantenimiento programado (TipoGestion = Programada); en las demás queda en NULL
+        public ProgramaMantenimiento? Programa { get; set; }
+
+        public PrioridadOrden Prioridad { get; set; } = PrioridadOrden.Normal;
+
         public ICollection<OrdenHerramienta> OrdenHerramientas { get; set; } = new List<OrdenHerramienta>();
         public ICollection<OrdenMaterial> OrdenMateriales { get; set; } = new List<OrdenMaterial>();
     }
@@ -80,6 +85,18 @@ namespace SistemaSolicitudesCore.Entidades.Ordenes
         Correctivo = 2,
         Solicitud = 3,
         Programada = 4
+    }
+    public enum ProgramaMantenimiento
+    {
+        Anual = 1,
+        Trimestral = 2,
+        Extraordinario = 3,
+        Infraestructura = 4
+    }
+    public enum PrioridadOrden
+    {
+        Normal = 1,
+        Urgente = 2
     }
     public enum TipoEjecucion
     {
