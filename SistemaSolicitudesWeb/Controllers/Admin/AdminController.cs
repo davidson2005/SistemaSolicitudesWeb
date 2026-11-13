@@ -79,6 +79,24 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
             return await ReenviarGetApi($"api/Solicitudes/{Uri.EscapeDataString(folio ?? string.Empty)}");
         }
 
+        // Tabla de la vista Órdenes: paginada, con orden y fecha opcionales (fecha en formato yyyy-MM-dd)
+        [HttpGet]
+        public async Task<IActionResult> ObtenerOrdenes(int pagina = 1, int tamanoPagina = 10, string? orden = null, DateTime? fecha = null)
+        {
+            var ruta = $"api/Ordenes?pagina={pagina}&tamanoPagina={tamanoPagina}"
+                     + $"&orden={Uri.EscapeDataString(orden ?? string.Empty)}";
+            if (fecha is { } dia)
+                ruta += $"&fecha={dia:yyyy-MM-dd}";
+            return await ReenviarGetApi(ruta);
+        }
+
+        // Material utilizado en una orden (lo pide el botón de la columna "Material Utilizado")
+        [HttpGet]
+        public async Task<IActionResult> ObtenerMaterialesOrden(int numControl)
+        {
+            return await ReenviarGetApi($"api/Ordenes/{numControl}/Materiales");
+        }
+
         // Aceptar: la solicitud pasa a "Aceptada" (lo decide la API)
         [HttpPost]
         [ValidateAntiForgeryToken]
