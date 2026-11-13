@@ -4,6 +4,7 @@ using SistemaSolicitudesApplication.Auth;
 using SistemaSolicitudesApplication.Busqueda;
 using SistemaSolicitudesApplication.Catalogos;
 using SistemaSolicitudesApplication.Dashboard;
+using SistemaSolicitudesApplication.Ordenes;
 using SistemaSolicitudesApplication.Solicitudes;
 
 namespace SistemaSolicitudesApplication
@@ -19,6 +20,7 @@ namespace SistemaSolicitudesApplication
             services.AddScoped<ISolicitudService, SolicitudService>();
             services.AddScoped<IDashboardService, DashboardService>();
             services.AddScoped<IBusquedaService, BusquedaService>();
+            services.AddScoped<IOrdenService, OrdenService>();
             services.AddScoped<ICatalogoService, CatalogoService>();
             services.AddScoped<IAuthService, AuthService>();
 
