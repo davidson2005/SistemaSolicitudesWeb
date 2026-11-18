@@ -15,6 +15,9 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Catalogos
                 .HasForeignKey(a => a.AreaPadreId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(a => a.Jefe).WithMany()
                 .HasForeignKey(a => a.JefeId).OnDelete(DeleteBehavior.Restrict);
+
+            // Un área no puede ser su propio padre. Los ciclos más largos los valida AreaService (un CHECK no recorre el árbol)
+            e.ToTable(t => t.HasCheckConstraint("CK_Area_PadreDistinto", "[AreaPadreId] IS NULL OR [AreaPadreId] <> [Id]"));
         }
     }
 }

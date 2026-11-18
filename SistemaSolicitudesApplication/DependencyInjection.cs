@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using SistemaSolicitudesApplication.Areas;
 using SistemaSolicitudesApplication.Auth;
 using SistemaSolicitudesApplication.Busqueda;
 using SistemaSolicitudesApplication.Catalogos;
@@ -22,6 +23,7 @@ namespace SistemaSolicitudesApplication
             services.AddScoped<IBusquedaService, BusquedaService>();
             services.AddScoped<IOrdenService, OrdenService>();
             services.AddScoped<ICatalogoService, CatalogoService>();
+            services.AddScoped<IAreaService, AreaService>();
             services.AddScoped<IAuthService, AuthService>();
 
             // Bloqueo temporal por intentos fallidos de login (contadores en memoria, compartidos por toda la API)

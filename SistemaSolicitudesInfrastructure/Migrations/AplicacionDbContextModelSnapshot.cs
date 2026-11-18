@@ -51,7 +51,10 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
                     b.HasIndex("JefeId");
 
-                    b.ToTable("Areas");
+                    b.ToTable("Areas", t =>
+                        {
+                            t.HasCheckConstraint("CK_Area_PadreDistinto", "[AreaPadreId] IS NULL OR [AreaPadreId] <> [Id]");
+                        });
                 });
 
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Categoria", b =>
