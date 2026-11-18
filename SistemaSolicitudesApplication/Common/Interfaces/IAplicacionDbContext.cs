@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using SistemaSolicitudesCore.Entidades.Auditoria;
 using SistemaSolicitudesCore.Entidades.Catalogos;
 using SistemaSolicitudesCore.Entidades.Inventario;
 using SistemaSolicitudesCore.Entidades.Ordenes;
@@ -25,6 +26,7 @@ namespace SistemaSolicitudesApplication.Common.Interfaces
         DbSet<Material> Materiales { get; }
         DbSet<OrdenMaterial> OrdenMateriales { get; }
         DbSet<MovimientoInventario> MovimientosInventario { get; }
+        DbSet<RegistroBitacora> Bitacora { get; }
 
         // Lanza LlaveDuplicadaException si se viola una llave primaria o un índice único
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

@@ -7,6 +7,7 @@
 <div class="modal fade" id="modalNuevaSolicitud" tabindex="-1" aria-labelledby="modalNuevaTitulo" aria-hidden="true"
      data-bs-backdrop="static"
      data-url-areas="@Url.Action("ObtenerAreas", "Admin")"
+     data-url-edificios="@Url.Action("ObtenerEdificios", "Admin")"
      data-url-crear="@Url.Action("CrearSolicitud", "Admin")">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
@@ -38,10 +39,31 @@
                         <span>Folio: <span class="fw-semibold">se asigna al registrar</span></span>
                     </div>
 
+                    <!-- Aquí la elige SUPER_ADMIN (registra para un área distinta de la suya). Si algún día este modal lo usan otros roles,
+                         ocultar este campo y no mandarlo: la API usa el área del usuario y lo ignora -->
                     <div class="FormatoCampo">
-                        <label for="nuevaArea" class="form-label">Área solicitante</label>
+                        <label for="nuevaArea" class="form-label">Área solicitante (quien reporta; su jefe la aprueba)</label>
                         <select class="form-select" id="nuevaArea" required></select>
                         <div class="invalid-feedback">Selecciona el área solicitante.</div>
+                    </div>
+
+                    <!-- Dónde está la falla: a qué espacio físico acude el personal -->
+                    <div class="row g-3 mt-0">
+                        <div class="col-md-6">
+                            <div class="FormatoCampo h-100">
+                                <label for="nuevaEdificio" class="form-label">Edificio donde está la falla</label>
+                                <select class="form-select" id="nuevaEdificio" required></select>
+                                <div class="invalid-feedback">Selecciona el edificio donde está la falla.</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="FormatoCampo h-100">
+                                <label for="nuevaLugar" class="form-label">Lugar de la falla</label>
+                                <input type="text" class="form-control" id="nuevaLugar" maxlength="100" required
+                                       placeholder="Aula, laboratorio, pasillo..." />
+                                <div class="invalid-feedback">Escribe el lugar de la falla.</div>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="row g-3">

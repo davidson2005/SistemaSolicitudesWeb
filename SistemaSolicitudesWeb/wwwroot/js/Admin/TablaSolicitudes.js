@@ -3,6 +3,7 @@
     // La vista debe tener: #tbodySolicitudes, #paginacionSolicitudes, #paginacionTexto,
     // #btnPaginaAnterior y #btnPaginaSiguiente. Las peticiones pasan por apiClient.
     const estados = {
+        PorAprobar: { texto: 'Por aprobar', clase: 'bg-primary-subtle text-primary-emphasis' },
         Pendiente: { texto: 'Pendiente', clase: 'bg-warning-subtle text-warning-emphasis' },
         Aceptada: { texto: 'Aceptada', clase: 'bg-info-subtle text-info-emphasis' },
         Rechazada: { texto: 'Rechazada', clase: 'bg-danger-subtle text-danger' },

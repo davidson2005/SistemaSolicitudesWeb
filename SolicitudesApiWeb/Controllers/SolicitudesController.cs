@@ -57,6 +57,22 @@ namespace SolicitudesApiWeb.Controllers
             return (await _solicitudService.CrearAsync(datos, correo)).ComoRespuesta();
         }
 
+        // PUT api/Solicitudes/SOL-001/Aprobar   (el jefe del área del solicitante; pasa al departamento ejecutor)
+        [HttpPut("{folio}/Aprobar")]
+        [Authorize(Roles = Rol.ApruebanSolicitudes)]
+        public async Task<IActionResult> Aprobar(string folio)
+        {
+            return (await _solicitudService.AprobarAsync(folio)).ComoRespuesta();
+        }
+
+        // PUT api/Solicitudes/SOL-001/Cancelar   (el solicitante, mientras nadie la haya aceptado)
+        [HttpPut("{folio}/Cancelar")]
+        [Authorize(Roles = Rol.CreanSolicitudes)]
+        public async Task<IActionResult> Cancelar(string folio)
+        {
+            return (await _solicitudService.CancelarAsync(folio)).ComoRespuesta();
+        }
+
         // PUT api/Solicitudes/SOL-001/Aceptar
         [HttpPut("{folio}/Aceptar")]
         [Authorize(Roles = Rol.ResuelvenSolicitudes)]
@@ -67,7 +83,7 @@ namespace SolicitudesApiWeb.Controllers
 
         // PUT api/Solicitudes/SOL-001/Rechazar   { "motivo": "..." }
         [HttpPut("{folio}/Rechazar")]
-        [Authorize(Roles = Rol.ResuelvenSolicitudes)]
+        [Authorize(Roles = Rol.RechazanSolicitudes)]
         public async Task<IActionResult> Rechazar(string folio, [FromBody] RechazarSolicitudDto datos)
         {
             return (await _solicitudService.RechazarAsync(folio, datos.Motivo)).ComoRespuesta();

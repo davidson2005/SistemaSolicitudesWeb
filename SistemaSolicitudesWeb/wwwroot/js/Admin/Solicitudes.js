@@ -20,6 +20,7 @@
     // Una aceptada genera su OT; si ya tiene una (y no está cancelada) se puede ver.
     function accionesDe(s) {
         switch (s.estado) {
+            case 'PorAprobar': return ['ver', 'rechazar']; // aprobar lo hace el jefe del área en su pantalla
             case 'Pendiente': return ['ver', 'aceptar', 'rechazar'];
             case 'Aceptada': return s.estadoOrden && s.estadoOrden !== 'Cancelada' ? ['ver', 'verOrden'] : ['ver', 'generarOrden'];
             case 'Rechazada': return ['ver', 'motivo'];
@@ -85,6 +86,8 @@
             $('verSolicitante').textContent = d.solicitante;
             $('verCorreo').textContent = d.correoSolicitante;
             $('verArea').textContent = d.area;
+            // Las solicitudes anteriores no tienen edificio ni lugar
+            $('verLugar').textContent = d.edificio ? d.edificio + (d.lugarFalla ? ' · ' + d.lugarFalla : '') : 'Sin especificar';
             $('verTipoServicio').textContent = d.tipoServicio;
             $('verEjecucion').textContent = ({ Interno: 'Interna', Externo: 'Externa' })[d.ejecucion] || 'Sin especificar';
             $('verDescripcion').textContent = d.descripcion;

@@ -9,6 +9,8 @@
     const urls = modalEl.dataset;
     const formulario = $('formNuevaSolicitud');
     const area = $('nuevaArea');
+    const edificio = $('nuevaEdificio');
+    const lugar = $('nuevaLugar');
     const descripcion = $('nuevaDescripcion');
     const tipoServicio = $('nuevaTipoServicio');
     const botonRegistrar = $('btnRegistrarSolicitud');
@@ -16,6 +18,7 @@
 
     let alRegistrar = null;
     let areasCargadas = false;
+    let edificiosCargados = false;
 
     function llenarSelect(select, lista, textoVacio) {
         select.innerHTML = '';
@@ -48,9 +51,28 @@
         }
     }
 
+    // Los edificios también se piden una sola vez
+    async function cargarEdificios() {
+        if (edificiosCargados) return;
+        edificio.disabled = true;
+        llenarSelect(edificio, [], 'Cargando...');
+        try {
+            const lista = await apiClient.get(urls.urlEdificios);
+            llenarSelect(edificio, lista, lista.length ? 'Selecciona el edificio' : 'No hay edificios registrados');
+            edificiosCargados = true;
+        } catch (e) {
+            llenarSelect(edificio, [], 'No se pudieron cargar los edificios');
+            mostrarError(e);
+        } finally {
+            edificio.disabled = false;
+        }
+    }
+
     function validar() {
         const campos = [
             [area, !!area.value],
+            [edificio, !!edificio.value],
+            [lugar, lugar.value.trim().length > 0],
             [descripcion, descripcion.value.trim().length > 0],
             [tipoServicio, !!ejecucionElegida()]
         ];
@@ -83,6 +105,8 @@
     }
 
     area.addEventListener('change', () => area.classList.remove('is-invalid'));
+    edificio.addEventListener('change', () => edificio.classList.remove('is-invalid'));
+    lugar.addEventListener('input', () => lugar.classList.remove('is-invalid'));
     descripcion.addEventListener('input', () => {
         descripcion.classList.remove('is-invalid');
         actualizarContador();
@@ -100,6 +124,8 @@
         try {
             const creada = await apiClient.post(urls.urlCrear, {
                 areaId: Number(area.value),
+                edificioId: Number(edificio.value),
+                lugarFalla: lugar.value.trim(),
                 descripcion: descripcion.value.trim(),
                 ejecucion: ejecucionElegida()
             });
@@ -129,6 +155,7 @@
             reiniciar();
             bootstrap.Modal.getOrCreateInstance(modalEl).show();
             cargarAreas();
+            cargarEdificios();
         }
     };
 })();

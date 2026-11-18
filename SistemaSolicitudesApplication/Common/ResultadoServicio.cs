@@ -7,7 +7,8 @@ namespace SistemaSolicitudesApplication.Common
         Conflicto,      // 409: la regla de negocio no lo permite (ej. aceptar una ya rechazada)
         Invalido,       // 400: datos de entrada incorrectos
         NoAutorizado,   // 401: credenciales incorrectas
-        DemasiadosIntentos // 429: bloqueo temporal por intentos fallidos
+        DemasiadosIntentos, // 429: bloqueo temporal por intentos fallidos
+        Prohibido           // 403: el usuario existe y ve el dato, pero su rol no puede hacer esa acción
     }
 
     // Los servicios no conocen HTTP: devuelven esto y el controlador lo convierte en respuesta
@@ -27,6 +28,7 @@ namespace SistemaSolicitudesApplication.Common
         public static ResultadoServicio Invalido(string mensaje) => new() { Error = TipoError.Invalido, Mensaje = mensaje };
         public static ResultadoServicio NoAutorizado(string mensaje) => new() { Error = TipoError.NoAutorizado, Mensaje = mensaje };
         public static ResultadoServicio DemasiadosIntentos(string mensaje) => new() { Error = TipoError.DemasiadosIntentos, Mensaje = mensaje };
+        public static ResultadoServicio Prohibido(string mensaje) => new() { Error = TipoError.Prohibido, Mensaje = mensaje };
     }
 
     public class ResultadoServicio<T> : ResultadoServicio
@@ -42,5 +44,6 @@ namespace SistemaSolicitudesApplication.Common
         public static new ResultadoServicio<T> Invalido(string mensaje) => new() { Error = TipoError.Invalido, Mensaje = mensaje };
         public static new ResultadoServicio<T> NoAutorizado(string mensaje) => new() { Error = TipoError.NoAutorizado, Mensaje = mensaje };
         public static new ResultadoServicio<T> DemasiadosIntentos(string mensaje) => new() { Error = TipoError.DemasiadosIntentos, Mensaje = mensaje };
+        public static new ResultadoServicio<T> Prohibido(string mensaje) => new() { Error = TipoError.Prohibido, Mensaje = mensaje };
     }
 }

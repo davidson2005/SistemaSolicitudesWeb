@@ -22,6 +22,44 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Auditoria.RegistroBitacora", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Accion")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Clave")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Detalle")
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Entidad")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("Entidad", "Clave");
+
+                    b.ToTable("Bitacora", (string)null);
+                });
+
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Area", b =>
                 {
                     b.Property<int>("Id")
@@ -465,6 +503,9 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<int?>("EdificioId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Ejecucion")
                         .HasColumnType("nvarchar(10)");
 
@@ -479,6 +520,9 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Property<DateTime>("Fecha_Elaboracion")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("LugarFalla")
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("MotivoRechazo")
                         .HasColumnType("nvarchar(250)");
 
@@ -488,6 +532,8 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.HasKey("Folio");
 
                     b.HasIndex("AreaID_Solicitante");
+
+                    b.HasIndex("EdificioId");
 
                     b.HasIndex("UsuarioId_Solicitante");
 
@@ -603,6 +649,17 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.HasIndex("RolId");
 
                     b.ToTable("Usuarios");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Auditoria.RegistroBitacora", b =>
+                {
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Area", b =>
@@ -789,6 +846,11 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.Edificio", "Edificio")
+                        .WithMany()
+                        .HasForeignKey("EdificioId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Usuario_Solicitante")
                         .WithMany("SolicitudesCreadas")
                         .HasForeignKey("UsuarioId_Solicitante")
@@ -796,6 +858,8 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Area");
+
+                    b.Navigation("Edificio");
 
                     b.Navigation("Usuario_Solicitante");
                 });

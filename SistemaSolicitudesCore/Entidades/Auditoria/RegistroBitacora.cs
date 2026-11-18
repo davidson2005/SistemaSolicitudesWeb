@@ -1,0 +1,63 @@
+using SistemaSolicitudesCore.Entidades.Usuarios;
+
+namespace SistemaSolicitudesCore.Entidades.Auditoria
+{
+    // Quién hizo qué y cuándo con una solicitud u orden (aprobaciones, rechazos, firmas...).
+    // Es la base del reporte de auditoría: solo se agregan registros, nunca se editan ni se borran
+    public class RegistroBitacora
+    {
+        // EF Core la usa al leer de la base; el código crea registros con Crear
+        private RegistroBitacora() { }
+
+        public static RegistroBitacora Crear(string entidad, string clave, string accion, int usuarioId, DateTime fecha, string? detalle = null)
+        {
+            if (string.IsNullOrWhiteSpace(entidad)) throw new ArgumentException("La entidad es requerida.", nameof(entidad));
+            if (string.IsNullOrWhiteSpace(clave)) throw new ArgumentException("La clave es requerida.", nameof(clave));
+            if (string.IsNullOrWhiteSpace(accion)) throw new ArgumentException("La acción es requerida.", nameof(accion));
+
+            return new RegistroBitacora
+            {
+                Entidad = entidad,
+                Clave = clave,
+                Accion = accion,
+                UsuarioId = usuarioId,
+                Fecha = fecha,
+                Detalle = string.IsNullOrWhiteSpace(detalle) ? null : detalle.Trim()
+            };
+        }
+
+        public int Id { get; private set; }
+
+        // Qué se tocó: ver EntidadBitacora
+        public string Entidad { get; private set; } = string.Empty;
+
+        // Folio de la solicitud o número de control de la orden
+        public string Clave { get; private set; } = string.Empty;
+
+        // Qué se hizo: ver AccionBitacora
+        public string Accion { get; private set; } = string.Empty;
+
+        public int UsuarioId { get; private set; }
+        public Usuario Usuario { get; set; } = null!;
+
+        public DateTime Fecha { get; private set; }
+
+        // Motivo del rechazo u otra nota de quien hizo la acción
+        public string? Detalle { get; private set; }
+    }
+
+    public static class EntidadBitacora
+    {
+        public const string Solicitud = "Solicitud";
+        public const string Orden = "Orden";
+    }
+
+    public static class AccionBitacora
+    {
+        public const string Creada = "Creada";
+        public const string AprobadaPorJefe = "Aprobada por el jefe de área";
+        public const string Aceptada = "Aceptada";
+        public const string Rechazada = "Rechazada";
+        public const string Cancelada = "Cancelada";
+    }
+}

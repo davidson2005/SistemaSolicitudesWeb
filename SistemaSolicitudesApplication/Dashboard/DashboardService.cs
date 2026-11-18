@@ -118,12 +118,13 @@ namespace SistemaSolicitudesApplication.Dashboard
             if (ordenesEnPausa > 0)
                 alertas.Add(new AlertaDto { Severidad = SeveridadAlerta.Media, Mensaje = $"{ordenesEnPausa} orden(es) de trabajo en pausa." });
 
-            // Solicitudes pendientes con más de 3 días
+            // Solicitudes sin atender con más de 3 días: pendientes del departamento ejecutor o por aprobar del jefe de área
+            // (una por aprobar atorada suele ser un área sin jefe o con el jefe inactivo; solo SUPER_ADMIN puede resolverla)
             var limite = hoy.AddDays(-3);
             var solicitudesAtrasadas = await _context.Solicitudes
-                .CountAsync(s => s.Estado == EstadoSolicitud.Pendiente && s.Fecha_Elaboracion < limite);
+                .CountAsync(s => (s.Estado == EstadoSolicitud.Pendiente || s.Estado == EstadoSolicitud.PorAprobar) && s.Fecha_Elaboracion < limite);
             if (solicitudesAtrasadas > 0)
-                alertas.Add(new AlertaDto { Severidad = SeveridadAlerta.Alta, Mensaje = $"{solicitudesAtrasadas} solicitud(es) pendiente(s) con más de 3 días sin atender." });
+                alertas.Add(new AlertaDto { Severidad = SeveridadAlerta.Alta, Mensaje = $"{solicitudesAtrasadas} solicitud(es) pendiente(s) o por aprobar con más de 3 días sin atender." });
 
             // Herramientas prestadas con más de 7 días sin devolver
             var limitePrestamo = hoy.AddDays(-7);

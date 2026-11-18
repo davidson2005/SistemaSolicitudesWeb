@@ -12,6 +12,10 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Solicitudes
             e.Property(s => s.Folio).HasColumnType("nvarchar(10)");
             e.Property(s => s.Descripcion_Servicio).HasColumnType("nvarchar(500)");
             e.Property(s => s.MotivoRechazo).HasColumnType("nvarchar(250)");
+            e.Property(s => s.LugarFalla).HasColumnType("nvarchar(100)");
+
+            // Edificio donde está la falla (un edificio con solicitudes no se puede borrar)
+            e.HasOne(s => s.Edificio).WithMany().HasForeignKey(s => s.EdificioId).OnDelete(DeleteBehavior.Restrict);
 
             // Enums guardados como texto
             e.Property(s => s.Estado)

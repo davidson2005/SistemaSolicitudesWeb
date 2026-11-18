@@ -1,6 +1,7 @@
 ﻿using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using SistemaSolicitudesApplication.Common.Interfaces;
+using SistemaSolicitudesCore.Entidades.Auditoria;
 using SistemaSolicitudesCore.Entidades.Catalogos;
 using SistemaSolicitudesCore.Entidades.Inventario;
 using SistemaSolicitudesCore.Entidades.Ordenes;
@@ -31,6 +32,7 @@ namespace SistemaSolicitudesInfrastructure.Data
         public DbSet<Material> Materiales { get; set; }
         public DbSet<OrdenMaterial> OrdenMateriales { get; set; }
         public DbSet<MovimientoInventario> MovimientosInventario { get; set; }
+        public DbSet<RegistroBitacora> Bitacora { get; set; }
 
         public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
         {

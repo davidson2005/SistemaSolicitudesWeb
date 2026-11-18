@@ -32,6 +32,7 @@
         <!-- data-estado debe coincidir con EstadoSolicitud (vacío = todas) -->
         <div class="Filtrar d-flex flex-row flex-wrap gap-2 align-items-center">
             <button type="button" class="btn btn-outline-navy rounded-pill active" data-estado="">Todas</button>
+            <button type="button" class="btn btn-outline-navy rounded-pill" data-estado="PorAprobar">Por aprobar</button>
             <button type="button" class="btn btn-outline-navy rounded-pill" data-estado="Pendiente">Pendientes</button>
             <button type="button" class="btn btn-outline-navy rounded-pill" data-estado="Aceptada">Aceptadas</button>
             <button type="button" class="btn btn-outline-navy rounded-pill" data-estado="Rechazada">Rechazadas</button>
@@ -139,6 +140,8 @@
                         <dd class="col-8"><span id="verSolicitante"></span><br /><span class="text-muted" id="verCorreo"></span></dd>
                         <dt class="col-4 text-muted">Área</dt>
                         <dd class="col-8" id="verArea"></dd>
+                        <dt class="col-4 text-muted">Falla en</dt>
+                        <dd class="col-8" id="verLugar"></dd>
                         <dt class="col-4 text-muted">Tipo de servicio</dt>
                         <dd class="col-8" id="verTipoServicio"></dd>
                         <!-- Interna / externa, como en el formato en papel -->

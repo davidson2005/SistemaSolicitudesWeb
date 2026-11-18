@@ -8,7 +8,7 @@ namespace SistemaSolicitudes.Tests.Core
         private static readonly DateTime Elaboracion = new(2026, 10, 20, 9, 0, 0);
 
         private static Solicitud NuevaSolicitud(string folio = "SOL-26-001") =>
-            Solicitud.Crear(folio, "  Reparar la puerta del aula 3  ", areaId: 1, solicitanteId: 7, TipoEjecucion.Interno, Elaboracion);
+            Solicitud.Crear(folio, "  Reparar la puerta del aula 3  ", areaId: 1, solicitanteId: 7, TipoEjecucion.Interno, Elaboracion, requiereAprobacion: false);
 
         [Fact]
         public void CrearDejaLaSolicitudPendienteConLosDatosRecibidos()
@@ -32,7 +32,7 @@ namespace SistemaSolicitudes.Tests.Core
         public void CrearSinDescripcionFalla(string descripcion)
         {
             Assert.Throws<ArgumentException>(() =>
-                Solicitud.Crear("SOL-26-001", descripcion, 1, 7, TipoEjecucion.Interno, Elaboracion));
+                Solicitud.Crear("SOL-26-001", descripcion, 1, 7, TipoEjecucion.Interno, Elaboracion, requiereAprobacion: false));
         }
 
         [Theory]

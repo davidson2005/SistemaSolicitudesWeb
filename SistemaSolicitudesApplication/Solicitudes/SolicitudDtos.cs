@@ -11,6 +11,8 @@ namespace SistemaSolicitudesApplication.Solicitudes
         public string Solicitante { get; set; } = string.Empty;
         public string CorreoSolicitante { get; set; } = string.Empty;
         public string Area { get; set; } = string.Empty;
+        public string? Edificio { get; set; }                     // dónde está la falla (null en las anteriores)
+        public string? LugarFalla { get; set; }
         public string? Ejecucion { get; set; }                    // Interno / Externo (null en las anteriores)
         public DateTime Fecha { get; set; }
         public DateTime? FechaRespuesta { get; set; }
@@ -43,8 +45,17 @@ namespace SistemaSolicitudesApplication.Solicitudes
     // El folio, la fecha de elaboración, el estado y el solicitante (quien inició sesión) los pone la API.
     public class CrearSolicitudDto
     {
-        [Range(1, int.MaxValue, ErrorMessage = "Selecciona el área solicitante.")]
-        public int AreaId { get; set; }
+        // El área del solicitante sale de su usuario. Solo SUPER_ADMIN la manda, cuando registra para un área distinta de la suya
+        // (la solicitud queda a su nombre: no hay campo para guardar a la persona que realmente reportó)
+        public int? AreaId { get; set; }
+
+        // Dónde está la falla (el área de arriba decide quién aprueba; esto, adónde ir)
+        [Range(1, int.MaxValue, ErrorMessage = "Selecciona el edificio donde está la falla.")]
+        public int EdificioId { get; set; }
+
+        [Required(ErrorMessage = "Escribe el lugar de la falla (aula, laboratorio, pasillo...).")]
+        [StringLength(100, ErrorMessage = "El lugar no puede pasar de 100 caracteres.")]
+        public string LugarFalla { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Describe el servicio solicitado o la falla a reparar.")]
         [StringLength(500, ErrorMessage = "La descripción no puede pasar de 500 caracteres.")]

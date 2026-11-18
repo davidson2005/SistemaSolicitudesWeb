@@ -24,6 +24,13 @@ namespace SolicitudesApiWeb.Controllers
             return Ok(await _catalogoService.ListarAreasAsync());
         }
 
+        // GET api/Catalogos/Edificios
+        [HttpGet("Edificios")]
+        public async Task<ActionResult<List<OpcionDto>>> Edificios()
+        {
+            return Ok(await _catalogoService.ListarEdificiosAsync());
+        }
+
         // GET api/Catalogos/TiposServicio
         [HttpGet("TiposServicio")]
         public async Task<ActionResult<List<OpcionDto>>> TiposServicio()

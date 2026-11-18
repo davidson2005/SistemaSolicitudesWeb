@@ -8,6 +8,7 @@ namespace SistemaSolicitudesApplication.Catalogos
     public interface ICatalogoService
     {
         Task<List<OpcionDto>> ListarAreasAsync();
+        Task<List<OpcionDto>> ListarEdificiosAsync();
         Task<List<OpcionDto>> ListarTiposServicioAsync();
         Task<List<OpcionDto>> ListarTecnicosAsync();
         Task<List<OpcionDto>> ListarCategoriasAsync();
@@ -27,6 +28,14 @@ namespace SistemaSolicitudesApplication.Catalogos
             return _context.Areas
                 .OrderBy(a => a.Nombre)
                 .Select(a => new OpcionDto { Id = a.Id, Nombre = a.Nombre })
+                .ToListAsync();
+        }
+
+        public Task<List<OpcionDto>> ListarEdificiosAsync()
+        {
+            return _context.Edificios
+                .OrderBy(e => e.Nombre)
+                .Select(e => new OpcionDto { Id = e.Id, Nombre = e.Nombre })
                 .ToListAsync();
         }
 

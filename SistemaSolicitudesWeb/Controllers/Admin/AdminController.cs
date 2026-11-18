@@ -162,6 +162,12 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
             return await ReenviarGetApi("api/Catalogos/Areas");
         }
 
+        [HttpGet]
+        public async Task<IActionResult> ObtenerEdificios()
+        {
+            return await ReenviarGetApi("api/Catalogos/Edificios");
+        }
+
         // Registrar una solicitud nueva: folio, fecha, estado y solicitante (el usuario del JWT) los pone la API
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -169,7 +175,9 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
         {
             return await ReenviarApi(_apiService.PostAsync("api/Solicitudes", new
             {
-                areaId = peticion?.AreaId ?? 0,
+                areaId = peticion?.AreaId,
+                edificioId = peticion?.EdificioId ?? 0,
+                lugarFalla = peticion?.LugarFalla,
                 descripcion = peticion?.Descripcion,
                 ejecucion = peticion?.Ejecucion
             }, HttpContext.RequestAborted));

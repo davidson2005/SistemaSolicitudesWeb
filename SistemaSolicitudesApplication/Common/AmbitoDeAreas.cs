@@ -13,20 +13,6 @@ namespace SistemaSolicitudesApplication.Common
             return Expandir(areas, areas.Where(a => a.JefeId == usuarioId).Select(a => a.Id));
         }
 
-        // Su propia área (Usuario.AreaId) más las que dirige, con todas sus subáreas
-        public static async Task<List<int>> AreasDondeTrabajaAsync(IAplicacionDbContext context, int usuarioId)
-        {
-            var areas = await CargarAsync(context);
-            var areaPropia = await context.Usuarios
-                .Where(u => u.Id == usuarioId)
-                .Select(u => u.AreaId)
-                .FirstOrDefaultAsync();
-
-            var raices = areas.Where(a => a.JefeId == usuarioId).Select(a => a.Id).ToList();
-            if (areaPropia is { } propia) raices.Add(propia);
-            return Expandir(areas, raices);
-        }
-
         private record NodoArea(int Id, int? AreaPadreId, int? JefeId);
 
         // Son pocas áreas: se leen todas y el árbol se recorre en memoria
