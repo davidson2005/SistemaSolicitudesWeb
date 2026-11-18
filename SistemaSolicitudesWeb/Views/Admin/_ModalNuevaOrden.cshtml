@@ -1,0 +1,138 @@
+﻿@* Modal "Nueva orden": genera la orden de trabajo de una solicitud aceptada.
+   Se incluye en la vista Órdenes; lo maneja wwwroot/js/Admin/NuevaOrden.js.
+   El número de control, la fecha, el área (la de la solicitud) y el estado los asigna la API. *@
+
+<link rel="stylesheet" href="~/css/Admin/Ordenes/NuevaOrden.css" asp-append-version="true" />
+
+<div class="modal fade" id="modalNuevaOrden" tabindex="-1" aria-labelledby="modalNuevaOrdenTitulo" aria-hidden="true"
+     data-bs-backdrop="static"
+     data-url-solicitudes="@Url.Action("ObtenerSolicitudesParaOrden", "Admin")"
+     data-url-tipos-servicio="@Url.Action("ObtenerTiposServicio", "Admin")"
+     data-url-tecnicos="@Url.Action("ObtenerTecnicos", "Admin")"
+     data-url-crear="@Url.Action("CrearOrden", "Admin")">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title titulo-modal" id="modalNuevaOrdenTitulo">Nueva orden de trabajo</h5>
+                    <p class="subtitulo-modal m-0">Se genera a partir de una solicitud aceptada.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <!-- Formulario -->
+            <form id="formNuevaOrden" novalidate>
+                <div class="modal-body">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label for="ordenSolicitud" class="form-label etiqueta-campo">Solicitud</label>
+                        <select class="form-select" id="ordenSolicitud" required></select>
+                        <div class="invalid-feedback">Selecciona la solicitud de la orden.</div>
+                        <div class="resumen-solicitud mt-2 d-none" id="ordenResumenSolicitud">
+                            <div class="resumen-area" id="ordenSolicitudArea"></div>
+                            <div id="ordenSolicitudDescripcion"></div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="ordenTipoServicio" class="form-label etiqueta-campo">Tipo de servicio</label>
+                            <select class="form-select" id="ordenTipoServicio" required></select>
+                            <div class="invalid-feedback">Selecciona el tipo de servicio.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="ordenTipoGestion" class="form-label etiqueta-campo">Tipo de mantenimiento</label>
+                            <!-- value = nombre de GestionMantenimiento -->
+                            <select class="form-select" id="ordenTipoGestion" required>
+                                <option value="Solicitud" selected>Por solicitud</option>
+                                <option value="Correctivo">Correctivo</option>
+                                <option value="Preventivo">Preventivo</option>
+                                <option value="Programada">Programada</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6 d-none" id="ordenCampoPrograma">
+                            <label for="ordenPrograma" class="form-label etiqueta-campo">Programa</label>
+                            <!-- value = nombre de ProgramaMantenimiento -->
+                            <select class="form-select" id="ordenPrograma">
+                                <option value="">Selecciona el programa</option>
+                                <option value="Anual">Mantenimiento Anual</option>
+                                <option value="Trimestral">Trimestral</option>
+                                <option value="Extraordinario">Extraordinario</option>
+                                <option value="Infraestructura">Infraestructura</option>
+                            </select>
+                            <div class="invalid-feedback">Selecciona el programa de mantenimiento.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <span class="form-label etiqueta-campo d-block" id="ordenPrioridadEtiqueta">Prioridad</span>
+                            <div class="d-flex gap-2 grupo-opciones" role="radiogroup" aria-labelledby="ordenPrioridadEtiqueta">
+                                <input type="radio" class="btn-check" name="ordenPrioridad" id="ordenNormal" value="Normal" autocomplete="off" checked>
+                                <label class="btn" for="ordenNormal">Normal</label>
+                                <input type="radio" class="btn-check" name="ordenPrioridad" id="ordenUrgente" value="Urgente" autocomplete="off">
+                                <label class="btn" for="ordenUrgente">Urgente</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3" id="ordenCampoEjecucion">
+                        <span class="form-label etiqueta-campo d-block" id="ordenEjecucionEtiqueta">¿Quién realiza el trabajo?</span>
+                        <div class="d-flex gap-2 grupo-opciones" role="radiogroup" aria-labelledby="ordenEjecucionEtiqueta">
+                            <!-- value = nombre de TipoEjecucion -->
+                            <input type="radio" class="btn-check" name="ordenEjecucion" id="ordenInterna" value="Interno" autocomplete="off">
+                            <label class="btn" for="ordenInterna">Técnico interno</label>
+                            <input type="radio" class="btn-check" name="ordenEjecucion" id="ordenExterna" value="Externo" autocomplete="off">
+                            <label class="btn" for="ordenExterna">Proveedor externo</label>
+                        </div>
+                        <div class="invalid-feedback">Selecciona si la orden es interna o externa.</div>
+                    </div>
+
+                    <div class="mb-3 d-none" id="ordenCampoTecnico">
+                        <label for="ordenTecnico" class="form-label etiqueta-campo">Técnico asignado</label>
+                        <select class="form-select" id="ordenTecnico"></select>
+                        <div class="invalid-feedback">Selecciona un técnico.</div>
+                    </div>
+
+                    <div class="mb-3 d-none" id="ordenCampoProveedor">
+                        <label for="ordenProveedor" class="form-label etiqueta-campo">Proveedor externo</label>
+                        <input type="text" class="form-control" id="ordenProveedor" maxlength="100" placeholder="Nombre de la empresa o persona" />
+                        <div class="invalid-feedback">Escribe el nombre del proveedor.</div>
+                    </div>
+
+                    <div class="mb-1">
+                        <label for="ordenTrabajo" class="form-label etiqueta-campo">Trabajo a realizar</label>
+                        <textarea class="form-control" id="ordenTrabajo" rows="4" maxlength="200" required
+                                  placeholder="Qué se va a hacer y dónde"></textarea>
+                        <div class="invalid-feedback">Describe el trabajo a realizar.</div>
+                        <div class="form-text text-end" id="ordenContador">0 / 200</div>
+                    </div>
+
+                    <div class="alert alert-danger small mb-0 d-none" id="ordenError" role="alert"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-contorno" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-navy px-4" id="btnCrearOrden">
+                        <i class="bi bi-plus-lg"></i> Crear orden
+                    </button>
+                </div>
+            </form>
+
+            <!-- Confirmación -->
+            <div class="d-none" id="ordenExito">
+                <div class="modal-body text-center py-5">
+                    <i class="bi bi-check-circle icono-exito"></i>
+                    <h5 class="fw-bold mt-3 mb-1">Orden de trabajo creada</h5>
+                    <p class="text-muted mb-0">Número de control <span class="fw-bold text-dark" id="ordenNumero"></span>, en estado Asignada.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-contorno" id="btnCrearOtraOrden">Crear otra</button>
+                    <button type="button" class="btn btn-navy px-4" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/Admin/NuevaOrden.js" asp-append-version="true"></script>

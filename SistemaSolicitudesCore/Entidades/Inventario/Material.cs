@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using SistemaSolicitudesCore.Entidades.Catalogos;
 using SistemaSolicitudesCore.Entidades.Ordenes;
 
 namespace SistemaSolicitudesCore.Entidades.Inventario
@@ -9,15 +10,24 @@ namespace SistemaSolicitudesCore.Entidades.Inventario
     {
         public int Id { get; set; }
 
+        public string Codigo { get; set; } = string.Empty; // Clave única de almacén, ej. "MAT-001"
+
         public string Nombre { get; set; } = string.Empty;
 
         public string UnidadMedida { get; set; } = string.Empty; // Ej. "Pieza", "Metro", "Litro"
 
+        // Desnormalizado a propósito: es el saldo de MovimientoInventario. Actualizarlo y registrar
+        // el movimiento siempre en el mismo SaveChanges para que no se descuadren
         public int CantidadDisponible { get; set; }
 
         public int CantidadMinima { get; set; }
 
+        // Opcional: los materiales anteriores a las categorías quedan sin clasificar
+        public int? CategoriaId { get; set; }
+        public Categoria? Categoria { get; set; }
+
         public ICollection<OrdenMaterial> OrdenMateriales { get; set; } = new List<OrdenMaterial>();
+        public ICollection<MovimientoInventario> Movimientos { get; set; } = new List<MovimientoInventario>();
 
         // Estado calculado del inventario (no se guarda en la BD)
         public EstadoInventario EstadoInventario =>

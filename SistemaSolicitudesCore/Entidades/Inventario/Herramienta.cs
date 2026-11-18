@@ -21,11 +21,17 @@ namespace SistemaSolicitudesCore.Entidades.Inventario
             // FK Opcional a Área (NULL si está en almacén general)
             public int? AreaId { get; set; }
         public Area? Area { get; set; }
-            public string Numero_Serie { get; set; } = string.Empty;
+            // Solo si Cantidad = 1: un número de serie describe una pieza (lo exige un CHECK en la BD)
+            public string? Numero_Serie { get; set; }
             public required DateTime Fecha_Adquisicion { get; set; }
             public string Marca { get; set; } = string.Empty;
 
+            // Opcional: las herramientas anteriores a las categorías quedan sin clasificar
+            public int? CategoriaId { get; set; }
+            public Categoria? Categoria { get; set; }
+
         public ICollection<OrdenHerramienta> OrdenHerramientas { get; set; } = new List<OrdenHerramienta>();
+        public ICollection<MovimientoInventario> Movimientos { get; set; } = new List<MovimientoInventario>();
 
         // Piezas que se pueden prestar. Las piezas prestadas se cuentan con una consulta
         // (sumando Cantidad_Utilizada de los préstamos que cumplen OrdenHerramienta.SigueSinDevolver),

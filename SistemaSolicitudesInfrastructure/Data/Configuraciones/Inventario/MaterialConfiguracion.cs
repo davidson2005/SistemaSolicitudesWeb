@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SistemaSolicitudesCore.Entidades.Inventario;
 
@@ -8,6 +8,8 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Inventario
     {
         public void Configure(EntityTypeBuilder<Material> e)
         {
+            e.Property(m => m.Codigo).HasColumnType("varchar(20)");
+            e.HasIndex(m => m.Codigo).IsUnique();
             e.Property(m => m.Nombre).HasColumnType("varchar(50)");
             e.Property(m => m.UnidadMedida).HasColumnType("varchar(20)");
 

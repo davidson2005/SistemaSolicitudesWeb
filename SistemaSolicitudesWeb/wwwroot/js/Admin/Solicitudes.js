@@ -131,7 +131,7 @@
         }
     }
 
-    // Generar OT: todavía no existe la vista de órdenes; Navegacion.js muestra el aviso si da 404
+    // Generar OT: abre la vista Órdenes con el folio y ahí se abre el modal "Nueva orden"
     function generarOrden(folioOrden) {
         cargarVista(urls.urlGenerarOrden + '?' + new URLSearchParams({ folio: folioOrden }).toString());
     }

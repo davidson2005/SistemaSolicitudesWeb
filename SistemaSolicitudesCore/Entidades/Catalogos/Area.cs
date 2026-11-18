@@ -18,8 +18,16 @@ namespace SistemaSolicitudesCore.Entidades.Catalogos
 
         public Edificio? Edificio { get; set; }
 
+        // Árbol de áreas: NULL = área raíz (dirección, subdirección...)
+        public int? AreaPadreId { get; set; }
+        public Area? AreaPadre { get; set; }
+        public ICollection<Area> Subareas { get; set; } = new List<Area>();
+
+        // Jefe del área: aprueba las solicitudes de su personal
+        public int? JefeId { get; set; }
+        public Usuario? Jefe { get; set; }
+
         public ICollection<Usuario>? Usuarios { get; set; } = new List<Usuario>();
-        public ICollection<OrdenDeTrabajo> OrdenesDeTrabajo { get; set; } = new List<OrdenDeTrabajo>();
         public ICollection<Herramienta> Herramientas { get; set; } = new List<Herramienta>();
     }
 }

@@ -12,6 +12,8 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Inventario
             e.Property(h => h.Nombre_Herramientas).HasColumnType("varchar(20)");
             e.Property(h => h.Numero_Serie).HasColumnType("nvarchar(20)");
             e.Property(h => h.Marca).HasColumnType("varchar(20)");
+
+            e.ToTable(t => t.HasCheckConstraint("CK_Herramienta_NumeroSerie", "[Numero_Serie] IS NULL OR [Cantidad] = 1"));
         }
     }
 

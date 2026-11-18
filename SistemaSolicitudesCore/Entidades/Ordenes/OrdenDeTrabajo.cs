@@ -20,10 +20,7 @@ namespace SistemaSolicitudesCore.Entidades.Ordenes
 
         public TipoServicio TipoServicio { get; set; } = null!; // Navigation property to the related TipoServicio entity
 
-        // Relación con Area
-        public int AreaId { get; set; }
-
-        public Area Area { get; set; } = null!; // Navigation property to the related Area entity
+        // El área es la de la solicitud (Solicitud.AreaID_Solicitante), no se repite aquí
         // Relación con Usuario (Técnico asignado)
         public int? TecnicoIdAsignado { get; set; }
 

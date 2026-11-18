@@ -4,12 +4,30 @@ namespace SistemaSolicitudesWeb.Constantes
     // Se usan en el claim de la cookie, en [Authorize] y en los valores del formulario de login
     public static class Roles
     {
-        public const string Administrador = "Administrador";
-        public const string Tecnico = "Tecnico";
-        public const string Encargado = "Encargado";
-        public const string Solicitante = "Solicitante";
+        public const string SuperAdmin = "SUPER_ADMIN";
+        public const string Tecnico = "TECNICO";
+        public const string JefeEjecutor = "JEFE_EJECUTOR";
+        public const string Solicitante = "SOLICITANTE";
+        public const string JefeAreaSolicitante = "JEFE_AREA_SOLICITANTE";
+        public const string JefeOficina = "JEFE_OFICINA";
+        public const string SubdirAdmin = "SUBDIR_ADMIN";
+        public const string Finanzas = "FINANZAS";
 
-        private static readonly string[] Todos = { Administrador, Tecnico, Encargado, Solicitante };
+        private static readonly string[] Todos =
+        {
+            SuperAdmin, Tecnico, JefeEjecutor, Solicitante, JefeAreaSolicitante, JefeOficina, SubdirAdmin, Finanzas
+        };
+
+        // Única fuente de los roles con pantalla y de a dónde entra cada uno tras el login. Para habilitar un rol,
+        // crea su controlador y agrégalo aquí. Los demás se rechazan en LoginService antes de firmar la cookie
+        // (TECNICO y JEFE_EJECUTOR siguen fuera porque TecnicoController y EncargadoController no existen)
+        public static readonly IReadOnlyDictionary<string, (string Accion, string Controlador)> Destinos =
+            new Dictionary<string, (string, string)>
+            {
+                [SuperAdmin] = ("DashBoardPrincipal", "Admin")
+            };
+
+        public static bool TienePantalla(string rol) => Destinos.ContainsKey(rol);
 
         // Devuelve el nombre oficial del rol sin importar mayúsculas ni espacios, o vacío si no se reconoce
         public static string Normalizar(string? rol)

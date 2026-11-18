@@ -3,11 +3,12 @@ using Microsoft.AspNetCore.Mvc;
 using SistemaSolicitudesWeb.Constantes;
 using SistemaSolicitudesWeb.Services.Api;
 using SistemaSolicitudesWeb.Services.Login;
+using SistemaSolicitudesWeb.ViewModels.OrdenViewModels;
 using SistemaSolicitudesWeb.ViewModels.SolicitudViewModels;
 
 namespace SistemaSolicitudesWeb.Controllers.Admin
 {
-    [Authorize(Roles = Roles.Administrador)]
+    [Authorize(Roles = Roles.SuperAdmin)]
     public class AdminController : Controller
     {
         private readonly IApiService _apiService;
@@ -95,6 +96,44 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
         public async Task<IActionResult> ObtenerMaterialesOrden(int numControl)
         {
             return await ReenviarGetApi($"api/Ordenes/{numControl}/Materiales");
+        }
+
+        // Listas del modal "Nueva orden"
+        [HttpGet]
+        public async Task<IActionResult> ObtenerSolicitudesParaOrden()
+        {
+            return await ReenviarGetApi("api/Ordenes/SolicitudesDisponibles");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ObtenerTiposServicio()
+        {
+            return await ReenviarGetApi("api/Catalogos/TiposServicio");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ObtenerTecnicos()
+        {
+            return await ReenviarGetApi("api/Catalogos/Tecnicos");
+        }
+
+        // Generar la orden de trabajo de una solicitud aceptada: número, fecha, área y estado los pone la API
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CrearOrden([FromBody] NuevaOrdenPeticion peticion)
+        {
+            return await ReenviarApi(_apiService.PostAsync("api/Ordenes", new
+            {
+                folioSolicitud = peticion?.FolioSolicitud,
+                tipoServicioId = peticion?.TipoServicioId ?? 0,
+                trabajoARealizar = peticion?.TrabajoARealizar,
+                tipoGestion = peticion?.TipoGestion,
+                programa = peticion?.Programa,
+                prioridad = peticion?.Prioridad,
+                ejecucion = peticion?.Ejecucion,
+                tecnicoId = peticion?.TecnicoId,
+                proveedorExterno = peticion?.ProveedorExterno
+            }, HttpContext.RequestAborted));
         }
 
         // Aceptar: la solicitud pasa a "Aceptada" (lo decide la API)

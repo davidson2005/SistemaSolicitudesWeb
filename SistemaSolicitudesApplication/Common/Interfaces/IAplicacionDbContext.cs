@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using SistemaSolicitudesCore.Entidades.Catalogos;
 using SistemaSolicitudesCore.Entidades.Inventario;
 using SistemaSolicitudesCore.Entidades.Ordenes;
@@ -19,10 +19,12 @@ namespace SistemaSolicitudesApplication.Common.Interfaces
         DbSet<Area> Areas { get; }
         DbSet<Edificio> Edificios { get; }
         DbSet<TipoServicio> TiposDeServicio { get; }
+        DbSet<Categoria> Categorias { get; }
         DbSet<CondicionHerramienta> CondicionesHerramienta { get; }
         DbSet<EstadoHerramienta> EstadosHerramienta { get; }
         DbSet<Material> Materiales { get; }
         DbSet<OrdenMaterial> OrdenMateriales { get; }
+        DbSet<MovimientoInventario> MovimientosInventario { get; }
 
         // Lanza LlaveDuplicadaException si se viola una llave primaria o un índice único
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

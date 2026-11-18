@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace SistemaSolicitudesApplication.Ordenes
 {
     // Una fila de la tabla de la vista Órdenes
@@ -23,5 +25,50 @@ namespace SistemaSolicitudesApplication.Ordenes
         public string Nombre { get; set; } = string.Empty;
         public int Cantidad { get; set; }
         public string UnidadMedida { get; set; } = string.Empty;
+    }
+
+    // Solicitud aceptada que todavía no tiene orden de trabajo (lista del modal "Nueva orden")
+    public class SolicitudParaOrdenDto
+    {
+        public string Folio { get; set; } = string.Empty;
+        public string Descripcion { get; set; } = string.Empty;
+        public string Area { get; set; } = string.Empty;
+        public string? Ejecucion { get; set; }                       // Interno / Externo (null en las anteriores)
+    }
+
+    // Lo que manda el modal "Nueva orden". El número de control, la fecha, el área (la de la solicitud)
+    // y el estado (Asignada) los pone la API.
+    public class CrearOrdenDto
+    {
+        [Required(ErrorMessage = "Selecciona la solicitud de la orden.")]
+        public string FolioSolicitud { get; set; } = string.Empty;
+
+        [Range(1, int.MaxValue, ErrorMessage = "Selecciona el tipo de servicio.")]
+        public int TipoServicioId { get; set; }
+
+        [Required(ErrorMessage = "Describe el trabajo a realizar.")]
+        [StringLength(200, ErrorMessage = "El trabajo a realizar no puede pasar de 200 caracteres.")]
+        public string TrabajoARealizar { get; set; } = string.Empty;
+
+        // Nombres de los enums de OrdenDeTrabajo
+        [Required(ErrorMessage = "Selecciona el tipo de mantenimiento.")]
+        public string TipoGestion { get; set; } = string.Empty;
+
+        public string? Programa { get; set; }                        // solo si TipoGestion = Programada
+
+        public string? Prioridad { get; set; }                       // Normal (por defecto) o Urgente
+
+        [Required(ErrorMessage = "Selecciona si la orden es interna o externa.")]
+        public string Ejecucion { get; set; } = string.Empty;
+
+        public int? TecnicoId { get; set; }                          // obligatorio si es interna
+
+        [StringLength(100, ErrorMessage = "El proveedor no puede pasar de 100 caracteres.")]
+        public string? ProveedorExterno { get; set; }                // obligatorio si es externa
+    }
+
+    public class OrdenCreadaDto
+    {
+        public int NumControl { get; set; }
     }
 }

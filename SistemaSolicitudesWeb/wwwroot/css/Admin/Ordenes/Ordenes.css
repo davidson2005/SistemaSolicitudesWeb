@@ -1,32 +1,279 @@
-﻿body {
+﻿/* Vista Órdenes. Paleta institucional: azul marino (#001631), olivo (#705d00) y grises neutros */
+
+/* ---------- Encabezado ---------- */
+.titulo-vista {
+  color: #001631;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.subtitulo-vista {
+  color: #4b5563;
+  font-size: 0.875rem;
 }
 
-.filtros {
-    .btn {
-        background-color: rgb(24, 24, 62);
-        border-color: rgb(24, 24, 62);
-    }
-
-    .btn-navy:hover, .btn-navy:focus {
-        background-color: rgb(24, 24, 62);
-        border-color: rgb(24, 24, 62);
-    }
-
-    .mi-icono-white {
-        color: white;
-    }
+/* Botón principal (Nueva Orden). Se usan las variables de Bootstrap
+   para que el color se mantenga también en hover, al hacer clic y con el menú abierto */
+.btn-navy {
+  --bs-btn-color: #ffffff;
+  --bs-btn-bg: #001631;
+  --bs-btn-border-color: #001631;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: #002b54;
+  --bs-btn-hover-border-color: #002b54;
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #002b54;
+  --bs-btn-active-border-color: #002b54;
+  --bs-btn-font-size: 0.8rem;
+  --bs-btn-font-weight: 500;
+  --bs-btn-border-radius: 0.5rem;
 }
 
-.CSV {
-    .btn {
-        background-color: rgb(24, 24, 62);
-        border-color: rgb(24, 24, 62);
-    }
+/* Botones secundarios (Filtrar y Exportar CSV): blancos con borde fino */
+.btn-contorno {
+  --bs-btn-color: #001631;
+  --bs-btn-bg: #ffffff;
+  --bs-btn-border-color: #e5e5e5;
+  --bs-btn-hover-color: #001631;
+  --bs-btn-hover-bg: #f2f4f6;
+  --bs-btn-hover-border-color: #e5e5e5;
+  --bs-btn-active-color: #001631;
+  --bs-btn-active-bg: #f2f4f6;
+  --bs-btn-active-border-color: #c3c6d0;
+  --bs-btn-font-size: 0.8rem;
+  --bs-btn-font-weight: 500;
+  --bs-btn-border-radius: 0.5rem;
 }
 
-.Nueva-Orden {
-    .btn{
-     background-color: rgb(24, 24, 62);
-     border-color: rgb(24, 24, 62);
-    }
+/* ---------- Indicadores ---------- */
+.container-card > .card {
+  flex: 1 1 0;
+  min-width: 160px;
+}
+.container-card > .tarjeta-ancha {
+  flex: 2 1 0;
+}
+.tarjeta-kpi {
+  background-color: #ffffff;
+  border: 1px solid #e5e5e5;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+}
+.kpi-titulo {
+  color: #4b5563;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.25rem;
+}
+.kpi-valor {
+  color: #001631;
+  font-size: 1.9rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.kpi-variacion {
+  color: #4b5563;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* ---------- Tabla de órdenes ---------- */
+.tarjeta-tabla {
+  container: tabla / inline-size;   /* la tabla se adapta al ancho que le deja el menú, no al de la pantalla */
+  border: 1px solid #e5e5e5;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+.tabla-ordenes {
+  font-size: 0.85rem;
+  --bs-table-hover-bg: #f7f9fb;
+}
+.tabla-ordenes > :not(caption) > * > * {
+  padding: 0.75rem 0.6rem;
+  border-bottom-color: #e5e5e5;
+}
+.tabla-ordenes thead th {
+  background-color: #f2f4f6;
+  color: #43474f;
+  font-size: 0.68rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  vertical-align: bottom;   /* los títulos largos bajan a dos renglones en vez de ensanchar la tabla */
+}
+.tabla-ordenes tbody tr:hover > * {
+  background-color: #f7f9fb;
+}
+
+/* Si la tabla no cabe y se desliza de lado, el número de control se queda fijo a la izquierda */
+.tabla-ordenes th:first-child,
+.tabla-ordenes td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.tabla-ordenes td:first-child { background-color: #ffffff; }
+.numero-orden {
+  color: #001631;
+  font-weight: 600;
+}
+
+/* Insignia de "Tipo de mantenimiento" (urgente o estado de la orden) */
+.insignia {
+  display: inline-block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.25rem;
+  margin-bottom: 0.15rem;
+}
+.insignia-urgente { background-color: #001631; color: #ffffff; }
+.insignia-en-curso { background-color: #705d00; color: #ffffff; }
+.insignia-asignada { background-color: #d4e3ff; color: #001c3a; }
+.insignia-en-pausa { background-color: #ffe16d; color: #544600; }
+.insignia-finalizado { background-color: #ffffff; color: #4b5563; border: 1px solid #e5e5e5; }
+.insignia-cancelada { background-color: #ffdad6; color: #93000a; }
+
+/* Círculo con las iniciales del técnico */
+.avatar-tecnico {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  background-color: #d8dadc;
+  color: #191c1e;
+}
+
+/* El trabajo realizado se corta con "..." y se lee completo al pasar el cursor */
+.trabajo-realizado {
+  max-width: 120px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #43474f;
+}
+
+/* Íconos de "Verificado/Liberado" */
+.icono-ok { color: #001631; font-size: 1.1rem; }
+.icono-pendiente { color: #73777f; font-size: 1.1rem; }
+.icono-cancelada { color: #ba1a1a; font-size: 1.1rem; }
+
+/* Botón "Ver material": texto pequeño en cursiva, como enlace */
+.btn-material {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #43474f;
+  font-size: 0.75rem;
+  font-style: italic;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.btn-material:hover { color: #001631; }
+
+/* Menú de gestión (tres puntos) */
+.btn-gestion {
+  background: none;
+  border: none;
+  padding: 0.25rem;
+  color: #73777f;
+}
+
+/* ---------- Paginación ---------- */
+.pie-tabla {
+  background-color: #f2f4f6;
+  border-top: 1px solid #e5e5e5;
+  padding: 1rem 1.5rem;
+}
+.pie-texto {
+  color: #43474f;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.btn-pagina {
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e5e5e5;
+  border-radius: 0.5rem;
+  background-color: transparent;
+  color: #191c1e;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.btn-pagina:hover:not(:disabled) { background-color: #ffffff; }
+.btn-pagina:disabled { opacity: 0.5; }
+.btn-pagina.activa {
+  background-color: #001631;
+  border-color: #001631;
+  color: #ffffff;
+}
+.puntos-pagina { color: #73777f; }
+
+/* ---------- Pantallas angostas ---------- */
+
+/* Celular: los botones ocupan el ancho y Nueva Orden queda en su propio renglón;
+   las dos primeras tarjetas van lado a lado y la ancha abajo */
+@media (max-width: 575.98px) {
+  .titulo-vista { font-size: 1.6rem; }
+
+  .acciones-vista { width: 100%; margin-left: 0 !important; }
+  .acciones-vista > * { flex: 1 1 0; }
+  .acciones-vista > #btnNuevaOrden { flex-basis: 100%; }
+  .acciones-vista .btn { width: 100%; justify-content: center; }
+
+  .container-card { gap: 0.75rem !important; }
+  .container-card > .card { flex: 1 1 calc(50% - 0.375rem); min-width: 0; }
+  .container-card > .tarjeta-ancha { flex-basis: 100%; }
+  .tarjeta-kpi { padding: 1rem; }
+  .kpi-valor { font-size: 1.5rem; }
+
+  .pie-tabla { justify-content: center !important; padding: 0.75rem 1rem; }
+}
+
+/* Cuando la tabla tiene poco espacio (celular, tablet o laptop con poco ancho)
+   cada orden se muestra como tarjeta: título del dato a la izquierda y valor a la derecha */
+@container tabla (max-width: 640px) {
+  .tabla-ordenes thead { display: none; }
+  .tabla-ordenes,
+  .tabla-ordenes tbody,
+  .tabla-ordenes tr { display: block; width: 100%; }
+  .tabla-ordenes tbody tr { padding: 0.5rem 0; border-bottom: 1px solid #e5e5e5; }
+  .tabla-ordenes tbody tr:hover > * { background-color: transparent; }
+  .tabla-ordenes td:first-child { position: static; }
+
+  .tabla-ordenes tbody td[data-etiqueta] {
+    display: grid;
+    grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+    column-gap: 1rem;
+    align-items: center;
+    border: 0;
+    padding: 0.35rem 1rem;
+    text-align: right;
+  }
+  .tabla-ordenes tbody td[data-etiqueta]::before {
+    content: attr(data-etiqueta);
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    color: #43474f;
+    font-size: 0.68rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    text-align: left;
+  }
+  .tabla-ordenes tbody td[data-etiqueta] > * { grid-column: 2; justify-self: end; }
+  .tabla-ordenes tbody td.numero-orden { font-size: 1rem; }
+
+  .trabajo-realizado { max-width: none; white-space: normal; }
 }

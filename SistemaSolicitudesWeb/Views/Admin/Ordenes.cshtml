@@ -1,50 +1,142 @@
 ﻿@{
-    ViewData["Title"] = "Ordenes";
+    ViewData["Title"] = "Órdenes";
 }
 
-<link rel="stylesheet" href="~/css/Admin/Ordenes/Ordenes.css"/>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="~/css/Admin/Ordenes/Ordenes.css" asp-append-version="true" />
 
-<div class = "Plantilla-Principal">
-  <div class = "Contenedor d-flex align-items-center">
-    <div class = "Info d-flex flex-column">
-       <h2>Ordenes de Trabajo</h2>
-       <p>Gestion y seguimiento de mantenimiento institucional</p>
-    </div>
-    <div class = "d-flex ms-auto column align-items-center"> 
-          <div class="filtros position-relative">
+<div class="Plantilla-Principal" id="vistaOrdenes"
+     data-url-ordenes="@Url.Action("ObtenerOrdenes", "Admin")"
+     data-url-materiales="@Url.Action("ObtenerMaterialesOrden", "Admin")"
+     data-folio="@ViewData["Folio"]">
 
-              <button class="btn btn-navy rounded-3 d-flex align-items-center gap-2"
-                type="button"
-                id="btn-dropdown-filtro"
-                data-bs-toggle="dropdown"
-                aria-expanded="false"
-              >
-              <i class="bi bi-filter mi-icono-white"></i>
-              <span id="texto-filtro-seleccionado" class="text-white">Filtrar</span>
-              </button>
+    <!-- Encabezado: título y acciones -->
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="titulo-vista m-0">Órdenes de Trabajo</h2>
+            <p class="subtitulo-vista m-0 mt-1">Gestión y seguimiento de mantenimiento institucional.</p>
+        </div>
+
+        <div class="acciones-vista d-flex flex-wrap align-items-start gap-2 ms-auto">
+            <div class="filtros position-relative">
+                <button class="btn btn-contorno d-flex align-items-center gap-2"
+                        type="button"
+                        id="btnDropdownFiltro"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false">
+                    <i class="bi bi-filter"></i>
+                    <span id="textoFiltroSeleccionado">Filtrar</span>
+                </button>
 
                 <!-- Opciones del Dropdown -->
-                <ul class="dropdown-menu shadow-sm" aria-labelledby="btn-dropdown-filtro">
+                <ul class="dropdown-menu shadow-sm" aria-labelledby="btnDropdownFiltro">
                     <li><a class="dropdown-item" href="#" data-filtro="recientes">Recientes</a></li>
                     <li><a class="dropdown-item" href="#" data-filtro="antiguas">Menos Recientes</a></li>
                     <li><hr class="dropdown-divider"></li>
                     <li><a class="dropdown-item" href="#" data-filtro="fechas">Elegir fecha...</a></li>
                 </ul>
 
-                <input type="date" id="input-fecha-filtro" class="form-control d-none mt-2"/>
-          </div>
+                <input type="date" id="inputFechaFiltro" class="form-control d-none mt-2" />
+            </div>
 
-          <div class ="CSV d-flex row ms-4">
-          <button class ="btn btn-primary" id="btn-exportar-csv">Exportar CSV</button>     
-          </div>
+            <button class="btn btn-contorno d-flex align-items-center gap-2" id="btnExportarCsv">
+                <i class="bi bi-download"></i> Exportar CSV
+            </button>
 
-          <div class = "Nueva-Orden d-flex row ms-4">
-             <button class="btn btn-primary ms-2" id="btn-nueva-orden">Nueva Orden</button>
-          </div>
+            <button class="btn btn-navy d-flex align-items-center gap-2 px-4" id="btnNuevaOrden">
+                <i class="bi bi-plus-lg"></i> Nueva Orden
+            </button>
+        </div>
     </div>
-  </div>
-</div>
 
+    <!-- Indicadores -->
+    <div class="container-card d-flex flex-row flex-wrap gap-4 mb-4">
+        <div class="card tarjeta-kpi">
+            <p class="kpi-titulo">Total Pendientes</p>
+            <div class="d-flex align-items-baseline gap-2">
+                <span class="kpi-valor" id="kpiTotalPendientes">--</span>
+                <span class="kpi-variacion d-none" id="badgeTotalPendientes"></span>
+            </div>
+        </div>
+        <div class="card tarjeta-kpi">
+            <p class="kpi-titulo">En Proceso</p>
+            <div class="d-flex align-items-baseline gap-2">
+                <span class="kpi-valor" id="kpiEnProceso">--</span>
+                <span class="kpi-variacion d-none" id="badgeEnProceso"></span>
+            </div>
+        </div>
+        <div class="card tarjeta-kpi tarjeta-ancha">
+            <p class="kpi-titulo">Eficiencia de Resolución</p>
+            <div class="d-flex align-items-baseline gap-2">
+                <span class="kpi-valor" id="kpiEficienciaResolucion">--</span>
+                <span class="kpi-variacion d-none" id="badgeEficienciaResolucion"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de órdenes -->
+    <div class="card tarjeta-tabla mb-4">
+        <div class="table-responsive">
+            <table class="table tabla-ordenes align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Número de control</th>
+                        <th>Tipo de mantenimiento</th>
+                        <th>Tipo de servicio</th>
+                        <th>Técnico asignado</th>
+                        <th>Fecha realización</th>
+                        <th>Trabajo realizado</th>
+                        <th>Programa</th>
+                        <th class="text-center">Verificado/<wbr>Liberado</th>
+                        <th>Material utilizado</th>
+                        <th class="text-end">Gestión</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyOrdenes">
+                    <tr id="filaCargando">
+                        <td colspan="10" class="text-center text-muted py-4">
+                            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                            Cargando órdenes...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pie-tabla d-flex flex-wrap justify-content-between align-items-center gap-2 d-none" id="paginacionOrdenes">
+            <span class="pie-texto" id="paginacionTexto">Mostrando 0 de 0 órdenes</span>
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn-pagina" id="btnPaginaAnterior" aria-label="Página anterior"><i class="bi bi-chevron-left"></i></button>
+                <div class="d-flex align-items-center gap-2" id="paginasOrdenes"></div>
+                <button class="btn-pagina" id="btnPaginaSiguiente" aria-label="Página siguiente"><i class="bi bi-chevron-right"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Material utilizado de una orden (lo abre el botón de la columna "Material utilizado") -->
+    <div class="modal fade" id="modalMateriales" tabindex="-1" aria-labelledby="modalMaterialesTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="modalMaterialesTitulo">Material de la orden <span id="materialesNumero"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-0" id="materialesMensaje">Cargando...</p>
+                    <table class="table table-sm small mb-0 d-none" id="tablaMateriales">
+                        <thead class="text-muted">
+                            <tr>
+                                <th>Material</th>
+                                <th class="text-end">Cantidad</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyMateriales"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <partial name="_ModalNuevaOrden" />
+</div>
 
 <script src="~/js/Admin/Ordenes.js" asp-append-version="true"></script>

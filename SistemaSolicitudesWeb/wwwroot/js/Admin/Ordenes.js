@@ -1,6 +1,9 @@
 (function () {
-  const texto = document.getElementById("texto-filtro-seleccionado");
-  const inputFecha = document.getElementById("input-fecha-filtro");
+  // esta variable busca al elemento con id vista ordenes
+  const contenedor = document.getElementById("vistaOrdenes");
+  const urlOrdenes = contenedor.dataset.urlOrdenes;
+  const texto = document.getElementById("textoFiltroSeleccionado");
+  const inputFecha = document.getElementById("inputFechaFiltro");
 
   document.querySelectorAll("[data-filtro]").forEach((opcion) => {
     opcion.addEventListener("click", (e) => {
@@ -12,7 +15,7 @@
 
       texto.textContent = opcion.textContent;
 
-      if (filtro == "fechas") {
+      if (filtro === "fechas") {
         inputFecha.classList.remove("d-none");
         inputFecha.focus();
       } else {
@@ -21,4 +24,25 @@
       }
     });
   });
+
+  function celda(valor_celda) {
+    const td = document.createElement("td");
+    td.textContent = texto ?? "";
+    return td;
+  }
+
+  function pintarFila(orden) {
+    const Fila = [
+      orden.NumeroDeControl,
+      orden.TipoMantenimiento,
+      orden.Tiposervicio,
+      orden.Tecnicoasignado,
+      orden.FechaDeRealizacion,
+      orden.TrabajoRealizado,
+      orden.Programa,
+      orden.VerificadoLiberado,
+      orden.MaterialUtilizado,
+      Gestion,
+    ];
+  }
 })();

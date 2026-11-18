@@ -41,13 +41,9 @@ namespace SistemaSolicitudesWeb.Controllers.Login
                 return View(model);
             }
 
-            return resultado.Rol switch
-            {
-                Roles.Administrador => RedirectToAction("DashBoardPrincipal", "Admin"),
-                Roles.Tecnico => RedirectToAction("Index", "Tecnico"),
-                Roles.Encargado => RedirectToAction("Index", "Encargado"),
-                _ => RedirectToAction("Index", "Login")
-            };
+            // LoginService ya rechazó los roles sin destino, y ambos leen Roles.Destinos
+            var destino = Roles.Destinos[resultado.Rol];
+            return RedirectToAction(destino.Accion, destino.Controlador);
         }
 
         // POST para que un enlace o imagen de otro sitio no pueda cerrar la sesión
@@ -58,13 +54,6 @@ namespace SistemaSolicitudesWeb.Controllers.Login
             await _loginService.CerrarSesionAsync();
             return RedirectToAction("Index");
         }
-
-        [HttpGet]
-        public IActionResult AccesoDenegado()
-        {
-            return View();
-        }
-
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()

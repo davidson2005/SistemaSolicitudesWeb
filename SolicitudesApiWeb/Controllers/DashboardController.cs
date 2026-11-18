@@ -8,7 +8,7 @@ namespace SolicitudesApiWeb.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = Rol.Administrador)]
+    [Authorize(Roles = Rol.SuperAdmin)]
     public class DashboardController : ControllerBase
     {
         private readonly IDashboardService _dashboardService;

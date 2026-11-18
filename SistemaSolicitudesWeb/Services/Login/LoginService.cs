@@ -57,6 +57,14 @@ namespace SistemaSolicitudesWeb.Services.Login
                 return ResultadoLogin.Fallido(MensajeCredencialesIncorrectas);
 
             string rolUsuario = Roles.Normalizar(login.User?.Rol);
+            if (rolUsuario.Length == 0 || !Roles.TienePantalla(rolUsuario))
+            {
+                // Un intento rechazado no deja abierta una sesión anterior
+                await CerrarSesionAsync();
+                return ResultadoLogin.Fallido(rolUsuario.Length == 0
+                    ? "Tu rol no está reconocido por el sistema. Contacta al administrador."
+                    : "Tu rol todavía no tiene pantalla en el sistema. Contacta al administrador.");
+            }
             string nombre = login.User?.Nombre ?? string.Empty;
             string correoUsuario = login.User?.Correo ?? string.Empty;
 

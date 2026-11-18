@@ -7,7 +7,7 @@ namespace SolicitudesApiWeb.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = Rol.Administrador)]
+    [Authorize(Roles = Rol.SuperAdmin)]
     public class BusquedaController : ControllerBase
     {
         private readonly IBusquedaService _busquedaService;

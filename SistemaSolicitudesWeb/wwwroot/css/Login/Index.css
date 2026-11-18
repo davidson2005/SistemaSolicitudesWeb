@@ -213,10 +213,11 @@
     }
 }
 
-/* Roles: 4 en fila; en pantallas muy angostas pasan a 2 x 2 */
+/* Roles: todos en una fila, del mismo ancho sin importar cuántos haya; en pantallas muy angostas pasan a varias filas */
 .Roles {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     gap: 0.5rem;
 }
 
@@ -426,7 +427,8 @@
 
 @media (max-width: 380px) {
     .Roles {
-        grid-template-columns: repeat(2, 1fr);
+        grid-auto-flow: row;
+        grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
     }
 
     .Fila-Botones {

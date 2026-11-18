@@ -25,10 +25,12 @@ namespace SistemaSolicitudesInfrastructure.Data
         public DbSet<Area> Areas { get; set; }
         public DbSet<Edificio> Edificios { get; set; }
         public DbSet<TipoServicio> TiposDeServicio { get; set; }
+        public DbSet<Categoria> Categorias { get; set; }
         public DbSet<CondicionHerramienta> CondicionesHerramienta { get; set; }
         public DbSet<EstadoHerramienta> EstadosHerramienta { get; set; }
         public DbSet<Material> Materiales { get; set; }
         public DbSet<OrdenMaterial> OrdenMateriales { get; set; }
+        public DbSet<MovimientoInventario> MovimientosInventario { get; set; }
 
         public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
         {

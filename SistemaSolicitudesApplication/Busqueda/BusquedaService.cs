@@ -68,7 +68,7 @@ namespace SistemaSolicitudesApplication.Busqueda
                     Tipo = "herramienta",
                     Clave = h.Cod_Herramientas.ToString(),
                     Titulo = h.Nombre_Herramientas,
-                    Detalle = h.Marca + " · Serie " + h.Numero_Serie
+                    Detalle = h.Numero_Serie != null ? h.Marca + " · Serie " + h.Numero_Serie : h.Marca
                 })
                 .ToListAsync();
 

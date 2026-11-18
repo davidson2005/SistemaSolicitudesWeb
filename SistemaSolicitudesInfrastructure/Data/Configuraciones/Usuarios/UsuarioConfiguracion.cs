@@ -13,6 +13,9 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Usuarios
             e.Property(u => u.Contrasena).HasMaxLength(255);
 
             e.HasIndex(u => u.Correo).IsUnique();
+
+            // La columna AreaId ya existía (la creaba Area.Usuarios); ahora tiene propiedad y navegación propias
+            e.HasOne(u => u.Area).WithMany(a => a.Usuarios).HasForeignKey(u => u.AreaId);
         }
     }
 }
