@@ -15,7 +15,9 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Ordenes
             e.Property(o => o.ProveedorExterno).HasMaxLength(100).HasColumnType("nvarchar(100)");
 
             // Enums guardados como texto
-            e.Property(o => o.Estado).HasConversion<string>().HasColumnType("nvarchar(25)");
+            // Estado es token de concurrencia (como en Solicitud): el UPDATE incluye "AND Estado = <el que se leyó>",
+            // así dos cambios a la vez no se pisan. No cambia la base de datos
+            e.Property(o => o.Estado).HasConversion<string>().HasColumnType("nvarchar(25)").IsConcurrencyToken();
             e.Property(o => o.TipoGestion).HasConversion<string>().HasColumnType("nvarchar(20)");
             e.Property(o => o.Ejecucion).HasConversion<string>().HasColumnType("nvarchar(10)");
             e.Property(o => o.Programa).HasConversion<string>().HasColumnType("nvarchar(20)");

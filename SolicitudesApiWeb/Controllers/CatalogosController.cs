@@ -7,7 +7,9 @@ namespace SolicitudesApiWeb.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = Rol.SuperAdmin)]
+    // Clase y acción se suman (hay que cumplir ambas): el grupo de la clase es el más amplio y cada acción lo reduce.
+    // La lista de técnicos la necesitan también los jefes que asignan; el resto sigue siendo solo de SUPER_ADMIN
+    [Authorize(Roles = Rol.AsignanTecnico)]
     public class CatalogosController : ControllerBase
     {
         private readonly ICatalogoService _catalogoService;
@@ -19,6 +21,7 @@ namespace SolicitudesApiWeb.Controllers
 
         // GET api/Catalogos/Areas
         [HttpGet("Areas")]
+        [Authorize(Roles = Rol.SuperAdmin)]
         public async Task<ActionResult<List<OpcionDto>>> Areas()
         {
             return Ok(await _catalogoService.ListarAreasAsync());
@@ -26,6 +29,7 @@ namespace SolicitudesApiWeb.Controllers
 
         // GET api/Catalogos/Edificios
         [HttpGet("Edificios")]
+        [Authorize(Roles = Rol.SuperAdmin)]
         public async Task<ActionResult<List<OpcionDto>>> Edificios()
         {
             return Ok(await _catalogoService.ListarEdificiosAsync());
@@ -33,6 +37,7 @@ namespace SolicitudesApiWeb.Controllers
 
         // GET api/Catalogos/TiposServicio
         [HttpGet("TiposServicio")]
+        [Authorize(Roles = Rol.SuperAdmin)]
         public async Task<ActionResult<List<OpcionDto>>> TiposServicio()
         {
             return Ok(await _catalogoService.ListarTiposServicioAsync());
@@ -40,6 +45,7 @@ namespace SolicitudesApiWeb.Controllers
 
         // GET api/Catalogos/Categorias
         [HttpGet("Categorias")]
+        [Authorize(Roles = Rol.SuperAdmin)]
         public async Task<ActionResult<List<OpcionDto>>> Categorias()
         {
             return Ok(await _catalogoService.ListarCategoriasAsync());

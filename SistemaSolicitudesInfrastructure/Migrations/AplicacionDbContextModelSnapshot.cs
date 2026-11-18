@@ -374,6 +374,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("Estado")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasColumnType("nvarchar(25)");
 

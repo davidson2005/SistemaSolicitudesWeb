@@ -69,7 +69,9 @@ namespace SistemaSolicitudesCore.Entidades.Ordenes
 
     public enum EstadoOrden
     {
-        Asignada = 1,          // La orden fue creada y tiene un técnico asignado
+        PorAsignar = 7,        // La orden interna fue creada y todavía no tiene técnico (lo asigna el jefe de oficina o el jefe ejecutor)
+        EnDiagnostico = 8,     // El técnico revisa el equipo en sitio y emite el dictamen
+        Asignada = 1,          // La orden fue creada y tiene un técnico (o proveedor) asignado
         EnProceso = 2,         // El técnico comenzó a trabajar en ella
         EnPausa = 3,           // Detenida por falta de herramientas, repuestos o permisos
         FinalizadaTecnico = 4, // El técnico terminó el trabajo físico

@@ -61,10 +61,18 @@ namespace SistemaSolicitudesApplication.Ordenes
         [Required(ErrorMessage = "Selecciona si la orden es interna o externa.")]
         public string Ejecucion { get; set; } = string.Empty;
 
-        public int? TecnicoId { get; set; }                          // obligatorio si es interna
+        // Opcional en las internas: sin técnico la orden nace PorAsignar y lo asigna el jefe de oficina;
+        // con técnico (el jefe ejecutor puede asignarlo directo) nace Asignada
+        public int? TecnicoId { get; set; }
 
         [StringLength(100, ErrorMessage = "El proveedor no puede pasar de 100 caracteres.")]
         public string? ProveedorExterno { get; set; }                // obligatorio si es externa
+    }
+
+    public class AsignarTecnicoDto
+    {
+        [Range(1, int.MaxValue, ErrorMessage = "Selecciona el técnico.")]
+        public int TecnicoId { get; set; }
     }
 
     public class OrdenCreadaDto

@@ -66,9 +66,11 @@
     return el;
   }
 
-  const estadosActivos = ["Asignada", "EnProceso", "EnPausa"];
+  const estadosActivos = ["PorAsignar", "Asignada", "EnDiagnostico", "EnProceso", "EnPausa"];
   const insigniasPorEstado = {
+    PorAsignar: ["insignia-asignada", "Por asignar"],
     Asignada: ["insignia-asignada", "Asignada"],
+    EnDiagnostico: ["insignia-en-curso", "En diagnóstico"],
     EnProceso: ["insignia-en-curso", "En curso"],
     EnPausa: ["insignia-en-pausa", "En pausa"],
     FinalizadaTecnico: ["insignia-finalizado", "Finalizada"],
@@ -160,9 +162,24 @@
     tr.appendChild(celda(o.programa || "—", { etiqueta: "Programa" }));
     tr.appendChild(celdaVerificado(o));
     tr.appendChild(celdaMaterial(o));
-    // Gestión: la API todavía no tiene acciones sobre una orden (iniciar, pausar, finalizar); la celda queda vacía
-    tr.appendChild(celda("", { clase: "text-end" }));
+    tr.appendChild(celdaGestion(o));
     tbody.appendChild(tr);
+  }
+
+  // Gestión: por ahora solo asignar o cambiar el técnico de una orden interna que todavía no empieza.
+  // Las demás acciones (diagnóstico, iniciar, pausar, finalizar) las hace cada rol en su pantalla
+  function celdaGestion(o) {
+    const td = celda("", { clase: "text-end" });
+    const sePuedeAsignar = (o.estado === "PorAsignar" || o.estado === "Asignada") && !o.proveedorExterno;
+    if (!sePuedeAsignar) return td;
+
+    const texto = o.tecnico ? "Cambiar técnico" : "Asignar técnico";
+    const boton = elemento("button", "btn btn-contorno btn-sm", texto);
+    boton.type = "button";
+    boton.setAttribute("aria-label", texto + " de la orden OT-" + o.numControl);
+    boton.addEventListener("click", () => abrirAsignarTecnico(o));
+    td.appendChild(boton);
+    return td;
   }
 
   function mostrarMensaje(texto, clase) {
@@ -321,6 +338,71 @@
       console.error(e);
     }
   }
+
+  // ---------- Asignar técnico ----------
+
+  const selectTecnico = $("asignarTecnico");
+  let ordenAsignando = null;
+  let tecnicosCargados = false;
+
+  async function cargarTecnicos() {
+    if (tecnicosCargados) return;
+    selectTecnico.disabled = true;
+    selectTecnico.innerHTML = "";
+    selectTecnico.add(new Option("Cargando...", ""));
+    try {
+      const lista = await apiClient.get(urls.urlTecnicos);
+      selectTecnico.innerHTML = "";
+      selectTecnico.add(new Option(lista.length ? "Selecciona el técnico" : "No hay técnicos activos", ""));
+      lista.forEach((t) => selectTecnico.add(new Option(t.nombre, t.id)));
+      tecnicosCargados = true;
+    } catch (e) {
+      selectTecnico.innerHTML = "";
+      selectTecnico.add(new Option("No se pudieron cargar los técnicos", ""));
+      mostrarErrorAsignar(e);
+    } finally {
+      selectTecnico.disabled = false;
+    }
+  }
+
+  function mostrarErrorAsignar(e) {
+    $("asignarError").textContent = e.message || "No se pudo completar la acción.";
+    $("asignarError").classList.remove("d-none");
+    console.error(e);
+  }
+
+  function abrirAsignarTecnico(o) {
+    ordenAsignando = o.numControl;
+    $("asignarNumero").textContent = "OT-" + o.numControl;
+    $("asignarError").classList.add("d-none");
+    selectTecnico.classList.remove("is-invalid");
+    $("btnConfirmarAsignar").disabled = false;
+    bootstrap.Modal.getOrCreateInstance($("modalAsignarTecnico")).show();
+    cargarTecnicos();
+  }
+
+  selectTecnico.addEventListener("change", () => selectTecnico.classList.remove("is-invalid"));
+
+  $("btnConfirmarAsignar").addEventListener("click", async () => {
+    if (!selectTecnico.value) {
+      selectTecnico.classList.add("is-invalid");
+      selectTecnico.focus();
+      return;
+    }
+    const boton = $("btnConfirmarAsignar");
+    boton.disabled = true;
+    try {
+      await apiClient.put(urls.urlAsignarTecnico + "?" + new URLSearchParams({ numControl: ordenAsignando }), {
+        tecnicoId: Number(selectTecnico.value),
+      });
+      bootstrap.Modal.getOrCreateInstance($("modalAsignarTecnico")).hide();
+      cargar(paginaActual);
+      cargarResumen();
+    } catch (e) {
+      mostrarErrorAsignar(e);
+      boton.disabled = false;
+    }
+  });
 
   // ---------- Exportar CSV ----------
 

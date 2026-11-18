@@ -12,7 +12,9 @@
 
     // Estado de la orden de trabajo, que se muestra debajo del de la solicitud aceptada
     const estadosOrden = {
+        PorAsignar: 'OT por asignar',
         Asignada: 'OT asignada',
+        EnDiagnostico: 'OT en diagnóstico',
         EnProceso: 'OT en proceso',
         EnPausa: 'OT en pausa',
         FinalizadaTecnico: 'OT finalizada',

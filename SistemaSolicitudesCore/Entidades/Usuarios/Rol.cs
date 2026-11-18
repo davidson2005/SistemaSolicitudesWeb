@@ -21,6 +21,8 @@ namespace SistemaSolicitudesCore.Entidades.Usuarios
         public const string CreanSolicitudes = SuperAdmin + "," + Solicitante + "," + Tecnico + "," + JefeAreaSolicitante;
         public const string ResuelvenSolicitudes = SuperAdmin + "," + JefeEjecutor;                 // aceptar
         public const string ApruebanSolicitudes = SuperAdmin + "," + JefeAreaSolicitante;           // aprobar
+        public const string VenOrdenes = SuperAdmin + "," + JefeEjecutor + "," + JefeOficina + "," + Tecnico;
+        public const string AsignanTecnico = SuperAdmin + "," + JefeEjecutor + "," + JefeOficina;
         public const string RechazanSolicitudes = SuperAdmin + "," + JefeEjecutor + "," + JefeAreaSolicitante;
 
         public int Id { get; set; }

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SistemaSolicitudesApplication.Common;
 using SistemaSolicitudesApplication.Common.Interfaces;
+using SistemaSolicitudesCore.Entidades.Auditoria;
 using SistemaSolicitudesCore.Entidades.Ordenes;
 using SistemaSolicitudesCore.Entidades.Solicitudes;
 using SistemaSolicitudesCore.Entidades.Usuarios;
@@ -21,6 +22,7 @@ namespace SistemaSolicitudesApplication.Ordenes
         Task<ResultadoServicio<List<OrdenMaterialDto>>> ObtenerMaterialesAsync(int numControl);
         Task<List<SolicitudParaOrdenDto>> ListarSolicitudesSinOrdenAsync();
         Task<ResultadoServicio<OrdenCreadaDto>> CrearAsync(CrearOrdenDto datos);
+        Task<ResultadoServicio> AsignarTecnicoAsync(int numControl, int tecnicoId);
     }
 
     public class OrdenService : IOrdenService
@@ -29,15 +31,30 @@ namespace SistemaSolicitudesApplication.Ordenes
 
         private readonly IAplicacionDbContext _context;
         private readonly TimeProvider _reloj;
+        private readonly IUsuarioActual _usuario;
 
-        public OrdenService(IAplicacionDbContext context, TimeProvider reloj)
+        public OrdenService(IAplicacionDbContext context, TimeProvider reloj, IUsuarioActual usuario)
         {
             _context = context;
             _reloj = reloj;
+            _usuario = usuario;
         }
 
         // Hora local del servidor; en las pruebas se usa un reloj fijo
         private DateTime Ahora() => _reloj.GetLocalNow().DateTime;
+
+        // Las órdenes que el usuario puede ver. Los jefes ven todas (la separación por ramo, Mantenimiento o Cómputo,
+        // se agrega después); el técnico, solo las que tiene asignadas; los demás roles, ninguna
+        private IQueryable<OrdenDeTrabajo> Visibles()
+        {
+            var consulta = _context.OrdenesDeTrabajo.AsQueryable();
+            return _usuario.Rol switch
+            {
+                Rol.SuperAdmin or Rol.JefeEjecutor or Rol.JefeOficina => consulta,
+                Rol.Tecnico when _usuario.Id is { } tecnicoId => consulta.Where(o => o.TecnicoIdAsignado == tecnicoId),
+                _ => consulta.Where(_ => false)
+            };
+        }
 
         // Solo aceptadas y sin orden de trabajo, de la más antigua a la más reciente
         private IQueryable<Solicitud> SolicitudesSinOrden() =>
@@ -48,7 +65,7 @@ namespace SistemaSolicitudesApplication.Ordenes
             var pagina = Math.Max(1, filtro.Pagina);
             var tamanoPagina = filtro.TamanoPagina is < 1 or > TamanoMaximoPagina ? 10 : filtro.TamanoPagina;
 
-            var consulta = _context.OrdenesDeTrabajo.AsQueryable();
+            var consulta = Visibles();
 
             if (filtro.Fecha is { } fecha)
             {
@@ -109,7 +126,7 @@ namespace SistemaSolicitudesApplication.Ordenes
 
         public async Task<ResultadoServicio<List<OrdenMaterialDto>>> ObtenerMaterialesAsync(int numControl)
         {
-            if (!await _context.OrdenesDeTrabajo.AnyAsync(o => o.Num_control == numControl))
+            if (!await Visibles().AnyAsync(o => o.Num_control == numControl))
                 return ResultadoServicio<List<OrdenMaterialDto>>.NoEncontrado($"No existe la orden {numControl}.");
 
             var materiales = await _context.OrdenMateriales
@@ -140,11 +157,15 @@ namespace SistemaSolicitudesApplication.Ordenes
                 .ToListAsync();
         }
 
-        // Genera la orden de trabajo de una solicitud aceptada. Nace Asignada, con la fecha de hoy
-        // y el área de la solicitud. Interna = técnico activo; externa = nombre del proveedor
+        // Genera la orden de trabajo de una solicitud aceptada, con la fecha de hoy (el área es la de la solicitud).
+        // Interna sin técnico nace PorAsignar y lo asigna después el jefe de oficina; interna con técnico activo
+        // (el jefe ejecutor puede asignarlo directo) o externa con nombre de proveedor nacen Asignada
         public async Task<ResultadoServicio<OrdenCreadaDto>> CrearAsync(CrearOrdenDto datos)
         {
             static ResultadoServicio<OrdenCreadaDto> Invalido(string mensaje) => ResultadoServicio<OrdenCreadaDto>.Invalido(mensaje);
+
+            if (_usuario.Id is not { } usuarioId)
+                return ResultadoServicio<OrdenCreadaDto>.NoAutorizado("Tu sesión es anterior a este cambio. Vuelve a iniciar sesión.");
 
             var trabajo = datos.TrabajoARealizar?.Trim();
             if (string.IsNullOrEmpty(trabajo))
@@ -174,11 +195,13 @@ namespace SistemaSolicitudesApplication.Ordenes
             string? proveedor = null;
             if (ejecucion == TipoEjecucion.Interno)
             {
-                var esTecnicoActivo = datos.TecnicoId is { } id && await _context.Usuarios
-                    .AnyAsync(u => u.Id == id && u.activo && u.Rol!.RolNombre == Rol.Tecnico);
-                if (!esTecnicoActivo)
-                    return Invalido("Selecciona un técnico activo.");
-                tecnicoId = datos.TecnicoId;
+                // El técnico es opcional: si no lo mandan, la orden queda por asignar
+                if (datos.TecnicoId is { } id)
+                {
+                    if (!await EsTecnicoActivoAsync(id))
+                        return Invalido("Selecciona un técnico activo.");
+                    tecnicoId = id;
+                }
             }
             else
             {
@@ -213,12 +236,78 @@ namespace SistemaSolicitudesApplication.Ordenes
                 TipoGestion = gestion,
                 Programa = programa,
                 Prioridad = prioridad,
-                Estado = EstadoOrden.Asignada
+                Estado = ejecucion == TipoEjecucion.Interno && tecnicoId is null ? EstadoOrden.PorAsignar : EstadoOrden.Asignada
             };
+
+            // El número de control lo da la base al guardar, por eso la bitácora va en un segundo guardado; la transacción
+            // hace que se guarden los dos o ninguno (si falla el registro, la orden no queda sin su historial)
+            await using var transaccion = await _context.Database.BeginTransactionAsync();
             _context.OrdenesDeTrabajo.Add(orden);
             await _context.SaveChangesAsync();
+            _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, orden.Num_control.ToString(), AccionBitacora.Creada,
+                usuarioId, Ahora(), orden.Estado == EstadoOrden.PorAsignar ? "Espera que le asignen técnico." : null));
+            await _context.SaveChangesAsync();
+            await transaccion.CommitAsync();
 
             return ResultadoServicio<OrdenCreadaDto>.Ok(new OrdenCreadaDto { NumControl = orden.Num_control });
         }
+
+        // Asigna (o cambia) el técnico de una orden interna que todavía no empieza: PorAsignar o Asignada.
+        // Lo hacen el jefe de oficina, el jefe ejecutor (regla de respaldo) y SUPER_ADMIN
+        public async Task<ResultadoServicio> AsignarTecnicoAsync(int numControl, int tecnicoId)
+        {
+            if (_usuario.Id is not { } usuarioId)
+                return ResultadoServicio.NoAutorizado("Tu sesión es anterior a este cambio. Vuelve a iniciar sesión.");
+
+            // El permiso va primero y sin consultar la base: así un rol sin permiso no descubre qué órdenes existen
+            if (_usuario.Rol is not (Rol.SuperAdmin or Rol.JefeEjecutor or Rol.JefeOficina))
+                return ResultadoServicio.Prohibido("Tu rol no puede asignar técnicos.");
+
+            var orden = await Visibles().FirstOrDefaultAsync(o => o.Num_control == numControl);
+            if (orden is null)
+                return ResultadoServicio.NoEncontrado($"No existe la orden {numControl}.");
+
+            if (orden.Ejecucion != TipoEjecucion.Interno)
+                return ResultadoServicio.Conflicto("Las órdenes externas las hace un proveedor, no llevan técnico.");
+            if (orden.Estado is not (EstadoOrden.PorAsignar or EstadoOrden.Asignada))
+                return ResultadoServicio.Conflicto("El técnico solo se puede asignar o cambiar antes de que empiece el diagnóstico.");
+
+            var tecnico = await _context.Usuarios
+                .Where(u => u.Id == tecnicoId && u.activo && u.Rol!.RolNombre == Rol.Tecnico)
+                .Select(u => u.Nombre + " " + u.Apellido)
+                .FirstOrDefaultAsync();
+            if (tecnico is null)
+                return ResultadoServicio.Invalido("Selecciona un técnico activo.");
+
+            // Elegir al mismo técnico no cambia nada: no se guarda ni se registra
+            if (orden.TecnicoIdAsignado == tecnicoId && orden.Estado == EstadoOrden.Asignada)
+                return ResultadoServicio.Ok();
+
+            // Al cambiar de técnico la bitácora guarda quién era antes y quién es ahora
+            var anteriorId = orden.TecnicoIdAsignado;
+            var anterior = anteriorId is { } idAnterior
+                ? await _context.Usuarios.Where(u => u.Id == idAnterior).Select(u => u.Nombre + " " + u.Apellido).FirstOrDefaultAsync()
+                : null;
+
+            orden.TecnicoIdAsignado = tecnicoId;
+            orden.Estado = EstadoOrden.Asignada;
+            _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, orden.Num_control.ToString(), AccionBitacora.TecnicoAsignado,
+                usuarioId, Ahora(), anterior is null ? tecnico : $"{anterior} → {tecnico}"));
+
+            // Estado es token de concurrencia: si otra persona movió la orden (por ejemplo a diagnóstico) mientras tanto,
+            // este guardado no la pisa
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return ResultadoServicio.Conflicto("La orden cambió mientras la asignabas. Actualiza la lista e inténtalo de nuevo.");
+            }
+            return ResultadoServicio.Ok();
+        }
+
+        private Task<bool> EsTecnicoActivoAsync(int usuarioId) =>
+            _context.Usuarios.AnyAsync(u => u.Id == usuarioId && u.activo && u.Rol!.RolNombre == Rol.Tecnico);
     }
 }

@@ -77,7 +77,7 @@
         apiClient.get(urls.urlTecnicos),
       ]);
       llenarSelect(tipoServicio, tipos, tipos.length ? "Selecciona el tipo de servicio" : "No hay tipos de servicio");
-      llenarSelect(tecnico, tecnicos, tecnicos.length ? "Selecciona el técnico" : "No hay técnicos activos");
+      llenarSelect(tecnico, tecnicos, "Sin asignar todavía");
       catalogosCargados = true;
     } catch (e) {
       llenarSelect(tipoServicio, [], "No se pudieron cargar");
@@ -138,7 +138,6 @@
       [tipoServicio, !!tipoServicio.value],
       [programa, tipoGestion.value !== "Programada" || !!programa.value],
       [ejecucion, !!tipo],
-      [tecnico, tipo !== "Interno" || !!tecnico.value],
       [proveedor, tipo !== "Externo" || proveedor.value.trim().length > 0],
       [trabajo, trabajo.value.trim().length > 0],
     ];
@@ -199,7 +198,8 @@
         programa: programa.value || null,
         prioridad: elegido("ordenPrioridad"),
         ejecucion: tipo,
-        tecnicoId: tipo === "Interno" ? Number(tecnico.value) : null,
+        // El técnico es opcional: sin él, la orden queda por asignar
+        tecnicoId: tipo === "Interno" && tecnico.value ? Number(tecnico.value) : null,
         proveedorExterno: tipo === "Externo" ? proveedor.value.trim() : null,
       });
 

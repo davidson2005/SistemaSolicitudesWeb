@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using SistemaSolicitudesCore.Entidades.Auditoria;
 using SistemaSolicitudesCore.Entidades.Catalogos;
 using SistemaSolicitudesCore.Entidades.Inventario;
@@ -27,6 +28,9 @@ namespace SistemaSolicitudesApplication.Common.Interfaces
         DbSet<OrdenMaterial> OrdenMateriales { get; }
         DbSet<MovimientoInventario> MovimientosInventario { get; }
         DbSet<RegistroBitacora> Bitacora { get; }
+
+        // Para guardar varios cambios juntos o ninguno (por ejemplo una orden y su registro en la bitácora)
+        DatabaseFacade Database { get; }
 
         // Lanza LlaveDuplicadaException si se viola una llave primaria o un índice único
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

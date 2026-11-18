@@ -37,16 +37,19 @@ namespace SistemaSolicitudesApplication.Dashboard
             var solicitudesHoy = await _context.Solicitudes
                 .CountAsync(s => s.Fecha_Elaboracion >= hoy);
 
-            // Órdenes activas = asignadas, en proceso o en pausa
+            // Órdenes activas = por asignar, asignadas, en diagnóstico, en proceso o en pausa.
+            // Pendientes (todavía no avanzan) = por asignar, asignadas o en pausa; en proceso = en diagnóstico o en proceso
             var ordenesActivas = await _context.OrdenesDeTrabajo
-                .CountAsync(o => o.Estado == EstadoOrden.Asignada
+                .CountAsync(o => o.Estado == EstadoOrden.PorAsignar
+                              || o.Estado == EstadoOrden.Asignada
+                              || o.Estado == EstadoOrden.EnDiagnostico
                               || o.Estado == EstadoOrden.EnProceso
                               || o.Estado == EstadoOrden.EnPausa);
 
             var ordenesPendientes = await _context.OrdenesDeTrabajo
-                .CountAsync(o => o.Estado == EstadoOrden.Asignada || o.Estado == EstadoOrden.EnPausa);
+                .CountAsync(o => o.Estado == EstadoOrden.PorAsignar || o.Estado == EstadoOrden.Asignada || o.Estado == EstadoOrden.EnPausa);
             var ordenesEnProceso = await _context.OrdenesDeTrabajo
-                .CountAsync(o => o.Estado == EstadoOrden.EnProceso);
+                .CountAsync(o => o.Estado == EstadoOrden.EnDiagnostico || o.Estado == EstadoOrden.EnProceso);
 
             var ordenesFinalizadas = await _context.OrdenesDeTrabajo
                 .CountAsync(o => o.Estado == EstadoOrden.FinalizadaTecnico
@@ -64,6 +67,7 @@ namespace SistemaSolicitudesApplication.Dashboard
             var tecnicosAsignados = await _context.OrdenesDeTrabajo
                 .Where(o => o.TecnicoIdAsignado != null
                          && (o.Estado == EstadoOrden.Asignada
+                          || o.Estado == EstadoOrden.EnDiagnostico
                           || o.Estado == EstadoOrden.EnProceso
                           || o.Estado == EstadoOrden.EnPausa))
                 .Select(o => o.TecnicoIdAsignado)

@@ -8,6 +8,8 @@
      data-url-ordenes="@Url.Action("ObtenerOrdenes", "Admin")"
      data-url-materiales="@Url.Action("ObtenerMaterialesOrden", "Admin")"
      data-url-resumen="@Url.Action("ObtenerResumenDashboard", "Admin")"
+     data-url-tecnicos="@Url.Action("ObtenerTecnicos", "Admin")"
+     data-url-asignar-tecnico="@Url.Action("AsignarTecnico", "Admin")"
      data-folio="@ViewData["Folio"]">
 
     <!-- Encabezado: título y acciones -->
@@ -132,6 +134,28 @@
                         </thead>
                         <tbody id="tbodyMateriales"></tbody>
                     </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Asignar o cambiar el técnico de una orden interna que todavía no empieza (botón de la columna "Gestión") -->
+    <div class="modal fade" id="modalAsignarTecnico" tabindex="-1" aria-labelledby="modalAsignarTecnicoTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="modalAsignarTecnicoTitulo">Asignar técnico a la orden <span id="asignarNumero"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <label for="asignarTecnico" class="form-label">Técnico</label>
+                    <select class="form-select" id="asignarTecnico"></select>
+                    <div class="invalid-feedback">Selecciona un técnico.</div>
+                    <div class="alert alert-danger small mt-3 mb-0 d-none" id="asignarError" role="alert"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-contorno" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-navy" id="btnConfirmarAsignar">Asignar</button>
                 </div>
             </div>
         </div>

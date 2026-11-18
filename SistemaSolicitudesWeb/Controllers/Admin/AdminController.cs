@@ -117,6 +117,15 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
             return await ReenviarGetApi("api/Catalogos/Tecnicos");
         }
 
+        // Asignar (o cambiar) el técnico de una orden interna que todavía no empieza el diagnóstico
+        [HttpPut]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AsignarTecnico(int numControl, [FromBody] AsignarTecnicoPeticion peticion)
+        {
+            return await ReenviarApi(_apiService.PutAsync($"api/Ordenes/{numControl}/Tecnico",
+                new { tecnicoId = peticion?.TecnicoId ?? 0 }, HttpContext.RequestAborted));
+        }
+
         // Generar la orden de trabajo de una solicitud aceptada: número, fecha, área y estado los pone la API
         [HttpPost]
         [ValidateAntiForgeryToken]
