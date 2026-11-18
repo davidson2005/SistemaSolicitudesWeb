@@ -8,7 +8,10 @@ namespace SolicitudesApiWeb.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = Rol.SuperAdmin)]
+    // Los [Authorize] de clase y de acción se suman (hay que cumplir ambos): la clase deja el grupo más amplio y cada acción
+    // lo reduce; una acción nueva sin atributo queda limitada a este grupo y no abierta a todos. Qué solicitudes ve cada uno
+    // lo decide SolicitudService
+    [Authorize(Roles = Rol.VenSolicitudes)]
     public class SolicitudesController : ControllerBase
     {
         private readonly ISolicitudService _solicitudService;
@@ -20,6 +23,7 @@ namespace SolicitudesApiWeb.Controllers
 
         // GET api/Solicitudes?pagina=1&tamanoPagina=10&estado=Pendiente&folio=SOL-01&orden=antiguas
         [HttpGet]
+        [Authorize(Roles = Rol.VenSolicitudes)]
         public async Task<IActionResult> Listar([FromQuery] FiltroSolicitudes filtro)
         {
             return (await _solicitudService.ListarAsync(filtro)).ComoRespuesta();
@@ -27,6 +31,7 @@ namespace SolicitudesApiWeb.Controllers
 
         // GET api/Solicitudes/Resumen   (la ruta fija gana sobre {folio})
         [HttpGet("Resumen")]
+        [Authorize(Roles = Rol.VenSolicitudes)]
         public async Task<ActionResult<SolicitudesResumenDto>> Resumen()
         {
             return Ok(await _solicitudService.ObtenerResumenAsync());
@@ -34,6 +39,7 @@ namespace SolicitudesApiWeb.Controllers
 
         // GET api/Solicitudes/SOL-001
         [HttpGet("{folio}")]
+        [Authorize(Roles = Rol.VenSolicitudes)]
         public async Task<IActionResult> Detalle(string folio)
         {
             return (await _solicitudService.ObtenerDetalleAsync(folio)).ComoRespuesta();
@@ -41,6 +47,7 @@ namespace SolicitudesApiWeb.Controllers
 
         // POST api/Solicitudes   { areaId, descripcion, ejecucion }  (el solicitante es el usuario del token)
         [HttpPost]
+        [Authorize(Roles = Rol.CreanSolicitudes)]
         public async Task<IActionResult> Crear([FromBody] CrearSolicitudDto datos)
         {
             var correo = User.FindFirstValue(ClaimTypes.Email);
@@ -52,6 +59,7 @@ namespace SolicitudesApiWeb.Controllers
 
         // PUT api/Solicitudes/SOL-001/Aceptar
         [HttpPut("{folio}/Aceptar")]
+        [Authorize(Roles = Rol.ResuelvenSolicitudes)]
         public async Task<IActionResult> Aceptar(string folio)
         {
             return (await _solicitudService.AceptarAsync(folio)).ComoRespuesta();
@@ -59,6 +67,7 @@ namespace SolicitudesApiWeb.Controllers
 
         // PUT api/Solicitudes/SOL-001/Rechazar   { "motivo": "..." }
         [HttpPut("{folio}/Rechazar")]
+        [Authorize(Roles = Rol.ResuelvenSolicitudes)]
         public async Task<IActionResult> Rechazar(string folio, [FromBody] RechazarSolicitudDto datos)
         {
             return (await _solicitudService.RechazarAsync(folio, datos.Motivo)).ComoRespuesta();

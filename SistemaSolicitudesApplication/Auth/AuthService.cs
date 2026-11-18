@@ -64,7 +64,7 @@ namespace SistemaSolicitudesApplication.Auth
             {
                 Exito = true,
                 Mensaje = "Inicio de sesión exitoso.",
-                Token = _tokenService.GenerarToken(user.Nombre, user.Correo, rol),
+                Token = _tokenService.GenerarToken(user.Id, user.Nombre, user.Correo, rol),
                 User = new UsuarioLoginDto
                 {
                     Id = user.Id,

@@ -21,10 +21,11 @@ namespace SistemaSolicitudesInfrastructure.Auth
             _reloj = reloj;
         }
 
-        public string GenerarToken(string nombre, string correo, string rol)
+        public string GenerarToken(int id, string nombre, string correo, string rol)
         {
             var claims = new[]
             {
+                new Claim(ClaimTypes.NameIdentifier, id.ToString()),
                 new Claim(ClaimTypes.Name, nombre),
                 new Claim(ClaimTypes.Email, correo),
                 new Claim(ClaimTypes.Role, rol)

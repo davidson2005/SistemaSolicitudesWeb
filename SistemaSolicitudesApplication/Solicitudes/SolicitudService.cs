@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SistemaSolicitudesCore.Entidades.Ordenes;
 using SistemaSolicitudesCore.Entidades.Solicitudes;
+using SistemaSolicitudesCore.Entidades.Usuarios;
 using SistemaSolicitudesApplication.Common;
 using SistemaSolicitudesApplication.Common.Interfaces;
 
@@ -33,22 +34,48 @@ namespace SistemaSolicitudesApplication.Solicitudes
 
         private readonly IAplicacionDbContext _context;
         private readonly TimeProvider _reloj;
+        private readonly IUsuarioActual _usuario;
 
-        public SolicitudService(IAplicacionDbContext context, TimeProvider reloj)
+        public SolicitudService(IAplicacionDbContext context, TimeProvider reloj, IUsuarioActual usuario)
         {
             _context = context;
             _reloj = reloj;
+            _usuario = usuario;
         }
 
         // Hora local del servidor; en las pruebas se usa un reloj fijo
         private DateTime Ahora() => _reloj.GetLocalNow().DateTime;
+
+        // Las solicitudes que el usuario puede ver. Los roles de oficina, técnico, subdirección y finanzas
+        // no ven ninguna todavía: se amplía cuando existan sus pasos del flujo (aprobación, diagnóstico, presupuesto)
+        private async Task<IQueryable<Solicitud>> VisiblesAsync()
+        {
+            var consulta = _context.Solicitudes.AsQueryable();
+            switch (_usuario.Rol)
+            {
+                case Rol.SuperAdmin:
+                case Rol.JefeEjecutor:
+                    return consulta;
+
+                case Rol.Solicitante when _usuario.Id is { } solicitanteId:
+                    return consulta.Where(s => s.UsuarioId_Solicitante == solicitanteId);
+
+                // Las de las áreas que dirige y sus subáreas, más las que él mismo creó (puede crear en su propia área aunque no la dirija)
+                case Rol.JefeAreaSolicitante when _usuario.Id is { } jefeId:
+                    var areas = await AmbitoDeAreas.AreasQueDirigeAsync(_context, jefeId);
+                    return consulta.Where(s => areas.Contains(s.AreaID_Solicitante) || s.UsuarioId_Solicitante == jefeId);
+
+                default:
+                    return consulta.Where(_ => false);
+            }
+        }
 
         public async Task<ResultadoServicio<PaginaDto<SolicitudRecienteDto>>> ListarAsync(FiltroSolicitudes filtro)
         {
             var pagina = Math.Max(1, filtro.Pagina);
             var tamanoPagina = filtro.TamanoPagina is < 1 or > TamanoMaximoPagina ? 10 : filtro.TamanoPagina;
 
-            var consulta = _context.Solicitudes.AsQueryable();
+            var consulta = await VisiblesAsync();
 
             if (!string.IsNullOrWhiteSpace(filtro.Estado))
             {
@@ -114,7 +141,8 @@ namespace SistemaSolicitudesApplication.Solicitudes
 
         public async Task<ResultadoServicio<SolicitudDetalleDto>> ObtenerDetalleAsync(string folio)
         {
-            var detalle = await _context.Solicitudes
+            // Una solicitud que no le toca ver sale igual que una que no existe, para no confirmar que el folio existe
+            var detalle = await (await VisiblesAsync())
                 .Where(s => s.Folio == folio)
                 .Select(s => new SolicitudDetalleDto
                 {
@@ -166,15 +194,16 @@ namespace SistemaSolicitudesApplication.Solicitudes
             // Minutos entre que se creó la solicitud y que se aceptó o rechazó (null si no hay respondidas).
             // shortcut: el promedio se calcula en memoria para no usar funciones propias de SQL Server;
             // si las respondidas en 30 días llegan a miles, mover el cálculo a una consulta en Infrastructure
-            var respondidas = await _context.Solicitudes
+            var visibles = await VisiblesAsync();
+            var respondidas = await visibles
                 .Where(s => s.FechaRespuesta != null && s.FechaRespuesta >= hace30Dias)
                 .Select(s => new { s.Fecha_Elaboracion, FechaRespuesta = s.FechaRespuesta!.Value })
                 .ToListAsync();
 
             return new SolicitudesResumenDto
             {
-                SolicitudesHoy = await _context.Solicitudes.CountAsync(s => s.Fecha_Elaboracion >= hoy),
-                PorAtender = await _context.Solicitudes.CountAsync(s => s.Estado == EstadoSolicitud.Pendiente),
+                SolicitudesHoy = await visibles.CountAsync(s => s.Fecha_Elaboracion >= hoy),
+                PorAtender = await visibles.CountAsync(s => s.Estado == EstadoSolicitud.Pendiente),
                 TiempoRespuestaMinutos = respondidas.Count == 0
                     ? null
                     : respondidas.Average(s => (s.FechaRespuesta - s.Fecha_Elaboracion).TotalMinutes)
@@ -211,12 +240,21 @@ namespace SistemaSolicitudesApplication.Solicitudes
             if (!await _context.Areas.AnyAsync(a => a.Id == datos.AreaId))
                 return ResultadoServicio<SolicitudCreadaDto>.Invalido("El área seleccionada no existe.");
 
-            var solicitanteId = await _context.Usuarios
-                .Where(u => u.Correo == correoSolicitante && u.activo)
+            // Se usa el Id del token; el correo solo cuando el token no lo trae (tokens anteriores), porque si alguien
+            // cambia su correo, el correo viejo podría caer en otro usuario
+            var solicitanteId = await (_usuario.Id is { } idToken
+                    ? _context.Usuarios.Where(u => u.Id == idToken && u.activo)
+                    : _context.Usuarios.Where(u => u.Correo == correoSolicitante && u.activo))
                 .Select(u => (int?)u.Id)
                 .FirstOrDefaultAsync();
             if (solicitanteId is null)
                 return ResultadoServicio<SolicitudCreadaDto>.NoAutorizado("Tu usuario no existe o está inactivo. Vuelve a iniciar sesión.");
+
+            // Solo SUPER_ADMIN puede crear para cualquier área; los demás, para la suya, las que dirigen y sus subáreas
+            if (_usuario.Rol != Rol.SuperAdmin
+                && !(await AmbitoDeAreas.AreasDondeTrabajaAsync(_context, solicitanteId.Value)).Contains(datos.AreaId))
+                return ResultadoServicio<SolicitudCreadaDto>.Conflicto(
+                    "Solo puedes crear solicitudes para tu área o sus subáreas. Si no tienes área asignada, pídesela al administrador.");
 
             // Si dos solicitudes se registran al mismo tiempo pueden calcular el mismo folio:
             // la segunda choca con la llave primaria y se reintenta con el siguiente
@@ -263,7 +301,8 @@ namespace SistemaSolicitudesApplication.Solicitudes
         // responden a la vez, el UPDATE del segundo no encuentra la fila en Pendiente y recibe 409
         private async Task<ResultadoServicio> ResponderAsync(string folio, Action<Solicitud> responder, string accion)
         {
-            var solicitud = await _context.Solicitudes.FirstOrDefaultAsync(s => s.Folio == folio);
+            // También aquí solo las que le toca ver, para no depender de que el atributo del controlador no se amplíe
+            var solicitud = await (await VisiblesAsync()).FirstOrDefaultAsync(s => s.Folio == folio);
             if (solicitud is null)
                 return ResultadoServicio.NoEncontrado($"No existe la solicitud {folio}.");
 

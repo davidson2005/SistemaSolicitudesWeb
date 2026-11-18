@@ -16,6 +16,11 @@ namespace SistemaSolicitudesCore.Entidades.Usuarios
         public const string SubdirAdmin = "SUBDIR_ADMIN";
         public const string Finanzas = "FINANZAS";
 
+        // Grupos para [Authorize(Roles = ...)]. Qué ve cada uno lo decide el servicio con IUsuarioActual
+        public const string VenSolicitudes = SuperAdmin + "," + JefeEjecutor + "," + Solicitante + "," + JefeAreaSolicitante;
+        public const string CreanSolicitudes = SuperAdmin + "," + Solicitante + "," + JefeAreaSolicitante;
+        public const string ResuelvenSolicitudes = SuperAdmin + "," + JefeEjecutor;
+
         public int Id { get; set; }
         public string RolNombre { get; set; } = string.Empty;
 

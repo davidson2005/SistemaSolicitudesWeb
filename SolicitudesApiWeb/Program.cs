@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using SistemaSolicitudesApplication;
+using SistemaSolicitudesApplication.Common.Interfaces;
 using SistemaSolicitudesInfrastructure;
+using SolicitudesApiWeb.Services;
 using System.Text;
 using System.Threading.RateLimiting;
 
@@ -24,6 +26,10 @@ builder.Services.AddControllers()
 // Casos de uso (Application) y base de datos + JWT (Infrastructure)
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+
+// Quién hace la petición, para limitar cada consulta a lo que le toca ver
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IUsuarioActual, UsuarioActual>();
 
 // Límite de peticiones al login por IP. Las peticiones de la Web llegan todas desde la IP del servidor
 // de la Web, por eso este límite es más holgado; el límite por usuario final lo pone la Web.
