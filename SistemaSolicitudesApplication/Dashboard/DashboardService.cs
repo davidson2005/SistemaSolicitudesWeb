@@ -43,6 +43,11 @@ namespace SistemaSolicitudesApplication.Dashboard
                               || o.Estado == EstadoOrden.EnProceso
                               || o.Estado == EstadoOrden.EnPausa);
 
+            var ordenesPendientes = await _context.OrdenesDeTrabajo
+                .CountAsync(o => o.Estado == EstadoOrden.Asignada || o.Estado == EstadoOrden.EnPausa);
+            var ordenesEnProceso = await _context.OrdenesDeTrabajo
+                .CountAsync(o => o.Estado == EstadoOrden.EnProceso);
+
             var ordenesFinalizadas = await _context.OrdenesDeTrabajo
                 .CountAsync(o => o.Estado == EstadoOrden.FinalizadaTecnico
                               || o.Estado == EstadoOrden.Cerrada);
@@ -77,6 +82,8 @@ namespace SistemaSolicitudesApplication.Dashboard
                 SolicitudesPendientes = solicitudesPendientes,
                 SolicitudesHoy = solicitudesHoy,
                 OrdenesActivas = ordenesActivas,
+                OrdenesPendientes = ordenesPendientes,
+                OrdenesEnProceso = ordenesEnProceso,
                 HerramientasDisponibles = Math.Max(0, piezasTotales - piezasPrestadas),
                 TecnicosAsignados = tecnicosAsignados,
                 TotalTecnicos = totalTecnicos,

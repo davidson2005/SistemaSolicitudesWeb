@@ -7,6 +7,7 @@
 <div class="Plantilla-Principal" id="vistaOrdenes"
      data-url-ordenes="@Url.Action("ObtenerOrdenes", "Admin")"
      data-url-materiales="@Url.Action("ObtenerMaterialesOrden", "Admin")"
+     data-url-resumen="@Url.Action("ObtenerResumenDashboard", "Admin")"
      data-folio="@ViewData["Folio"]">
 
     <!-- Encabezado: título y acciones -->
@@ -35,7 +36,7 @@
                     <li><a class="dropdown-item" href="#" data-filtro="fechas">Elegir fecha...</a></li>
                 </ul>
 
-                <input type="date" id="inputFechaFiltro" class="form-control d-none mt-2" />
+                <input type="date" id="inputFechaFiltro" class="form-control d-none mt-2" aria-label="Fecha de realización" />
             </div>
 
             <button class="btn btn-contorno d-flex align-items-center gap-2" id="btnExportarCsv">
@@ -51,7 +52,7 @@
     <!-- Indicadores -->
     <div class="container-card d-flex flex-row flex-wrap gap-4 mb-4">
         <div class="card tarjeta-kpi">
-            <p class="kpi-titulo">Total Pendientes</p>
+            <p class="kpi-titulo">Pendientes</p>
             <div class="d-flex align-items-baseline gap-2">
                 <span class="kpi-valor" id="kpiTotalPendientes">--</span>
                 <span class="kpi-variacion d-none" id="badgeTotalPendientes"></span>
@@ -121,7 +122,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="text-muted small mb-0" id="materialesMensaje">Cargando...</p>
+                    <p class="text-muted small mb-0" id="materialesMensaje" role="status" aria-live="polite">Cargando...</p>
                     <table class="table table-sm small mb-0 d-none" id="tablaMateriales">
                         <thead class="text-muted">
                             <tr>

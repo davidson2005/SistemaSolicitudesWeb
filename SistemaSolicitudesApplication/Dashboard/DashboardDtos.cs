@@ -7,6 +7,8 @@ namespace SistemaSolicitudesApplication.Dashboard
         public int SolicitudesPendientes { get; set; }
         public int SolicitudesHoy { get; set; }
         public int OrdenesActivas { get; set; }
+        public int OrdenesPendientes { get; set; }   // asignadas o en pausa: todavía no avanzan
+        public int OrdenesEnProceso { get; set; }
         public int HerramientasDisponibles { get; set; }
         public int TecnicosAsignados { get; set; }
         public int TotalTecnicos { get; set; }
