@@ -23,6 +23,8 @@
   <ItemGroup>
     <!-- Pruebas de Core, Application e Infrastructure (Infrastructure trae a las otras dos) -->
     <ProjectReference Include="..\SistemaSolicitudesInfrastructure\SistemaSolicitudesInfrastructure.csproj" />
+    <!-- Controladores de la API (permisos por rol, lectura de archivos y conversión de resultados) -->
+    <ProjectReference Include="..\SolicitudesApiWeb\SolicitudesApiWeb.csproj" />
   </ItemGroup>
 
 </Project>
