@@ -115,28 +115,29 @@ namespace SolicitudesApiWeb.Controllers
             return (await _dictamenService.EmitirDictamenAsync(numControl, datos, fotos)).ComoRespuesta();
         }
 
-        // PUT api/Ordenes/12/Pausa   { motivo }   (el técnico asignado detiene la reparación)
+        // PUT api/Ordenes/12/Pausa   { motivo }   (el técnico asignado detiene la reparación; en las externas, el jefe ejecutor)
         [HttpPut("{numControl:int}/Pausa")]
-        [Authorize(Roles = Rol.Tecnico)]
+        [Authorize(Roles = Rol.EjecutanOrden)]
         public async Task<IActionResult> Pausar(int numControl, [FromBody] PausarOrdenDto datos)
         {
             return (await _ejecucionService.PausarAsync(numControl, datos?.Motivo)).ComoRespuesta();
         }
 
-        // PUT api/Ordenes/12/Reanudar   (el técnico asignado retoma la reparación)
+        // PUT api/Ordenes/12/Reanudar   (el técnico asignado retoma la reparación; en las externas, el jefe ejecutor)
         [HttpPut("{numControl:int}/Reanudar")]
-        [Authorize(Roles = Rol.Tecnico)]
+        [Authorize(Roles = Rol.EjecutanOrden)]
         public async Task<IActionResult> Reanudar(int numControl)
         {
             return (await _ejecucionService.ReanudarAsync(numControl)).ComoRespuesta();
         }
 
-        // PUT api/Ordenes/12/Finalizar   { trabajoRealizado }   (el técnico asignado termina el trabajo físico)
+        // PUT api/Ordenes/12/Finalizar   { trabajoRealizado, materiales: [{ materialId, cantidad }] }
+        // (el técnico asignado termina el trabajo físico; en las externas, el jefe ejecutor. Los materiales se descuentan del almacén)
         [HttpPut("{numControl:int}/Finalizar")]
-        [Authorize(Roles = Rol.Tecnico)]
+        [Authorize(Roles = Rol.EjecutanOrden)]
         public async Task<IActionResult> Finalizar(int numControl, [FromBody] FinalizarOrdenDto datos)
         {
-            return (await _ejecucionService.FinalizarAsync(numControl, datos?.TrabajoRealizado)).ComoRespuesta();
+            return (await _ejecucionService.FinalizarAsync(numControl, datos?.TrabajoRealizado, datos?.Materiales)).ComoRespuesta();
         }
 
         // GET api/Ordenes/12/Dictamen   (el dictamen y los datos de sus fotos)

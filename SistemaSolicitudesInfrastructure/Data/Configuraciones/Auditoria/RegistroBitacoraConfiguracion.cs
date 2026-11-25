@@ -8,7 +8,11 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Auditoria
     {
         public void Configure(EntityTypeBuilder<RegistroBitacora> e)
         {
-            e.ToTable("Bitacora");
+            // La bitácora es la base de la auditoría: un trigger INSTEAD OF (ver la migración BitacoraInmutable) impide modificar
+            // o borrar sus filas aunque alguien lo intente fuera de la aplicación. HasTrigger evita la cláusula OUTPUT en los INSERT,
+            // que SQL Server no permite con triggers. Una cuenta con ALTER o CONTROL puede quitar el trigger y TRUNCATE no lo dispara:
+            // la cuenta de la API no debe ser db_owner
+            e.ToTable("Bitacora", t => t.HasTrigger("TR_Bitacora_Inmutable"));
             e.Property(r => r.Entidad).HasColumnType("varchar(20)");
             e.Property(r => r.Clave).HasColumnType("varchar(20)");
             e.Property(r => r.Accion).HasColumnType("nvarchar(40)");

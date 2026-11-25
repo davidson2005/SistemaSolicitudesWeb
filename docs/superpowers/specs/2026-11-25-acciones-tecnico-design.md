@@ -15,8 +15,9 @@ Cuando el técnico ya está trabajando en una orden, necesita poder detenerla, r
 ## No metas
 
 - No hay acción "iniciar reparación". El camino A entra a `EnProceso` al emitir el dictamen y el camino B entra cuando la autorización llegue a `Autorizada` (tramo 4). Un botón aparte crearía dos entradas al mismo estado.
-- No se registra consumo de material ni préstamo de herramientas (`OrdenMaterial`, `OrdenHerramienta`, `MovimientoInventario`). Va en su propio tramo, con la regla de almacén (Cómputo aún tiene dudas).
-- No se atienden las órdenes externas (proveedor, sin técnico). Hoy nacen `Asignada` y no pueden pasar por diagnóstico ni dictamen; queda como pendiente aparte.
+- ~~No se registra consumo de material~~ Actualización 2026-11-25 (decisión de David): al finalizar, el técnico declara los materiales usados y el sistema los descuenta del almacén (saldo, `MovimientoInventario` de salida y `OrdenMaterial`, en un solo guardado; rechaza si no alcanza el stock; el saldo es token de concurrencia). Sigue fuera el préstamo de herramientas (`OrdenHerramienta`).
+- ~~No se atienden las órdenes externas~~ Actualización 2026-11-25 (decisión de David): en una orden externa pausa, reanuda y finaliza el jefe ejecutor (o SUPER_ADMIN), sin descontar material. Sigue pendiente la ENTRADA de una externa a `EnProceso`: nace `Asignada` sin técnico y no pasa por diagnóstico; cotización, autorización y arranque son del tramo 4. Hasta entonces esas tres acciones no alcanzan a una orden externa real.
+- La bitácora queda inmutable por trigger (`TR_Bitacora_Inmutable`, migración `BitacoraInmutable`).
 - El jefe no pausa ni finaliza en nombre del técnico.
 
 ## Enfoques considerados

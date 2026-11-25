@@ -22,7 +22,9 @@ namespace SistemaSolicitudesCore.Entidades.Usuarios
         public const string ResuelvenSolicitudes = SuperAdmin + "," + JefeEjecutor;                 // aceptar
         public const string ApruebanSolicitudes = SuperAdmin + "," + JefeAreaSolicitante;           // aprobar
         public const string VenOrdenes = SuperAdmin + "," + JefeEjecutor + "," + JefeOficina + "," + Tecnico;
-        public const string AsignanTecnico = SuperAdmin + "," + JefeEjecutor + "," + JefeOficina;
+        // Pausar, reanudar y finalizar: el técnico en las órdenes internas; el jefe ejecutor en las externas (el servicio decide cuál)
+        public const string EjecutanOrden = SuperAdmin + "," + JefeEjecutor + "," + Tecnico;
+        public const string AsignanTecnico =SuperAdmin + "," + JefeEjecutor + "," + JefeOficina;
         public const string RechazanSolicitudes = SuperAdmin + "," + JefeEjecutor + "," + JefeAreaSolicitante;
 
         public int Id { get; set; }

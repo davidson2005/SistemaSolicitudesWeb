@@ -57,7 +57,12 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
                     b.HasIndex("Entidad", "Clave");
 
-                    b.ToTable("Bitacora", (string)null);
+                    b.ToTable("Bitacora", null, t =>
+                        {
+                            t.HasTrigger("TR_Bitacora_Inmutable");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Area", b =>
@@ -280,6 +285,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int>("CantidadDisponible")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<int>("CantidadMinima")

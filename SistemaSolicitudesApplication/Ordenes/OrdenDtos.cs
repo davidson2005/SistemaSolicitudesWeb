@@ -81,10 +81,19 @@ namespace SistemaSolicitudesApplication.Ordenes
         public string Motivo { get; set; } = string.Empty;
     }
 
-    // El servicio recorta y valida el texto (obligatorio, máximo 1000)
+    // El servicio recorta y valida el texto (obligatorio, máximo 1000) y los materiales (opcionales)
     public class FinalizarOrdenDto
     {
         public string TrabajoRealizado { get; set; } = string.Empty;
+
+        // Material del almacén que se gastó; al finalizar se descuenta del inventario
+        public List<MaterialUsadoDto> Materiales { get; set; } = new();
+    }
+
+    public class MaterialUsadoDto
+    {
+        public int MaterialId { get; set; }
+        public int Cantidad { get; set; }
     }
 
     public class OrdenCreadaDto
