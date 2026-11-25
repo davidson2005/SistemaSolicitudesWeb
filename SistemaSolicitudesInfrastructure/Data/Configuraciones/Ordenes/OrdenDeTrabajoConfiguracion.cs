@@ -11,7 +11,7 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Ordenes
             e.HasKey(o => o.Num_control);
             e.Property(o => o.Folio_Solicitud).HasColumnType("nvarchar(10)");
             e.Property(o => o.TrabajoARealizar).HasColumnType("nvarchar(200)");
-            e.Property(o => o.TrabajoRealizado).HasColumnType("nvarchar(200)");
+            e.Property(o => o.TrabajoRealizado).HasColumnType("nvarchar(1000)");
             e.Property(o => o.ProveedorExterno).HasMaxLength(100).HasColumnType("nvarchar(100)");
 
             // Enums guardados como texto

@@ -522,7 +522,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("TrabajoRealizado")
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<int?>("UsuarioId_Verificador")
                         .HasColumnType("int");

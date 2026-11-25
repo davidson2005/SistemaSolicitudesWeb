@@ -75,6 +75,18 @@ namespace SistemaSolicitudesApplication.Ordenes
         public int TecnicoId { get; set; }
     }
 
+    // El servicio recorta y valida el texto (obligatorio, máximo 500)
+    public class PausarOrdenDto
+    {
+        public string Motivo { get; set; } = string.Empty;
+    }
+
+    // El servicio recorta y valida el texto (obligatorio, máximo 1000)
+    public class FinalizarOrdenDto
+    {
+        public string TrabajoRealizado { get; set; } = string.Empty;
+    }
+
     public class OrdenCreadaDto
     {
         public int NumControl { get; set; }

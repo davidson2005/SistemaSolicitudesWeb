@@ -62,5 +62,8 @@ namespace SistemaSolicitudesCore.Entidades.Auditoria
         public const string TecnicoAsignado = "Técnico asignado";
         public const string DiagnosticoIniciado = "Diagnóstico iniciado";
         public const string DictamenEmitido = "Dictamen emitido";
+        public const string ReparacionPausada = "Reparación pausada";
+        public const string ReparacionReanudada = "Reparación reanudada";
+        public const string TrabajoFinalizado = "Trabajo finalizado";
     }
 }

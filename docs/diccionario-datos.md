@@ -118,7 +118,7 @@ El trabajo concreto que se hace para atender una solicitud. Una solicitud puede 
 | `TipoGestion` | nvarchar(20) | `Preventivo`, `Correctivo`, `Solicitud` o `Programada`. |
 | `Programa` | nvarchar(20), opcional | `Anual`, `Trimestral`, `Extraordinario` o `Infraestructura`. Solo si `TipoGestion = Programada`. |
 | `TrabajoARealizar` | nvarchar(200) | Qué se debe hacer. |
-| `TrabajoRealizado` | nvarchar(200), opcional | Qué se hizo. |
+| `TrabajoRealizado` | nvarchar(1000), opcional | Qué se hizo. |
 | `DiasEstimados` | int, opcional | Entre 1 y 365 (`CK_Orden_DiasEstimados`). |
 | `FechaRealizacion` | datetime2 | Fecha del trabajo. |
 | `FechaAprobacion` | datetime2, opcional | Cuándo se aprobó. |
