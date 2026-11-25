@@ -63,8 +63,27 @@ namespace SistemaSolicitudesCore.Entidades.Ordenes
 
         public PrioridadOrden Prioridad { get; set; } = PrioridadOrden.Normal;
 
+        // El dinero, aparte del avance del trabajo: si el dictamen requiere compra o proveedor, la orden no pasa de
+        // EnDiagnostico a EnProceso hasta que esté Autorizada
+        public AutorizacionOrden Autorizacion { get; set; } = AutorizacionOrden.NoRequiere;
+
+        // Días que el técnico estima para la reparación (los fija el dictamen). El solicitante lo consulta en su panel
+        public int? DiasEstimados { get; set; }
+
+        public Dictamen? Dictamen { get; set; }
+
         public ICollection<OrdenHerramienta> OrdenHerramientas { get; set; } = new List<OrdenHerramienta>();
         public ICollection<OrdenMaterial> OrdenMateriales { get; set; } = new List<OrdenMaterial>();
+    }
+
+    public enum AutorizacionOrden
+    {
+        NoRequiere = 1,      // Camino A: se repara con material de almacén, sin gasto
+        PorValidar = 2,      // Camino B: el jefe ejecutor valida el dictamen
+        PorVoBo = 3,         // Visto bueno del subdirector
+        PorPresupuesto = 4,  // Finanzas valida la partida presupuestal
+        Autorizada = 5,
+        Rechazada = 6
     }
 
     public enum EstadoOrden

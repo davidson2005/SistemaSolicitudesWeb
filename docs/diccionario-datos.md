@@ -1,0 +1,292 @@
+# Diccionario de datos: Sistema de Solicitudes
+
+Base de datos `SistemaSolicitudes` (SQL Server, EF Core). Este documento explica cada tabla: para qué sirve, sus columnas, sus relaciones y las reglas que la base de datos hace cumplir.
+
+Fuente: entidades en `SistemaSolicitudesCore/Entidades` y el snapshot de migraciones. El diagrama está en `docs/modelo-bd.sql` (importable en Lucidchart).
+
+Nota: las tablas `Dictamenes` y `EvidenciasDictamen` pertenecen a la migración `DictamenYEvidencias`, que existe en el código pero puede no estar aplicada en tu base local.
+
+## Resumen del flujo
+
+1. Una persona crea una **Solicitud** de mantenimiento (`PorAprobar`). El jefe de su área la aprueba y pasa a `Pendiente`.
+2. El departamento ejecutor la acepta (`Aceptada`) y se genera una **Orden de trabajo** (`PorAsignar`).
+3. Se asigna un técnico, que revisa en sitio y emite un **Dictamen** con fotos como **Evidencia**.
+4. Si hay que comprar, la orden pasa por la cadena de autorización (jefe ejecutor, subdirector, finanzas). Si no, se repara con material del almacén.
+5. La orden consume **Materiales** y presta **Herramientas**; cada entrada o salida del almacén queda en **MovimientosInventario**.
+6. Cada acción importante se registra en la **Bitácora**.
+
+## Mapa de tablas
+
+| Grupo | Tablas |
+|---|---|
+| Usuarios y organización | `Roles`, `Usuarios`, `Areas`, `Edificios` |
+| Solicitudes y órdenes | `Solicitudes`, `OrdenesDeTrabajo`, `Dictamenes`, `EvidenciasDictamen`, `TiposDeServicio` |
+| Inventario | `Categorias`, `Materiales`, `Herramientas`, `CondicionesHerramienta`, `EstadosHerramienta`, `OrdenMateriales`, `OrdenHerramientas`, `MovimientosInventario` |
+| Auditoría | `Bitacora` |
+
+---
+
+## Usuarios y organización
+
+### Roles
+Catálogo de roles del sistema. Define qué puede hacer cada usuario.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `RolNombre` | nvarchar(50) | Nombre del rol. |
+
+Valores actuales: 1 `SUPER_ADMIN`, 2 `TECNICO`, 3 `JEFE_EJECUTOR`, 4 `SOLICITANTE`, 5 `JEFE_AREA_SOLICITANTE`, 6 `JEFE_OFICINA`, 7 `SUBDIR_ADMIN`, 8 `FINANZAS`.
+
+### Usuarios
+Personas que entran al sistema: solicitantes, técnicos, jefes y administradores.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `Nombre` | nvarchar(25) | Nombre. |
+| `Apellido` | nvarchar(max) | Apellido. |
+| `Correo` | nvarchar(50), único | Correo; se usa para iniciar sesión. |
+| `Contrasena` | nvarchar(255) | Hash de la contraseña, nunca el texto plano. |
+| `FechaCreacion` | datetime2 | Alta del usuario. |
+| `activo` | bit | Si puede iniciar sesión. |
+| `RolId` | int, FK | Rol (`Roles`). |
+| `AreaId` | int, FK, opcional | Área a la que pertenece (`Areas`). Decide qué jefe aprueba sus solicitudes. |
+
+### Areas
+Departamentos y oficinas de la institución, organizados en árbol.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `Nombre` | varchar(50) | Nombre del área. |
+| `AreaPadreId` | int, FK, opcional | Área superior (`Areas`). Vacío en la raíz. |
+| `EdificioId` | int, FK, opcional | Edificio donde está (`Edificios`). |
+| `JefeId` | int, FK, opcional | Usuario que es jefe del área (`Usuarios`). |
+
+Regla: `CK_Area_PadreDistinto`, un área no puede ser su propio padre. Los ciclos más largos se validan en `AreaService` con un tope de 20 niveles.
+
+### Edificios
+Catálogo de edificios del plantel.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `Nombre` | nvarchar(50) | Nombre. |
+| `Descripcion` | nvarchar(100), opcional | Descripción. |
+| `Ubicacion` | nvarchar(100), opcional | Dónde está. |
+
+---
+
+## Solicitudes y órdenes
+
+### Solicitudes
+Reporte de una falla o necesidad de mantenimiento. Es el punto de entrada del proceso.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Folio` | nvarchar(10), PK | Identificador legible: prefijo `SOL-AA-` (año a dos dígitos) más un consecutivo. |
+| `Fecha_Elaboracion` | datetime2 | Cuándo se creó. |
+| `Descripcion_Servicio` | nvarchar(500) | Qué falla o servicio se pide. |
+| `Estado` | nvarchar(20) | Ver estados abajo. También es token de concurrencia. |
+| `Ejecucion` | nvarchar(10), opcional | `Interno` o `Externo`. |
+| `LugarFalla` | nvarchar(100), opcional | Aula, laboratorio, pasillo. |
+| `MotivoRechazo` | nvarchar(250), opcional | Obligatorio al rechazar. |
+| `FechaRespuesta` | datetime2, opcional | Cuándo se aceptó o rechazó. |
+| `AreaID_Solicitante` | int, FK | Área de quien reporta (`Areas`). |
+| `UsuarioId_Solicitante` | int, FK | Quien reporta (`Usuarios`). |
+| `EdificioId` | int, FK, opcional | Edificio de la falla (`Edificios`). |
+
+Estados: `PorAprobar` (espera al jefe del área; se salta si quien reporta es jefe o SUPER_ADMIN), `Pendiente` (espera al departamento ejecutor), `Aceptada`, `Rechazada`, `Cancelada` (solo antes de `Aceptada`).
+
+### OrdenesDeTrabajo
+El trabajo concreto que se hace para atender una solicitud. Una solicitud puede tener varias órdenes.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Num_control` | int, PK | Número de control. |
+| `Folio_Solicitud` | nvarchar(10), FK | Solicitud que la origina (`Solicitudes`). |
+| `TipoServicioId` | int, FK | Tipo de servicio (`TiposDeServicio`). |
+| `TecnicoIdAsignado` | int, FK, opcional | Técnico asignado. Vacío mientras está `PorAsignar`. Token de concurrencia. |
+| `AprobadoPorId` | int, FK, opcional | Quien aprobó. |
+| `UsuarioId_Verificador` | int, FK, opcional | Quien verificó y cerró el trabajo. |
+| `Estado` | nvarchar(25) | Avance físico del trabajo (abajo). Token de concurrencia. |
+| `Autorizacion` | nvarchar(20) | Estado del permiso de gasto (abajo). Por defecto `NoRequiere`. |
+| `Ejecucion` | nvarchar(10) | `Interno` o `Externo`. |
+| `ProveedorExterno` | nvarchar(100), opcional | Proveedor, si es externo. |
+| `Prioridad` | nvarchar(10) | `Normal` o `Urgente`. |
+| `TipoGestion` | nvarchar(20) | `Preventivo`, `Correctivo`, `Solicitud` o `Programada`. |
+| `Programa` | nvarchar(20), opcional | `Anual`, `Trimestral`, `Extraordinario` o `Infraestructura`. Solo si `TipoGestion = Programada`. |
+| `TrabajoARealizar` | nvarchar(200) | Qué se debe hacer. |
+| `TrabajoRealizado` | nvarchar(200), opcional | Qué se hizo. |
+| `DiasEstimados` | int, opcional | Entre 1 y 365 (`CK_Orden_DiasEstimados`). |
+| `FechaRealizacion` | datetime2 | Fecha del trabajo. |
+| `FechaAprobacion` | datetime2, opcional | Cuándo se aprobó. |
+| `FechaVerificacion` | datetime2, opcional | Cuándo se verificó. |
+
+Estados de la orden: `PorAsignar`, `Asignada`, `EnDiagnostico`, `EnProceso`, `FinalizadaTecnico`, `Cerrada`, más `EnPausa` y `Cancelada`.
+
+Autorización (el dinero va aparte del avance del trabajo): `NoRequiere` (hay material en almacén), `PorValidar` (jefe ejecutor), `PorVoBo` (subdirector), `PorPresupuesto` (finanzas), `Autorizada`, `Rechazada`. La orden no pasa de `EnDiagnostico` a `EnProceso` hasta estar en `NoRequiere` o `Autorizada`.
+
+### Dictamenes
+Diagnóstico técnico que emite el técnico al revisar en sitio. Define si la reparación necesita compra.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `Num_Control` | int, FK, único | Orden dictaminada (`OrdenesDeTrabajo`). Relación 1 a 1: una orden tiene un solo dictamen. |
+| `TecnicoId` | int, FK | Técnico que lo emite (`Usuarios`). |
+| `Fecha` | datetime2 | Cuándo se emitió. |
+| `Descripcion` | nvarchar(1000) | Diagnóstico. |
+| `Refacciones` | nvarchar(500), opcional | Piezas necesarias. |
+| `RequiereCompra` | bit | Si hace falta comprar algo o contratar proveedor. |
+| `CostoEstimado` | decimal(18,2), opcional | Costo estimado. |
+
+Regla: `CK_Dictamen_Costo`, si `RequiereCompra` es verdadero, `CostoEstimado` debe ser mayor que 0.
+
+### EvidenciasDictamen
+Fotos que respaldan un dictamen. Los archivos viven en disco; aquí solo se guarda su registro.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `DictamenId` | int, FK | Dictamen al que pertenece (`Dictamenes`). |
+| `NombreArchivo` | varchar(40), único | Nombre del archivo guardado. |
+| `TipoContenido` | varchar(20) | Solo `image/jpeg` o `image/png` (`CK_Evidencia_Tipo`). |
+| `Tamano` | int | Bytes, entre 1 y 5,242,880 (5 MB) (`CK_Evidencia_Tamano`). |
+| `HashSha256` | char(64) | Huella del archivo para detectar alteraciones. |
+| `Fecha` | datetime2 | Cuándo se subió. |
+
+### TiposDeServicio
+Catálogo de clases de servicio de una orden.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `Nombre` | varchar(50) | Nombre. |
+| `Activo` | bit | Si se puede elegir al crear órdenes. |
+
+Valores actuales: Mantenimiento Correctivo, Mantenimiento Preventivo, Instalación de Red / Hardware.
+
+---
+
+## Inventario
+
+### Categorias
+Clasificación compartida por materiales y herramientas (Limpieza, Jardinería, Químicos).
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `Nombre` | varchar(50), único | Nombre. |
+| `Activo` | bit | Si se puede asignar. |
+
+### Materiales
+Insumos consumibles del almacén. Se gastan al usarse.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `Codigo` | varchar(20), único | Código del artículo. |
+| `Nombre` | varchar(50) | Nombre. |
+| `UnidadMedida` | varchar(20) | Pieza, litro, metro, etc. |
+| `CantidadDisponible` | int | Existencia actual. No puede ser negativa. |
+| `CantidadMinima` | int | Umbral para alertar de bajo inventario. No puede ser negativa. |
+| `CategoriaId` | int, FK, opcional | Categoría (`Categorias`). |
+
+### Herramientas
+Equipo reutilizable que se presta a los técnicos y debe volver.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Cod_Herramientas` | int, PK | Código. |
+| `Nombre_Herramientas` | varchar(20) | Nombre. |
+| `Marca` | varchar(20) | Marca. |
+| `Numero_Serie` | nvarchar(20), opcional | Solo se permite si `Cantidad = 1` (`CK_Herramienta_NumeroSerie`). |
+| `Cantidad` | int | Piezas totales de este registro. |
+| `Fecha_Adquisicion` | datetime2 | Cuándo se compró. |
+| `AreaId` | int, FK, opcional | Área que la tiene. Vacío significa que está en el almacén (Recursos Materiales). |
+| `CategoriaId` | int, FK, opcional | Categoría (`Categorias`). |
+| `CondicionId` | int, FK | Condición física (`CondicionesHerramienta`). |
+| `EstadoActualId` | int, FK | Disponibilidad (`EstadosHerramienta`). |
+
+### CondicionesHerramienta
+Catálogo del estado físico de una herramienta. Valores: Excelente, Bueno, Regular, Dañado.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `Nombre` | varchar(20) | Nombre. |
+
+### EstadosHerramienta
+Catálogo de disponibilidad de una herramienta. Valores: Disponible, En Uso, En Mantenimiento, Baja.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `Nombre` | varchar(20) | Nombre. |
+
+### OrdenMateriales
+Materiales que gastó una orden. Tabla puente entre órdenes y materiales.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Num_Control` | int, PK y FK | Orden (`OrdenesDeTrabajo`). Se borra en cascada con la orden. |
+| `MaterialId` | int, PK y FK | Material (`Materiales`). |
+| `Cantidad_Utilizada` | int | Cuánto se usó. |
+
+### OrdenHerramientas
+Préstamo de una herramienta a un técnico para una orden. Tabla puente con datos propios.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Num_Control` | int, PK y FK | Orden (`OrdenesDeTrabajo`). Se borra en cascada con la orden. |
+| `Cod_Herramientas` | int, PK y FK | Herramienta (`Herramientas`). |
+| `TecnicoId` | int, FK | Técnico que la recibió (`Usuarios`). |
+| `Cantidad_Utilizada` | int | Piezas prestadas. |
+| `Estado` | nvarchar(20) | `Prestada`, `Devuelta`, `Perdida` o `Cobrada`. |
+| `FechaPrestamo` | datetime2 | Cuándo salió. |
+| `FechaDevolucion` | datetime2, opcional | Cuándo regresó. |
+| `Observaciones` | nvarchar(200), opcional | Notas. |
+
+### MovimientosInventario
+Historial de entradas y salidas del almacén. Sirve de rastro de quién movió qué.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `Tipo` | nvarchar(10) | `Entrada` o `Salida`. |
+| `Cantidad` | int | Mayor que 0 (`CK_MovimientoInventario_Cantidad`). |
+| `Fecha` | datetime2 | Cuándo ocurrió. |
+| `MaterialId` | int, FK, opcional | Material movido (`Materiales`). |
+| `Cod_Herramientas` | int, FK, opcional | Herramienta movida (`Herramientas`). |
+| `UsuarioId` | int, FK | Quien hizo el movimiento (`Usuarios`). |
+
+Regla: `CK_MovimientoInventario_Articulo`, el movimiento es de un material o de una herramienta, nunca de ambos ni de ninguno.
+
+---
+
+## Auditoría
+
+### Bitacora
+Registro de quién hizo qué y cuándo con una solicitud u orden. Solo se agregan registros; nunca se editan ni se borran. Es la base del reporte de auditoría.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `Entidad` | varchar(20) | `Solicitud` u `Orden`. |
+| `Clave` | varchar(20) | Folio de la solicitud o número de control de la orden. No es FK: apunta a una u otra según `Entidad`. |
+| `Accion` | nvarchar(40) | Creada, Aprobada por el jefe de área, Aceptada, Rechazada, Cancelada, Técnico asignado, Diagnóstico iniciado, Dictamen emitido. |
+| `Detalle` | nvarchar(500), opcional | Motivo del rechazo u otra nota. |
+| `Fecha` | datetime2 | Cuándo ocurrió. |
+| `UsuarioId` | int, FK | Quien lo hizo (`Usuarios`). |
+
+Índice en (`Entidad`, `Clave`) para consultar el historial de un folio.
+
+---
+
+## Relaciones principales
+
+- `Usuarios` es el centro del modelo: aparece como solicitante, jefe de área, técnico, aprobador, verificador, autor de dictámenes, de movimientos y de bitácora.
+- La mayoría de las llaves foráneas usan `Restrict`: no se puede borrar un registro que otros usan. Borran en cascada: `OrdenMateriales` y `OrdenHerramientas` (con su orden), `Usuarios.RolId`, `Solicitudes.AreaID_Solicitante`, `OrdenesDeTrabajo.TipoServicioId` y `Herramientas.CondicionId` y `EstadoActualId`. Las FK opcionales sin regla explícita (`Usuarios.AreaId`, `Areas.EdificioId`, `Herramientas.AreaId`) quedan con el comportamiento por defecto de EF.
+- `OrdenesDeTrabajo.TecnicoIdAsignado` y `Solicitudes.EdificioId` son opcionales a propósito: la orden se crea antes de asignar técnico y no toda solicitud indica edificio.

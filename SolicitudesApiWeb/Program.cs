@@ -1,11 +1,13 @@
 ﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using SistemaSolicitudesApplication;
 using SistemaSolicitudesApplication.Common.Interfaces;
 using SistemaSolicitudesInfrastructure;
 using SolicitudesApiWeb.Services;
+using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 
@@ -44,11 +46,18 @@ builder.Services.AddRateLimiter(options =>
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0
         }));
+    // Subir un dictamen carga hasta 30 MB en memoria: se limitan las subidas simultáneas por usuario (así el técnico con
+    // mala conexión no bloquea a los demás). El limitador corre después de la autenticación, para conocer al usuario
+    options.AddPolicy("dictamen", contexto => RateLimitPartition.GetConcurrencyLimiter(
+        contexto.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocido",
+        _ => new ConcurrencyLimiterOptions { PermitLimit = 2, QueueLimit = 0 }));
     options.OnRejected = async (contexto, cancelacion) =>
     {
-        await contexto.HttpContext.Response.WriteAsJsonAsync(
-            new { mensaje = "Demasiadas peticiones de inicio de sesión. Espera un minuto e intenta de nuevo." },
-            cancelacion);
+        var politica = contexto.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName;
+        var mensaje = politica == "login"
+            ? "Demasiadas peticiones de inicio de sesión. Espera un minuto e intenta de nuevo."
+            : "Hay muchas subidas al mismo tiempo. Intenta de nuevo en un momento.";
+        await contexto.HttpContext.Response.WriteAsJsonAsync(new { mensaje }, cancelacion);
     };
 });
 
@@ -74,6 +83,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 var app = builder.Build();
 
+// Una clave ausente, corta o la de la plantilla permitiría falsificar tokens, y sin emisor o audiencia todos fallarían:
+// la API no arranca así. Va después de Build para no estorbar a las herramientas de migraciones (dotnet ef)
+var claveJwt = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(claveJwt) || claveJwt.Length < 32 || claveJwt.StartsWith("CAMBIAR", StringComparison.Ordinal))
+    throw new InvalidOperationException("Jwt:Key debe configurarse con una clave propia de al menos 32 caracteres.");
+if (string.IsNullOrWhiteSpace(builder.Configuration["Jwt:Issuer"]) || string.IsNullOrWhiteSpace(builder.Configuration["Jwt:Audience"]))
+    throw new InvalidOperationException("Jwt:Issuer y Jwt:Audience deben estar configurados.");
+
 // Las tareas de base de datos al arrancar están en Infrastructure (InicioBaseDatosHostedService)
 
 // Configure the HTTP request pipeline.
@@ -85,9 +102,10 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.UseRateLimiter();
-
 app.UseAuthentication();
+
+// Después de la autenticación: el límite de subidas es por usuario (el del login sigue siendo por IP)
+app.UseRateLimiter();
 
 app.UseAuthorization();
 

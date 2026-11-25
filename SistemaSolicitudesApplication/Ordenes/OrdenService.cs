@@ -43,18 +43,8 @@ namespace SistemaSolicitudesApplication.Ordenes
         // Hora local del servidor; en las pruebas se usa un reloj fijo
         private DateTime Ahora() => _reloj.GetLocalNow().DateTime;
 
-        // Las órdenes que el usuario puede ver. Los jefes ven todas (la separación por ramo, Mantenimiento o Cómputo,
-        // se agrega después); el técnico, solo las que tiene asignadas; los demás roles, ninguna
-        private IQueryable<OrdenDeTrabajo> Visibles()
-        {
-            var consulta = _context.OrdenesDeTrabajo.AsQueryable();
-            return _usuario.Rol switch
-            {
-                Rol.SuperAdmin or Rol.JefeEjecutor or Rol.JefeOficina => consulta,
-                Rol.Tecnico when _usuario.Id is { } tecnicoId => consulta.Where(o => o.TecnicoIdAsignado == tecnicoId),
-                _ => consulta.Where(_ => false)
-            };
-        }
+        // Las órdenes que el usuario puede ver (la misma regla la usa DictamenService)
+        private IQueryable<OrdenDeTrabajo> Visibles() => OrdenesVisibles.Para(_context, _usuario);
 
         // Solo aceptadas y sin orden de trabajo, de la más antigua a la más reciente
         private IQueryable<Solicitud> SolicitudesSinOrden() =>

@@ -764,3 +764,6 @@ replay_pid*
 **/appsettings.json
 **/appsettings.Development.json
 !**/appsettings.template.json
+
+# Fotos de evidencia de los dictámenes (archivos subidos por los técnicos; no van al repositorio)
+SolicitudesApiWeb/Evidencias/

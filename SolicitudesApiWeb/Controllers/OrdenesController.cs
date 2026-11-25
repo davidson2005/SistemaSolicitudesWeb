@@ -1,7 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using SistemaSolicitudesApplication.Ordenes;
+using System.Globalization;
+using SistemaSolicitudesCore.Entidades.Ordenes;
 using SistemaSolicitudesCore.Entidades.Usuarios;
+using SolicitudesApiWeb.Models;
 
 namespace SolicitudesApiWeb.Controllers
 {
@@ -12,11 +16,16 @@ namespace SolicitudesApiWeb.Controllers
     [Authorize(Roles = Rol.VenOrdenes)]
     public class OrdenesController : ControllerBase
     {
-        private readonly IOrdenService _ordenService;
+        // Tope de toda la petición del dictamen: 6 fotos de 5 MB más los campos, con un poco de margen (32 MB)
+        private const long LimitePeticionDictamen = 32 * 1024 * 1024;
 
-        public OrdenesController(IOrdenService ordenService)
+        private readonly IOrdenService _ordenService;
+        private readonly IDictamenService _dictamenService;
+
+        public OrdenesController(IOrdenService ordenService, IDictamenService dictamenService)
         {
             _ordenService = ordenService;
+            _dictamenService = dictamenService;
         }
 
         // GET api/Ordenes?pagina=1&tamanoPagina=10&orden=antiguas&fecha=2026-11-12
@@ -48,6 +57,95 @@ namespace SolicitudesApiWeb.Controllers
         public async Task<IActionResult> Crear([FromBody] CrearOrdenDto datos)
         {
             return (await _ordenService.CrearAsync(datos)).ComoRespuesta();
+        }
+
+        // PUT api/Ordenes/12/Diagnostico   (el técnico asignado empieza a revisar el equipo)
+        [HttpPut("{numControl:int}/Diagnostico")]
+        [Authorize(Roles = Rol.Tecnico)]
+        public async Task<IActionResult> IniciarDiagnostico(int numControl)
+        {
+            return (await _dictamenService.IniciarDiagnosticoAsync(numControl)).ComoRespuesta();
+        }
+
+        // POST api/Ordenes/12/Dictamen   multipart/form-data: descripcion, requiereCompra, costoEstimado, refacciones,
+        //                                diasEstimados y de 1 a 6 archivos "fotos" (JPG o PNG, hasta 5 MB cada una)
+        [HttpPost("{numControl:int}/Dictamen")]
+        [Authorize(Roles = Rol.Tecnico)]
+        [RequestSizeLimit(LimitePeticionDictamen)]
+        [RequestFormLimits(MultipartBodyLengthLimit = LimitePeticionDictamen)]
+        [EnableRateLimiting("dictamen")]
+        public async Task<IActionResult> EmitirDictamen(int numControl, [FromForm] EmitirDictamenForm formulario)
+        {
+            if (formulario.Fotos.Count > Dictamen.MaximoFotos)
+                return BadRequest(new { mensaje = $"Un dictamen lleva como máximo {Dictamen.MaximoFotos} fotos." });
+
+            // Antes de cargar hasta 30 MB en memoria se comprueba que la orden es de este técnico y está lista para el dictamen
+            var permiso = await _dictamenService.PuedeEmitirDictamenAsync(numControl);
+            if (!permiso.Exito) return permiso.ComoRespuesta();
+
+            // Se lee cada foto con tope: no se confía en el tamaño que declara el cliente
+            var fotos = new List<byte[]>();
+            foreach (var archivo in formulario.Fotos)
+            {
+                var contenido = await LeerConTopeAsync(archivo, Dictamen.MaximoBytesPorFoto);
+                if (contenido is null)
+                    return BadRequest(new { mensaje = $"Cada foto debe pesar como máximo {Dictamen.MaximoBytesPorFoto / (1024 * 1024)} MB." });
+                fotos.Add(contenido);
+            }
+
+            decimal? costo = null;
+            // Sin compra el costo se descarta, así que solo se convierte cuando importa
+            if (formulario.RequiereCompra && !string.IsNullOrWhiteSpace(formulario.CostoEstimado))
+            {
+                if (!decimal.TryParse(formulario.CostoEstimado.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var valor))
+                    return BadRequest(new { mensaje = "El costo estimado no es un número válido (usa punto decimal, por ejemplo 1500.50)." });
+                costo = valor;
+            }
+
+            var datos = new EmitirDictamenDto
+            {
+                Descripcion = formulario.Descripcion ?? string.Empty,
+                RequiereCompra = formulario.RequiereCompra,
+                CostoEstimado = costo,
+                Refacciones = formulario.Refacciones,
+                DiasEstimados = formulario.DiasEstimados
+            };
+            return (await _dictamenService.EmitirDictamenAsync(numControl, datos, fotos)).ComoRespuesta();
+        }
+
+        // GET api/Ordenes/12/Dictamen   (el dictamen y los datos de sus fotos)
+        [HttpGet("{numControl:int}/Dictamen")]
+        public async Task<IActionResult> ObtenerDictamen(int numControl)
+        {
+            return (await _dictamenService.ObtenerAsync(numControl)).ComoRespuesta();
+        }
+
+        // GET api/Ordenes/12/Dictamen/Fotos/5   (la imagen; no hay forma de reemplazarla ni borrarla)
+        [HttpGet("{numControl:int}/Dictamen/Fotos/{evidenciaId:int}")]
+        public async Task<IActionResult> FotoDelDictamen(int numControl, int evidenciaId)
+        {
+            var resultado = await _dictamenService.AbrirFotoAsync(numControl, evidenciaId);
+            if (!resultado.Exito) return resultado.ComoRespuesta();
+
+            // Siempre con el tipo detectado al subirla y sin que el navegador adivine otro (nunca se interpreta como HTML)
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            Response.Headers["Cache-Control"] = "private, no-store";
+            // Si algún navegador mostrara el archivo como documento, no podría ejecutar nada ni cargar recursos
+            Response.Headers["Content-Security-Policy"] = "default-src 'none'; sandbox";
+            return File(resultado.Valor!.Contenido, resultado.Valor.TipoContenido);
+        }
+
+        // Devuelve null si el archivo pasa del tope
+        private static async Task<byte[]?> LeerConTopeAsync(IFormFile archivo, int maximoBytes)
+        {
+            if (archivo.Length > maximoBytes) return null;
+
+            // Se reserva exactamente el tamaño declarado (ya revisado contra el tope) y se lee de una vez, sin copias.
+            // Si el archivo trae más bytes de los que declaró, se rechaza
+            var contenido = new byte[archivo.Length];
+            await using var flujo = archivo.OpenReadStream();
+            await flujo.ReadExactlyAsync(contenido);
+            return await flujo.ReadAsync(new byte[1]) == 0 ? contenido : null;
         }
 
         // PUT api/Ordenes/12/Tecnico   { tecnicoId }   (jefe de oficina; el jefe ejecutor como respaldo)

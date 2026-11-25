@@ -28,6 +28,8 @@ namespace SistemaSolicitudesApplication.Common.Interfaces
         DbSet<OrdenMaterial> OrdenMateriales { get; }
         DbSet<MovimientoInventario> MovimientosInventario { get; }
         DbSet<RegistroBitacora> Bitacora { get; }
+        DbSet<Dictamen> Dictamenes { get; }
+        DbSet<EvidenciaDictamen> EvidenciasDictamen { get; }
 
         // Para guardar varios cambios juntos o ninguno (por ejemplo una orden y su registro en la bitácora)
         DatabaseFacade Database { get; }

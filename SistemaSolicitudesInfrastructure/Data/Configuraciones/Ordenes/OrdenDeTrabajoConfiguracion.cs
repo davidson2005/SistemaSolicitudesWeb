@@ -15,6 +15,10 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Ordenes
             e.Property(o => o.ProveedorExterno).HasMaxLength(100).HasColumnType("nvarchar(100)");
 
             // Enums guardados como texto
+            // El técnico asignado también es token de concurrencia: cambiarlo no cambia Estado (Asignada -> Asignada), y sin
+            // esto un diagnóstico iniciado por el técnico anterior podría pisar la reasignación. No cambia la base de datos
+            e.Property(o => o.TecnicoIdAsignado).IsConcurrencyToken();
+
             // Estado es token de concurrencia (como en Solicitud): el UPDATE incluye "AND Estado = <el que se leyó>",
             // así dos cambios a la vez no se pisan. No cambia la base de datos
             e.Property(o => o.Estado).HasConversion<string>().HasColumnType("nvarchar(25)").IsConcurrencyToken();
@@ -22,6 +26,9 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Ordenes
             e.Property(o => o.Ejecucion).HasConversion<string>().HasColumnType("nvarchar(10)");
             e.Property(o => o.Programa).HasConversion<string>().HasColumnType("nvarchar(20)");
             e.Property(o => o.Prioridad).HasConversion<string>().HasColumnType("nvarchar(10)");
+            e.Property(o => o.Autorizacion).HasConversion<string>().HasColumnType("nvarchar(20)")
+                .HasDefaultValue(SistemaSolicitudesCore.Entidades.Ordenes.AutorizacionOrden.NoRequiere);
+            e.ToTable(t => t.HasCheckConstraint("CK_Orden_DiasEstimados", "[DiasEstimados] IS NULL OR [DiasEstimados] BETWEEN 1 AND 365"));
 
             // Solicitud de origen (Restrict evita el borrado en cascada múltiple en SQL Server)
             e.HasOne(o => o.Solicitud)

@@ -60,5 +60,7 @@ namespace SistemaSolicitudesCore.Entidades.Auditoria
         public const string Rechazada = "Rechazada";
         public const string Cancelada = "Cancelada";
         public const string TecnicoAsignado = "Técnico asignado";
+        public const string DiagnosticoIniciado = "Diagnóstico iniciado";
+        public const string DictamenEmitido = "Dictamen emitido";
     }
 }

@@ -33,6 +33,8 @@ namespace SistemaSolicitudesInfrastructure.Data
         public DbSet<OrdenMaterial> OrdenMateriales { get; set; }
         public DbSet<MovimientoInventario> MovimientosInventario { get; set; }
         public DbSet<RegistroBitacora> Bitacora { get; set; }
+        public DbSet<Dictamen> Dictamenes { get; set; }
+        public DbSet<EvidenciaDictamen> EvidenciasDictamen { get; set; }
 
         public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
         {

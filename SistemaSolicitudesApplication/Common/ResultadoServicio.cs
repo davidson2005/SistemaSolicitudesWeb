@@ -39,6 +39,9 @@ namespace SistemaSolicitudesApplication.Common
         public override object? ValorObjeto => Valor;
 
         public static ResultadoServicio<T> Ok(T valor) => new() { Valor = valor };
+
+        // Pasa un error de un resultado sin valor (por ejemplo una validación previa) a uno con valor
+        public static ResultadoServicio<T> DesdeError(ResultadoServicio error) => new() { Error = error.Error, Mensaje = error.Mensaje };
         public static new ResultadoServicio<T> NoEncontrado(string mensaje) => new() { Error = TipoError.NoEncontrado, Mensaje = mensaje };
         public static new ResultadoServicio<T> Conflicto(string mensaje) => new() { Error = TipoError.Conflicto, Mensaje = mensaje };
         public static new ResultadoServicio<T> Invalido(string mensaje) => new() { Error = TipoError.Invalido, Mensaje = mensaje };
