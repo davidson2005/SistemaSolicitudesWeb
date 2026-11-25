@@ -18,6 +18,7 @@ namespace SistemaSolicitudesInfrastructure
             services.AddDbContext<AplicacionDbContext>(options =>
                 options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
             services.AddScoped<IAplicacionDbContext>(sp => sp.GetRequiredService<AplicacionDbContext>());
+            services.AddScoped<IPurgaBitacora>(sp => sp.GetRequiredService<AplicacionDbContext>());
             services.TryAddSingleton(TimeProvider.System);
             services.AddScoped<ITokenService, TokenService>();
             services.AddSingleton<IContrasenaHasher, ContrasenaHasher>();

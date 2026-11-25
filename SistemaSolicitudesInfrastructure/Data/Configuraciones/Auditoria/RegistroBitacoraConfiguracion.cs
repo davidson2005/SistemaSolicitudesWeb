@@ -21,6 +21,9 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Auditoria
             // Para sacar el historial de una solicitud u orden
             e.HasIndex(r => new { r.Entidad, r.Clave });
 
+            // Para que la purga (que borra por fecha) no recorra toda la tabla con la tabla bloqueada
+            e.HasIndex(r => r.Fecha);
+
             // Quien hizo la acción no se puede borrar: el historial se perdería
             e.HasOne(r => r.Usuario).WithMany().HasForeignKey(r => r.UsuarioId).OnDelete(DeleteBehavior.Restrict);
         }

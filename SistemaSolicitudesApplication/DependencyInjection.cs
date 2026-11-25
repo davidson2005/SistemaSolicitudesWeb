@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SistemaSolicitudesApplication.Areas;
+using SistemaSolicitudesApplication.Auditoria;
 using SistemaSolicitudesApplication.Auth;
 using SistemaSolicitudesApplication.Busqueda;
 using SistemaSolicitudesApplication.Catalogos;
@@ -24,6 +25,7 @@ namespace SistemaSolicitudesApplication
             services.AddScoped<IOrdenService, OrdenService>();
             services.AddScoped<IDictamenService, DictamenService>();
             services.AddScoped<IEjecucionService, EjecucionService>();
+            services.AddScoped<IBitacoraService, BitacoraService>();
             services.AddScoped<ICatalogoService, CatalogoService>();
             services.AddScoped<IAreaService, AreaService>();
             services.AddScoped<IAuthService, AuthService>();

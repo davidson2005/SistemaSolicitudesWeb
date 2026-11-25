@@ -53,6 +53,8 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Fecha");
+
                     b.HasIndex("UsuarioId");
 
                     b.HasIndex("Entidad", "Clave");

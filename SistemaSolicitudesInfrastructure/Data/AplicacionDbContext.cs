@@ -1,5 +1,6 @@
 ﻿using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using SistemaSolicitudesApplication.Common;
 using SistemaSolicitudesApplication.Common.Interfaces;
 using SistemaSolicitudesCore.Entidades.Auditoria;
 using SistemaSolicitudesCore.Entidades.Catalogos;
@@ -10,7 +11,7 @@ using SistemaSolicitudesCore.Entidades.Usuarios;
 
 namespace SistemaSolicitudesInfrastructure.Data
 {
-    public class AplicacionDbContext : DbContext, IAplicacionDbContext
+    public class AplicacionDbContext : DbContext, IAplicacionDbContext, IPurgaBitacora
     {
         public AplicacionDbContext(DbContextOptions<AplicacionDbContext> options) : base(options)
         {
@@ -46,6 +47,27 @@ namespace SistemaSolicitudesInfrastructure.Data
             catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2627 or 2601 })
             {
                 throw new LlaveDuplicadaException(ex.Message, ex);
+            }
+        }
+
+        // El procedimiento (migración PurgaBitacora) quita solo lo de más de 2 años y deja constancia en PurgasBitacora.
+        // El interpolado se manda como parámetros, no como texto pegado a la consulta.
+        // 50015 y 50018 = motivo vacío o largo; 50017 = el usuario ya no es un administrador activo (por ejemplo, lo
+        // desactivaron entre la revisión del servicio y la llamada). La Aplicación no conoce SqlException
+        public async Task<ResultadoServicio<int>> PurgarBitacoraAsync(int usuarioId, string motivo)
+        {
+            try
+            {
+                var filas = (await Database.SqlQuery<int>($"EXEC dbo.usp_PurgarBitacora {usuarioId}, {motivo}").ToListAsync()).Single();
+                return ResultadoServicio<int>.Ok(filas);
+            }
+            catch (SqlException ex) when (ex.Number == 50017)
+            {
+                return ResultadoServicio<int>.Prohibido("Solo un administrador activo puede purgar la bitácora.");
+            }
+            catch (SqlException ex) when (ex.Number is 50015 or 50018)
+            {
+                return ResultadoServicio<int>.Invalido(ex.Message);
             }
         }
 
