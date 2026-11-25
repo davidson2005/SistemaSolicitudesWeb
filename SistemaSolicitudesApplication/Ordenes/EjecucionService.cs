@@ -182,6 +182,10 @@ namespace SistemaSolicitudesApplication.Ordenes
                 return (ResultadoServicio.Prohibido("Solo el técnico asignado puede hacerlo."), null, 0);
             if (orden.Estado != estadoEsperado)
                 return (ResultadoServicio.Conflicto(mensajeEstado), null, 0);
+            // Defensa en profundidad: el único camino a EnProceso ya exige el gasto resuelto, pero ninguna acción de ejecución
+            // debe correr con una autorización pendiente o rechazada
+            if (orden.Autorizacion is not (AutorizacionOrden.NoRequiere or AutorizacionOrden.Autorizada))
+                return (ResultadoServicio.Conflicto("La orden tiene el gasto pendiente de autorización o rechazado."), null, 0);
 
             return (null, orden, usuarioId);
         }

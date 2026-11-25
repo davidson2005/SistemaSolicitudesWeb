@@ -60,6 +60,9 @@ namespace SistemaSolicitudesApplication.Ordenes
                 return ResultadoServicio.NoEncontrado($"No existe la orden {numControl}.");
             if (orden.Estado != EstadoOrden.Asignada)
                 return ResultadoServicio.Conflicto("El diagnóstico solo se inicia en una orden asignada.");
+            // Una externa la hace un proveedor y su gasto lo autoriza Finanzas: no pasa por diagnóstico ni dictamen del técnico
+            if (!EsDiagnosticableSinGasto(orden))
+                return ResultadoServicio.Conflicto("Esta orden no pasa por diagnóstico del técnico: es externa o tiene el gasto en autorización.");
 
             orden.Estado = EstadoOrden.EnDiagnostico;
             _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, orden.Num_control.ToString(),
@@ -75,6 +78,10 @@ namespace SistemaSolicitudesApplication.Ordenes
                 return ResultadoServicio.Conflicto("La orden cambió mientras la abrías. Actualiza la lista e inténtalo de nuevo.");
             }
         }
+
+        // Interna y sin autorización de gasto abierta: el dictamen es lo que decide si hace falta una
+        private static bool EsDiagnosticableSinGasto(OrdenDeTrabajo orden) =>
+            orden.Ejecucion == TipoEjecucion.Interno && orden.Autorizacion == AutorizacionOrden.NoRequiere;
 
         private static bool CostoValido(decimal? costo) =>
             costo is > 0 and <= MaximoCosto && decimal.Round(costo.Value, 2) == costo;
@@ -94,6 +101,9 @@ namespace SistemaSolicitudesApplication.Ordenes
                 return (ResultadoServicio.Prohibido("Solo el técnico asignado puede emitir el dictamen."), null, 0);
             if (orden.Estado != EstadoOrden.EnDiagnostico)
                 return (ResultadoServicio.Conflicto("El dictamen se emite durante el diagnóstico. Primero inicia el diagnóstico."), null, 0);
+            // Sin esto, un dictamen sin compra pondría la orden en EnProceso saltándose una autorización de gasto pendiente o rechazada
+            if (!EsDiagnosticableSinGasto(orden))
+                return (ResultadoServicio.Conflicto("Esta orden no admite dictamen del técnico: es externa o tiene el gasto en autorización."), null, 0);
             if (await _context.Dictamenes.AnyAsync(d => d.Num_Control == numControl))
                 return (ResultadoServicio.Conflicto("Esta orden ya tiene dictamen y no se puede reemplazar."), null, 0);
 

@@ -22,12 +22,18 @@ namespace SolicitudesApiWeb.Controllers
         private readonly IOrdenService _ordenService;
         private readonly IDictamenService _dictamenService;
         private readonly IEjecucionService _ejecucionService;
+        private readonly IAutorizacionService _autorizacionService;
 
-        public OrdenesController(IOrdenService ordenService, IDictamenService dictamenService, IEjecucionService ejecucionService)
+        // Tope de la petición de autorizar: la cotización (hasta 5 MB) más los campos, con un poco de margen (6 MB)
+        private const long LimitePeticionAutorizar = 6 * 1024 * 1024;
+
+        public OrdenesController(IOrdenService ordenService, IDictamenService dictamenService, IEjecucionService ejecucionService,
+            IAutorizacionService autorizacionService)
         {
             _ordenService = ordenService;
             _dictamenService = dictamenService;
             _ejecucionService = ejecucionService;
+            _autorizacionService = autorizacionService;
         }
 
         // GET api/Ordenes?pagina=1&tamanoPagina=10&orden=antiguas&fecha=2026-11-12
@@ -160,6 +166,106 @@ namespace SolicitudesApiWeb.Controllers
             // Si algún navegador mostrara el archivo como documento, no podría ejecutar nada ni cargar recursos
             Response.Headers["Content-Security-Policy"] = "default-src 'none'; sandbox";
             return File(resultado.Valor!.Contenido, resultado.Valor.TipoContenido);
+        }
+
+        // PUT api/Ordenes/12/Autorizacion/Validar   (el jefe ejecutor valida el dictamen: PorValidar -> PorVoBo)
+        [HttpPut("{numControl:int}/Autorizacion/Validar")]
+        [Authorize(Roles = Rol.ValidanAutorizacion)]
+        public async Task<IActionResult> ValidarAutorizacion(int numControl)
+        {
+            return (await _autorizacionService.ValidarAsync(numControl)).ComoRespuesta();
+        }
+
+        // PUT api/Ordenes/12/Autorizacion/VistoBueno   (el subdirector: PorVoBo -> PorPresupuesto)
+        [HttpPut("{numControl:int}/Autorizacion/VistoBueno")]
+        [Authorize(Roles = Rol.DanVistoBueno)]
+        public async Task<IActionResult> DarVistoBueno(int numControl)
+        {
+            return (await _autorizacionService.DarVistoBuenoAsync(numControl)).ComoRespuesta();
+        }
+
+        // POST api/Ordenes/12/Autorizacion/Autorizar   multipart/form-data: partida (5 dígitos), montoAutorizado,
+        //                                              motivoCambioMonto y el archivo "cotizacion" (PDF, JPG o PNG, hasta 5 MB)
+        // (Finanzas; la orden queda Autorizada y pasa a EnProceso)
+        [HttpPost("{numControl:int}/Autorizacion/Autorizar")]
+        [Authorize(Roles = Rol.AutorizanGasto)]
+        [RequestSizeLimit(LimitePeticionAutorizar)]
+        [RequestFormLimits(MultipartBodyLengthLimit = LimitePeticionAutorizar)]
+        [EnableRateLimiting("dictamen")]
+        public async Task<IActionResult> Autorizar(int numControl, [FromForm] AutorizarOrdenForm formulario)
+        {
+            // Antes de cargar la cotización en memoria se comprueba que el usuario puede y que la orden está en su paso
+            var permiso = await _autorizacionService.PuedeAutorizarAsync(numControl);
+            if (!permiso.Exito) return permiso.ComoRespuesta();
+
+            if (formulario.Cotizacion is null)
+                return BadRequest(new { mensaje = "Adjunta la cotización (PDF, JPG o PNG)." });
+            var cotizacion = await LeerConTopeAsync(formulario.Cotizacion, CotizacionOrden.MaximoBytes);
+            if (cotizacion is null)
+                return BadRequest(new { mensaje = $"La cotización debe pesar como máximo {CotizacionOrden.MaximoBytes / (1024 * 1024)} MB." });
+
+            decimal? monto = null;
+            if (!string.IsNullOrWhiteSpace(formulario.MontoAutorizado))
+            {
+                if (!decimal.TryParse(formulario.MontoAutorizado.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var valor))
+                    return BadRequest(new { mensaje = "El monto autorizado no es un número válido (usa punto decimal, por ejemplo 1500.50)." });
+                monto = valor;
+            }
+
+            var datos = new AutorizarOrdenDto
+            {
+                Partida = formulario.Partida,
+                MontoAutorizado = monto,
+                MotivoCambioMonto = formulario.MotivoCambioMonto
+            };
+            return (await _autorizacionService.AutorizarAsync(numControl, datos, cotizacion)).ComoRespuesta();
+        }
+
+        // PUT api/Ordenes/12/Autorizacion/Rechazar   { motivo }   (quien tiene el paso actual; la orden queda con la autorización Rechazada)
+        [HttpPut("{numControl:int}/Autorizacion/Rechazar")]
+        [Authorize(Roles = Rol.RechazanAutorizacion)]
+        public async Task<IActionResult> RechazarAutorizacion(int numControl, [FromBody] MotivoDto datos)
+        {
+            return (await _autorizacionService.RechazarAsync(numControl, datos?.Motivo)).ComoRespuesta();
+        }
+
+        // PUT api/Ordenes/12/Autorizacion/Reabrir   { motivo }   (el jefe ejecutor la regresa al principio con una nota)
+        [HttpPut("{numControl:int}/Autorizacion/Reabrir")]
+        [Authorize(Roles = Rol.ResuelvenRechazo)]
+        public async Task<IActionResult> ReabrirAutorizacion(int numControl, [FromBody] MotivoDto datos)
+        {
+            return (await _autorizacionService.ReabrirAsync(numControl, datos?.Motivo)).ComoRespuesta();
+        }
+
+        // PUT api/Ordenes/12/Autorizacion/Cancelar   { motivo }   (el jefe ejecutor cancela la orden con la autorización rechazada)
+        [HttpPut("{numControl:int}/Autorizacion/Cancelar")]
+        [Authorize(Roles = Rol.ResuelvenRechazo)]
+        public async Task<IActionResult> CancelarPorRechazo(int numControl, [FromBody] MotivoDto datos)
+        {
+            return (await _autorizacionService.CancelarAsync(numControl, datos?.Motivo)).ComoRespuesta();
+        }
+
+        // GET api/Ordenes/12/Autorizacion   (el estado del gasto, la partida, el monto y el historial de decisiones)
+        [HttpGet("{numControl:int}/Autorizacion")]
+        public async Task<IActionResult> ObtenerAutorizacion(int numControl)
+        {
+            return (await _autorizacionService.ObtenerAsync(numControl)).ComoRespuesta();
+        }
+
+        // GET api/Ordenes/12/Autorizacion/Cotizacion   (el archivo; no hay forma de reemplazarlo ni borrarlo)
+        [HttpGet("{numControl:int}/Autorizacion/Cotizacion")]
+        public async Task<IActionResult> Cotizacion(int numControl)
+        {
+            var resultado = await _autorizacionService.AbrirCotizacionAsync(numControl);
+            if (!resultado.Exito) return resultado.ComoRespuesta();
+
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            Response.Headers["Cache-Control"] = "private, no-store";
+            Response.Headers["Content-Security-Policy"] = "default-src 'none'; sandbox";
+            // Un PDF se descarga (nunca se abre dentro de la página); una imagen se muestra
+            return resultado.Valor!.TipoContenido == "application/pdf"
+                ? File(resultado.Valor.Contenido, resultado.Valor.TipoContenido, $"cotizacion-orden-{numControl}.pdf")
+                : File(resultado.Valor.Contenido, resultado.Valor.TipoContenido);
         }
 
         // Devuelve null si el archivo pasa del tope

@@ -70,7 +70,16 @@ namespace SistemaSolicitudesCore.Entidades.Ordenes
         // Días que el técnico estima para la reparación (los fija el dictamen). El solicitante lo consulta en su panel
         public int? DiasEstimados { get; set; }
 
+        // Se llenan cuando Finanzas autoriza el gasto (partida de 5 dígitos y monto autorizado)
+        public string? Partida { get; set; }
+        public decimal? MontoAutorizado { get; set; }
+
         public Dictamen? Dictamen { get; set; }
+
+        public CotizacionOrden? Cotizacion { get; set; }
+
+        // Historial de decisiones sobre el gasto: solo se agregan, nunca se editan
+        public ICollection<DecisionAutorizacion> Decisiones { get; set; } = new List<DecisionAutorizacion>();
 
         public ICollection<OrdenHerramienta> OrdenHerramientas { get; set; } = new List<OrdenHerramienta>();
         public ICollection<OrdenMaterial> OrdenMateriales { get; set; } = new List<OrdenMaterial>();

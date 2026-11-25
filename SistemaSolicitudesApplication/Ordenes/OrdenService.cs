@@ -226,7 +226,9 @@ namespace SistemaSolicitudesApplication.Ordenes
                 TipoGestion = gestion,
                 Programa = programa,
                 Prioridad = prioridad,
-                Estado = ejecucion == TipoEjecucion.Interno && tecnicoId is null ? EstadoOrden.PorAsignar : EstadoOrden.Asignada
+                Estado = ejecucion == TipoEjecucion.Interno && tecnicoId is null ? EstadoOrden.PorAsignar : EstadoOrden.Asignada,
+                // Una orden externa siempre lleva gasto: quien la crea (el jefe ejecutor) ya la validó y sigue el subdirector
+                Autorizacion = ejecucion == TipoEjecucion.Externo ? AutorizacionOrden.PorVoBo : AutorizacionOrden.NoRequiere
             };
 
             // El número de control lo da la base al guardar, por eso la bitácora va en un segundo guardado; la transacción
@@ -234,8 +236,14 @@ namespace SistemaSolicitudesApplication.Ordenes
             await using var transaccion = await _context.Database.BeginTransactionAsync();
             _context.OrdenesDeTrabajo.Add(orden);
             await _context.SaveChangesAsync();
+            var detalleCreada = orden.Estado == EstadoOrden.PorAsignar ? "Espera que le asignen técnico."
+                : ejecucion == TipoEjecucion.Externo ? "Orden externa: espera el visto bueno del subdirector." : null;
             _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, orden.Num_control.ToString(), AccionBitacora.Creada,
-                usuarioId, Ahora(), orden.Estado == EstadoOrden.PorAsignar ? "Espera que le asignen técnico." : null));
+                usuarioId, Ahora(), detalleCreada));
+            if (ejecucion == TipoEjecucion.Externo)
+                // La validación del jefe ejecutor queda en el historial del gasto aunque no sea un paso aparte
+                _context.DecisionesAutorizacion.Add(DecisionAutorizacion.Crear(orden.Num_control, AutorizacionOrden.PorValidar,
+                    ResolucionAutorizacion.Aprobada, usuarioId, Ahora(), "Orden externa: la valida quien la crea."));
             await _context.SaveChangesAsync();
             await transaccion.CommitAsync();
 

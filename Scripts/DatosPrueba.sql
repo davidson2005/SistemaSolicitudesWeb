@@ -161,7 +161,7 @@ BEGIN TRY
         ([Folio_Solicitud], [TipoServicioId], [TecnicoIdAsignado], [FechaRealizacion],
          [TrabajoARealizar], [Ejecucion], [ProveedorExterno], [AprobadoPorId], [FechaAprobacion], [TipoGestion], [Estado])
     VALUES
-        (N'SOL-26-006', @TipoInstalacionId, @TecnicoTorresId, DATEADD(DAY, -2, GETDATE()),
+        (N'SOL-26-006', @TipoInstalacionId, NULL, DATEADD(DAY, -2, GETDATE()),   -- una orden externa no lleva técnico
          N'Diagnosticar switch y gestionar garantía con el proveedor.', N'Externo', N'Redes y Soluciones SA', @UsuarioEncargadoId, DATEADD(DAY, -11, GETDATE()), N'Solicitud', N'EnPausa');
     SET @Orden6 = SCOPE_IDENTITY();
 

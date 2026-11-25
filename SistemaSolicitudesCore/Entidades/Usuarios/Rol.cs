@@ -21,7 +21,14 @@ namespace SistemaSolicitudesCore.Entidades.Usuarios
         public const string CreanSolicitudes = SuperAdmin + "," + Solicitante + "," + Tecnico + "," + JefeAreaSolicitante;
         public const string ResuelvenSolicitudes = SuperAdmin + "," + JefeEjecutor;                 // aceptar
         public const string ApruebanSolicitudes = SuperAdmin + "," + JefeAreaSolicitante;           // aprobar
-        public const string VenOrdenes = SuperAdmin + "," + JefeEjecutor + "," + JefeOficina + "," + Tecnico;
+        // SubdirAdmin y Finanzas ven solo las órdenes de su paso de autorización (lo decide OrdenesVisibles)
+        public const string VenOrdenes = SuperAdmin + "," + JefeEjecutor + "," + JefeOficina + "," + Tecnico + "," + SubdirAdmin + "," + Finanzas;
+        // Autorización del gasto (camino B y órdenes externas)
+        public const string ValidanAutorizacion = SuperAdmin + "," + JefeEjecutor;
+        public const string DanVistoBueno = SuperAdmin + "," + SubdirAdmin;
+        public const string AutorizanGasto = SuperAdmin + "," + Finanzas;
+        public const string RechazanAutorizacion = SuperAdmin + "," + JefeEjecutor + "," + SubdirAdmin + "," + Finanzas;
+        public const string ResuelvenRechazo = SuperAdmin + "," + JefeEjecutor;   // reabrir o cancelar una autorización rechazada
         // Pausar, reanudar y finalizar: el técnico en las órdenes internas; el jefe ejecutor en las externas (el servicio decide cuál)
         public const string EjecutanOrden = SuperAdmin + "," + JefeEjecutor + "," + Tecnico;
         public const string AsignanTecnico =SuperAdmin + "," + JefeEjecutor + "," + JefeOficina;

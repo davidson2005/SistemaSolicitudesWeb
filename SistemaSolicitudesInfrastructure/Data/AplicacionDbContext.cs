@@ -36,6 +36,8 @@ namespace SistemaSolicitudesInfrastructure.Data
         public DbSet<RegistroBitacora> Bitacora { get; set; }
         public DbSet<Dictamen> Dictamenes { get; set; }
         public DbSet<EvidenciaDictamen> EvidenciasDictamen { get; set; }
+        public DbSet<DecisionAutorizacion> DecisionesAutorizacion { get; set; }
+        public DbSet<CotizacionOrden> CotizacionesOrden { get; set; }
 
         public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
         {

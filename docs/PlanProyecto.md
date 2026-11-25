@@ -43,7 +43,7 @@ Salida: rama limpia y sin errores conocidos de seguridad.
 
 ### Fase 1: ciclo de vida de la orden (backend)
 Tramo 3c: iniciar reparación, pausar, reanudar, finalizar con trabajo realizado, cancelar con motivo (RF-011, RF-023). Incluye `GET Ordenes/{numControl}` para el detalle.
-Tramo 4: autorización `PorValidar` → `PorVoBo` → `PorPresupuesto` → `Autorizada` o `Rechazada`, con partida y monto.
+Tramo 4 (hecho en el código el 2026-11-25, sin commit; migración `AutorizacionDeGastos` sin aplicar a la base local): autorización `PorValidar` → `PorVoBo` → `PorPresupuesto` → `Autorizada` o `Rechazada`, con partida y monto. Finanzas sube la cotización (PDF, JPG o PNG, 5 MB). Una orden externa nace en `PorVoBo` y entra a `EnProceso` al autorizarse. Tras un rechazo el jefe ejecutor reabre o cancela. Cada decisión queda en la tabla inmutable `DecisionesAutorizacion` (diseño: `docs\superpowers\specs\2026-11-25-autorizacion-gastos-design.md`). Verificado contra SQL Server real y por HTTP (97 comprobaciones, incluidas las carreras de dos peticiones simultáneas). Sin probar: pantallas por rol y los correos de aviso a quien debe actuar.
 Tramo 5: conformidad del solicitante, rechazo que devuelve la orden a `EnProceso`, cierre (RF-015, RF-020).
 Separar al `JEFE_EJECUTOR` por ramo (Mantenimiento o Cómputo).
 

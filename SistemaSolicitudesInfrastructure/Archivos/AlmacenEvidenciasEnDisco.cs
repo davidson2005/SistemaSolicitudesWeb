@@ -20,13 +20,13 @@ namespace SistemaSolicitudesInfrastructure.Archivos
         }
 
         // 32 caracteres hexadecimales y la extensión: solo los nombres que genera este almacén (evita rutas como "..\..\x")
-        [GeneratedRegex("\\A[0-9a-f]{32}\\.(jpg|png)\\z")]
+        [GeneratedRegex("\\A[0-9a-f]{32}\\.(jpg|png|pdf)\\z")]
         private static partial Regex NombreValido();
 
         public async Task<string> GuardarAsync(byte[] contenido, string extension)
         {
-            if (extension is not (".jpg" or ".png"))
-                throw new ArgumentException("Solo se guardan archivos .jpg o .png.", nameof(extension));
+            if (extension is not (".jpg" or ".png" or ".pdf"))
+                throw new ArgumentException("Solo se guardan archivos .jpg, .png o .pdf.", nameof(extension));
 
             var nombre = Guid.NewGuid().ToString("N") + extension;
             var ruta = Path.Combine(_carpeta, nombre);

@@ -65,5 +65,11 @@ namespace SistemaSolicitudesCore.Entidades.Auditoria
         public const string ReparacionPausada = "Reparación pausada";
         public const string ReparacionReanudada = "Reparación reanudada";
         public const string TrabajoFinalizado = "Trabajo finalizado";
+        public const string AutorizacionValidada = "Autorización validada";
+        public const string VistoBuenoDado = "Visto bueno dado";
+        public const string OrdenAutorizada = "Orden autorizada";
+        public const string AutorizacionRechazada = "Autorización rechazada";
+        public const string AutorizacionReabierta = "Autorización reabierta";
+        public const string OrdenCanceladaPorRechazo = "Orden cancelada por rechazo";
     }
 }

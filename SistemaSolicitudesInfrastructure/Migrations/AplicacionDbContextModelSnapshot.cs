@@ -366,6 +366,112 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.CotizacionOrden", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HashSha256")
+                        .IsRequired()
+                        .HasColumnType("char(64)");
+
+                    b.Property<string>("NombreArchivo")
+                        .IsRequired()
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<int>("Num_Control")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Tamano")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TipoContenido")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NombreArchivo")
+                        .IsUnique();
+
+                    b.HasIndex("Num_Control")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("CotizacionesOrden", null, t =>
+                        {
+                            t.HasTrigger("TR_CotizacionesOrden_Inmutable");
+
+                            t.HasCheckConstraint("CK_Cotizacion_Tamano", "[Tamano] BETWEEN 1 AND 5242880");
+
+                            t.HasCheckConstraint("CK_Cotizacion_Tipo", "[TipoContenido] IN ('application/pdf', 'image/jpeg', 'image/png')");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.DecisionAutorizacion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("MontoAutorizado")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Motivo")
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Num_Control")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Partida")
+                        .HasColumnType("nvarchar(5)");
+
+                    b.Property<string>("Paso")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Resolucion")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Num_Control");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("DecisionesAutorizacion", null, t =>
+                        {
+                            t.HasTrigger("TR_DecisionesAutorizacion_Inmutable");
+
+                            t.HasCheckConstraint("CK_Decision_Monto", "[MontoAutorizado] IS NULL OR [MontoAutorizado] > 0");
+
+                            t.HasCheckConstraint("CK_Decision_Partida", "[Partida] IS NULL OR [Partida] LIKE '[0-9][0-9][0-9][0-9][0-9]'");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.Dictamen", b =>
                 {
                     b.Property<int>("Id")
@@ -473,6 +579,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Autorizacion")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("nvarchar(20)")
@@ -502,6 +609,12 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Property<string>("Folio_Solicitud")
                         .IsRequired()
                         .HasColumnType("nvarchar(10)");
+
+                    b.Property<decimal?>("MontoAutorizado")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Partida")
+                        .HasColumnType("nvarchar(5)");
 
                     b.Property<string>("Prioridad")
                         .IsRequired()
@@ -550,6 +663,10 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("OrdenesDeTrabajo", t =>
                         {
                             t.HasCheckConstraint("CK_Orden_DiasEstimados", "[DiasEstimados] IS NULL OR [DiasEstimados] BETWEEN 1 AND 365");
+
+                            t.HasCheckConstraint("CK_Orden_MontoAutorizado", "[MontoAutorizado] IS NULL OR [MontoAutorizado] > 0");
+
+                            t.HasCheckConstraint("CK_Orden_Partida", "[Partida] IS NULL OR [Partida] LIKE '[0-9][0-9][0-9][0-9][0-9]'");
                         });
                 });
 
@@ -869,6 +986,44 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Navigation("Usuario");
                 });
 
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.CotizacionOrden", b =>
+                {
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", "Orden")
+                        .WithOne("Cotizacion")
+                        .HasForeignKey("SistemaSolicitudesCore.Entidades.Ordenes.CotizacionOrden", "Num_Control")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Orden");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.DecisionAutorizacion", b =>
+                {
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", "Orden")
+                        .WithMany("Decisiones")
+                        .HasForeignKey("Num_Control")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Orden");
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.Dictamen", b =>
                 {
                     b.HasOne("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", "Orden")
@@ -1085,6 +1240,10 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", b =>
                 {
+                    b.Navigation("Cotizacion");
+
+                    b.Navigation("Decisiones");
+
                     b.Navigation("Dictamen");
 
                     b.Navigation("OrdenHerramientas");

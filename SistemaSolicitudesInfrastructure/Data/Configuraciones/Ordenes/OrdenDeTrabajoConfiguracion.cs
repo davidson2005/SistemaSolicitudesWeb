@@ -26,9 +26,17 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Ordenes
             e.Property(o => o.Ejecucion).HasConversion<string>().HasColumnType("nvarchar(10)");
             e.Property(o => o.Programa).HasConversion<string>().HasColumnType("nvarchar(20)");
             e.Property(o => o.Prioridad).HasConversion<string>().HasColumnType("nvarchar(10)");
+            // Autorizacion también es token de concurrencia: dos personas que aprueban o rechazan a la vez no se pisan
             e.Property(o => o.Autorizacion).HasConversion<string>().HasColumnType("nvarchar(20)")
-                .HasDefaultValue(SistemaSolicitudesCore.Entidades.Ordenes.AutorizacionOrden.NoRequiere);
-            e.ToTable(t => t.HasCheckConstraint("CK_Orden_DiasEstimados", "[DiasEstimados] IS NULL OR [DiasEstimados] BETWEEN 1 AND 365"));
+                .HasDefaultValue(SistemaSolicitudesCore.Entidades.Ordenes.AutorizacionOrden.NoRequiere).IsConcurrencyToken();
+            e.Property(o => o.Partida).HasColumnType("nvarchar(5)");
+            e.Property(o => o.MontoAutorizado).HasColumnType("decimal(18,2)");
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Orden_DiasEstimados", "[DiasEstimados] IS NULL OR [DiasEstimados] BETWEEN 1 AND 365");
+                t.HasCheckConstraint("CK_Orden_Partida", "[Partida] IS NULL OR [Partida] LIKE '[0-9][0-9][0-9][0-9][0-9]'");
+                t.HasCheckConstraint("CK_Orden_MontoAutorizado", "[MontoAutorizado] IS NULL OR [MontoAutorizado] > 0");
+            });
 
             // Solicitud de origen (Restrict evita el borrado en cascada múltiple en SQL Server)
             e.HasOne(o => o.Solicitud)

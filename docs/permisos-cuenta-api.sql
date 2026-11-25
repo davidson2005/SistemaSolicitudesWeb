@@ -17,9 +17,12 @@ EXEC(N'DENY UPDATE, DELETE, ALTER ON OBJECT::dbo.Bitacora TO ' + @q);
 -- 3. Las constancias de purga las escribe solo el procedimiento: la API puede leerlas, no crearlas ni tocarlas.
 EXEC(N'DENY INSERT, UPDATE, DELETE, ALTER ON OBJECT::dbo.PurgasBitacora TO ' + @q);
 
--- 4. Dictámenes y fotos de evidencia: solo se insertan (sus triggers ya impiden UPDATE y DELETE; esto impide quitarlos).
+-- 4. Dictámenes, fotos de evidencia, decisiones de autorización y cotizaciones: solo se insertan (sus triggers ya impiden UPDATE y DELETE; esto impide quitarlos).
 EXEC(N'DENY UPDATE, DELETE, ALTER ON OBJECT::dbo.Dictamenes TO ' + @q);
 EXEC(N'DENY UPDATE, DELETE, ALTER ON OBJECT::dbo.EvidenciasDictamen TO ' + @q);
+-- Decisiones de autorización del gasto y cotizaciones: lo mismo (evidencia de auditoría; la purga de la bitácora no las toca).
+EXEC(N'DENY UPDATE, DELETE, ALTER ON OBJECT::dbo.DecisionesAutorizacion TO ' + @q);
+EXEC(N'DENY UPDATE, DELETE, ALTER ON OBJECT::dbo.CotizacionesOrden TO ' + @q);
 
 -- Verificación: debe dar 1 en las dos primeras columnas (ejecutar la purga e insertar bitácora) y 0 en el resto.
 DECLARE @literal nvarchar(300) = N'''' + REPLACE(@Cuenta, N'''', N'''''') + N'''';

@@ -4,7 +4,7 @@ Base de datos `SistemaSolicitudes` (SQL Server, EF Core). Este documento explica
 
 Fuente: entidades en `SistemaSolicitudesCore/Entidades` y el snapshot de migraciones. El diagrama está en `docs/modelo-bd.sql` (importable en Lucidchart).
 
-Nota: las tablas `Dictamenes` y `EvidenciasDictamen` pertenecen a la migración `DictamenYEvidencias`, que existe en el código pero puede no estar aplicada en tu base local.
+Nota: las tablas `DecisionesAutorizacion` y `CotizacionesOrden` y las columnas `Partida` y `MontoAutorizado` pertenecen a la migración `AutorizacionDeGastos`, que existe en el código pero puede no estar aplicada en tu base local.
 
 ## Resumen del flujo
 
@@ -20,7 +20,7 @@ Nota: las tablas `Dictamenes` y `EvidenciasDictamen` pertenecen a la migración 
 | Grupo | Tablas |
 |---|---|
 | Usuarios y organización | `Roles`, `Usuarios`, `Areas`, `Edificios` |
-| Solicitudes y órdenes | `Solicitudes`, `OrdenesDeTrabajo`, `Dictamenes`, `EvidenciasDictamen`, `TiposDeServicio` |
+| Solicitudes y órdenes | `Solicitudes`, `OrdenesDeTrabajo`, `Dictamenes`, `EvidenciasDictamen`, `DecisionesAutorizacion`, `CotizacionesOrden`, `TiposDeServicio` |
 | Inventario | `Categorias`, `Materiales`, `Herramientas`, `CondicionesHerramienta`, `EstadosHerramienta`, `OrdenMateriales`, `OrdenHerramientas`, `MovimientosInventario` |
 | Auditoría | `Bitacora` |
 
@@ -111,7 +111,9 @@ El trabajo concreto que se hace para atender una solicitud. Una solicitud puede 
 | `AprobadoPorId` | int, FK, opcional | Quien aprobó. |
 | `UsuarioId_Verificador` | int, FK, opcional | Quien verificó y cerró el trabajo. |
 | `Estado` | nvarchar(25) | Avance físico del trabajo (abajo). Token de concurrencia. |
-| `Autorizacion` | nvarchar(20) | Estado del permiso de gasto (abajo). Por defecto `NoRequiere`. |
+| `Autorizacion` | nvarchar(20) | Estado del permiso de gasto (abajo). Por defecto `NoRequiere`. Token de concurrencia. |
+| `Partida` | nvarchar(5), opcional | Partida presupuestal de 5 dígitos (`CK_Orden_Partida`). La fija Finanzas al autorizar. |
+| `MontoAutorizado` | decimal(18,2), opcional | Monto que autorizó Finanzas, mayor que 0 (`CK_Orden_MontoAutorizado`). |
 | `Ejecucion` | nvarchar(10) | `Interno` o `Externo`. |
 | `ProveedorExterno` | nvarchar(100), opcional | Proveedor, si es externo. |
 | `Prioridad` | nvarchar(10) | `Normal` o `Urgente`. |
@@ -126,7 +128,7 @@ El trabajo concreto que se hace para atender una solicitud. Una solicitud puede 
 
 Estados de la orden: `PorAsignar`, `Asignada`, `EnDiagnostico`, `EnProceso`, `FinalizadaTecnico`, `Cerrada`, más `EnPausa` y `Cancelada`.
 
-Autorización (el dinero va aparte del avance del trabajo): `NoRequiere` (hay material en almacén), `PorValidar` (jefe ejecutor), `PorVoBo` (subdirector), `PorPresupuesto` (finanzas), `Autorizada`, `Rechazada`. La orden no pasa de `EnDiagnostico` a `EnProceso` hasta estar en `NoRequiere` o `Autorizada`.
+Autorización (el dinero va aparte del avance del trabajo): `NoRequiere` (hay material en almacén), `PorValidar` (jefe ejecutor), `PorVoBo` (subdirector), `PorPresupuesto` (finanzas), `Autorizada`, `Rechazada`. La orden no pasa de `EnDiagnostico` a `EnProceso` hasta estar en `NoRequiere` o `Autorizada`; una orden externa nace `Asignada` con `PorVoBo` y pasa a `EnProceso` al autorizarse. Si alguien rechaza, la autorización queda `Rechazada` y el `Estado` no cambia: el jefe ejecutor reabre (interna a `PorValidar`, externa a `PorVoBo`) o cancela la orden.
 
 ### Dictamenes
 Diagnóstico técnico que emite el técnico al revisar en sitio. Define si la reparación necesita compra.
@@ -154,6 +156,37 @@ Fotos que respaldan un dictamen. Los archivos viven en disco; aquí solo se guar
 | `NombreArchivo` | varchar(40), único | Nombre del archivo guardado. |
 | `TipoContenido` | varchar(20) | Solo `image/jpeg` o `image/png` (`CK_Evidencia_Tipo`). |
 | `Tamano` | int | Bytes, entre 1 y 5,242,880 (5 MB) (`CK_Evidencia_Tamano`). |
+| `HashSha256` | char(64) | Huella del archivo para detectar alteraciones. |
+| `Fecha` | datetime2 | Cuándo se subió. |
+
+### DecisionesAutorizacion
+Historial de cada decisión sobre el gasto de una orden: validar, dar visto bueno, autorizar, rechazar, reabrir y cancelar. Es evidencia de auditoría: solo se inserta (el trigger `TR_DecisionesAutorizacion_Inmutable` bloquea `UPDATE` y `DELETE`) y la purga de la bitácora no la toca.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `Num_Control` | int, FK | Orden (`OrdenesDeTrabajo`). Una orden tiene varias decisiones, una por ronda. |
+| `Paso` | nvarchar(20) | El valor de `Autorizacion` en que estaba la orden: `PorValidar`, `PorVoBo`, `PorPresupuesto` o `Rechazada`. |
+| `Resolucion` | nvarchar(20) | `Aprobada`, `Rechazada`, `Reabierta` o `Cancelada`. |
+| `UsuarioId` | int, FK | Quien decidió (`Usuarios`). |
+| `Fecha` | datetime2 | Cuándo. |
+| `Motivo` | nvarchar(500), opcional | Motivo del rechazo, nota de reapertura o razón del cambio de monto. |
+| `Partida` | nvarchar(5), opcional | Solo en la aprobación de Finanzas (`CK_Decision_Partida`). |
+| `MontoAutorizado` | decimal(18,2), opcional | Solo en la aprobación de Finanzas (`CK_Decision_Monto`). |
+
+En una orden externa, quien la crea (el jefe ejecutor) deja una decisión `PorValidar` / `Aprobada` al nacer: su validación implícita.
+
+### CotizacionesOrden
+La cotización que Finanzas sube al autorizar. Una por orden; el archivo vive en disco y aquí solo se guarda su registro. Trigger `TR_CotizacionesOrden_Inmutable`: no se reemplaza ni se borra.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `Num_Control` | int, FK, único | Orden (`OrdenesDeTrabajo`). Relación 1 a 1. |
+| `UsuarioId` | int, FK | Quien la subió (`Usuarios`). |
+| `NombreArchivo` | varchar(40), único | Nombre del archivo guardado. |
+| `TipoContenido` | varchar(20) | `application/pdf`, `image/jpeg` o `image/png` (`CK_Cotizacion_Tipo`). |
+| `Tamano` | int | Bytes, entre 1 y 5,242,880 (5 MB) (`CK_Cotizacion_Tamano`). |
 | `HashSha256` | char(64) | Huella del archivo para detectar alteraciones. |
 | `Fecha` | datetime2 | Cuándo se subió. |
 
@@ -276,7 +309,7 @@ Registro de quién hizo qué y cuándo con una solicitud u orden. Solo se agrega
 | `Id` | int, PK | Identificador. |
 | `Entidad` | varchar(20) | `Solicitud` u `Orden`. |
 | `Clave` | varchar(20) | Folio de la solicitud o número de control de la orden. No es FK: apunta a una u otra según `Entidad`. |
-| `Accion` | nvarchar(40) | Creada, Aprobada por el jefe de área, Aceptada, Rechazada, Cancelada, Técnico asignado, Diagnóstico iniciado, Dictamen emitido. |
+| `Accion` | nvarchar(40) | Creada, Aprobada por el jefe de área, Aceptada, Rechazada, Cancelada, Técnico asignado, Diagnóstico iniciado, Dictamen emitido, Reparación pausada, Reparación reanudada, Trabajo finalizado, Autorización validada, Visto bueno dado, Orden autorizada, Autorización rechazada, Autorización reabierta, Orden cancelada por rechazo. |
 | `Detalle` | nvarchar(500), opcional | Motivo del rechazo u otra nota. |
 | `Fecha` | datetime2 | Cuándo ocurrió. |
 | `UsuarioId` | int, FK | Quien lo hizo (`Usuarios`). |
