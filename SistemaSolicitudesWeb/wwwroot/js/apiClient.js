@@ -59,6 +59,10 @@
         get: (url, parametros, opciones = {}) => solicitar('GET', url, { parametros, signal: opciones.signal }),
         post: (url, cuerpo) => solicitar('POST', url, { cuerpo }),
         put: (url, cuerpo) => solicitar('PUT', url, { cuerpo }),
-        delete: (url, parametros) => solicitar('DELETE', url, { parametros })
+        delete: (url, parametros) => solicitar('DELETE', url, { parametros }),
+        // Compartidos por las vistas de administración (este archivo lo carga el layout)
+        urlLogin,
+        // "17 de octubre de 2026"; sin valor usa la fecha de hoy
+        fechaLarga: valor => (valor ? new Date(valor) : new Date()).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })
     };
 })();

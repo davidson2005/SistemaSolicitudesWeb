@@ -7,10 +7,6 @@
     const tituloBase = 'Sistema de Mantenimiento';
     let peticionActual = null;
 
-    function urlLogin() {
-        return document.body.dataset.urlLogin || '/Login/Index';
-    }
-
     // Los <script> que llegan dentro de innerHTML no se ejecutan: se recrean uno por uno, en orden
     async function ejecutarScripts(raiz) {
         for (const viejo of Array.from(raiz.querySelectorAll('script'))) {
@@ -31,11 +27,22 @@
     }
 
     function mostrarError(mensaje) {
+        limpiarModales();
         contenedor.innerHTML = '';
         const div = document.createElement('div');
         div.className = 'alert alert-danger m-3';
         div.textContent = mensaje;
         contenedor.appendChild(div);
+    }
+
+    // Si había un modal abierto, Bootstrap deja el fondo oscuro y bloquea el scroll del body aunque la vista se reemplace
+    function limpiarModales() {
+        // Suelta las instancias de Bootstrap (su bloqueo de foco) y luego borra lo que dejaron en el documento
+        document.querySelectorAll('.modal').forEach(modal => window.bootstrap?.Modal.getInstance(modal)?.dispose());
+        document.querySelectorAll('.modal-backdrop').forEach(fondo => fondo.remove());
+        document.body.classList.remove('modal-open');
+        document.body.style.removeProperty('overflow');
+        document.body.style.removeProperty('padding-right');
     }
 
     // Carga la vista de la URL dentro de la zona de contenido
@@ -56,7 +63,7 @@
 
             // Sesión expirada: la cookie redirige al login
             if (resp.status === 401 || resp.redirected) {
-                window.location.href = urlLogin();
+                window.location.href = apiClient.urlLogin();
                 return;
             }
 
@@ -65,7 +72,10 @@
                     ? 'Esta sección todavía no está disponible.'
                     : 'No se pudo cargar la vista (error ' + resp.status + ').');
             } else {
-                contenedor.innerHTML = await resp.text();
+                // Se descarga primero: así el modal viejo no queda sin fondo mientras llega el HTML
+                const html = await resp.text();
+                limpiarModales();
+                contenedor.innerHTML = html;
                 await ejecutarScripts(contenedor);
             }
 

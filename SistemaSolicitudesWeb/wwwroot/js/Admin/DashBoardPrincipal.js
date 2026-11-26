@@ -8,6 +8,9 @@
 
     const $ = id => document.getElementById(id);
 
+    // La API manda la severidad de cada alerta; aquí se decide el color
+    const clasePorSeveridad = { Alta: 'danger', Media: 'warning' };
+
     async function cargarResumen() {
         try {
             const d = await apiClient.get(urlResumen);
@@ -36,7 +39,7 @@
             } else {
                 d.alertas.forEach(a => {
                     const div = document.createElement('div');
-                    div.className = 'alert alert-' + (a.tipo === 'danger' ? 'danger' : 'warning') + ' py-2 px-3 small mb-2';
+                    div.className = 'alert alert-' + (clasePorSeveridad[a.severidad] || 'warning') + ' py-2 px-3 small mb-2';
                     div.textContent = a.mensaje;
                     contenedor.appendChild(div);
                 });
@@ -47,8 +50,16 @@
         }
     }
 
-    $('fechaHoy').textContent = new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+    $('fechaHoy').textContent = apiClient.fechaLarga();
+
+    const tabla = TablaSolicitudes.crear({ url: urlSolicitudes, tamanoPagina: 5 });
+
+    // Al registrar una solicitud se recargan las tarjetas y la tabla de recientes
+    $('btnNuevaSolicitud').addEventListener('click', () => NuevaSolicitud.abrir(() => {
+        cargarResumen();
+        tabla.cargar(1);
+    }));
 
     cargarResumen();
-    TablaSolicitudes.crear({ url: urlSolicitudes, tamanoPagina: 5 }).cargar(1);
+    tabla.cargar(1);
 })();

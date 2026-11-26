@@ -1,18 +1,12 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using SistemaSolicitudesInfrastructure.Data;
 using SistemaSolicitudesWeb.Services.Api;
+using SistemaSolicitudesWeb.Services.Login;
 using System.Net.Http.Headers;
-using System.Text;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-builder.Services.AddDbContext<AplicacionDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-
+// La Web no toca la base de datos: todo pasa por la API (ApiService)
 builder.Services.AddControllersWithViews();
 
 // Typed Client para la API: URL base, encabezados y timeout en un solo lugar
@@ -26,6 +20,9 @@ builder.Services.AddHttpClient<IApiService, ApiService>(client =>
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 
+// Inicio y cierre de sesión (habla con la API y maneja la cookie)
+builder.Services.AddScoped<ILoginService, LoginService>();
+
 // Autenticación basada en Cookies para el sitio web MVC
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -36,6 +33,26 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.HttpOnly = true;
         options.Cookie.Name = "SistemaSolicitudesAuthCookie";
     });
+
+// Límite de envíos del formulario de login por IP del usuario. La Web es la que ve la IP real;
+// a la API todas las peticiones le llegan desde este servidor.
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy("login", contexto => RateLimitPartition.GetFixedWindowLimiter(
+        contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+    // Se regresa al formulario con el aviso en lugar de mostrar una página de error
+    options.OnRejected = (contexto, _) =>
+    {
+        contexto.HttpContext.Response.Redirect("/Login/Index?demasiadosIntentos=true");
+        return ValueTask.CompletedTask;
+    };
+});
 
 var app = builder.Build();
 
@@ -52,6 +69,8 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
+
+app.UseRateLimiter();
 
 // Middlewares en orden estricto
 app.UseAuthentication();

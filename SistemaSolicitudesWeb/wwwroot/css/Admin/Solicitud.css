@@ -22,4 +22,20 @@
 
 }
 
-
+/* Columna Acciones: íconos sin fondo, como en el diseño */
+.Accion {
+    background: none;
+    border: none;
+    padding: 0.15rem 0.35rem;
+    font-size: 1.1rem;
+    line-height: 1;
+    border-radius: 0.375rem;
+}
+.Accion:hover, .Accion:focus-visible {
+    background-color: rgba(24, 24, 62, 0.08);
+}
+.Accion-Ver { color: #a8913f; }
+.Accion-Aceptar { color: rgb(24, 24, 62); }
+.Accion-Rechazar { color: #dc3545; }
+.Accion-Orden { color: #495057; }
+.Accion-Info { color: #6c757d; }

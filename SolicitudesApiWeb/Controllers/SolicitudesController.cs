@@ -1,89 +1,92 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using SistemaSolicitudesCore.Entidades;
-using SistemaSolicitudesInfrastructure.Data;
-using SolicitudesApiWeb.DTOs;
+using SistemaSolicitudesCore.Entidades.Usuarios;
+using System.Security.Claims;
+using SistemaSolicitudesApplication.Solicitudes;
 
 namespace SolicitudesApiWeb.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
+    // Los [Authorize] de clase y de acción se suman (hay que cumplir ambos): la clase deja el grupo más amplio y cada acción
+    // lo reduce; una acción nueva sin atributo queda limitada a este grupo y no abierta a todos. Qué solicitudes ve cada uno
+    // lo decide SolicitudService
+    [Authorize(Roles = Rol.VenSolicitudes)]
     public class SolicitudesController : ControllerBase
     {
-        private readonly AplicacionDbContext _context;
+        private readonly ISolicitudService _solicitudService;
 
-        public SolicitudesController(AplicacionDbContext context)
+        public SolicitudesController(ISolicitudService solicitudService)
         {
-            _context = context;
+            _solicitudService = solicitudService;
         }
 
         // GET api/Solicitudes?pagina=1&tamanoPagina=10&estado=Pendiente&folio=SOL-01&orden=antiguas
-        // estado: nombre de EstadoSolicitud (vacío = todas); orden: "recientes" (por defecto) o "antiguas"
         [HttpGet]
-        public async Task<ActionResult<PaginaDto<SolicitudRecienteDto>>> Listar(
-            int pagina = 1, int tamanoPagina = 10, string? estado = null, string? folio = null, string? orden = null)
+        [Authorize(Roles = Rol.VenSolicitudes)]
+        public async Task<IActionResult> Listar([FromQuery] FiltroSolicitudes filtro)
         {
-            if (pagina < 1) pagina = 1;
-            if (tamanoPagina < 1 || tamanoPagina > 50) tamanoPagina = 10;
+            return (await _solicitudService.ListarAsync(filtro)).ComoRespuesta();
+        }
 
-            var consulta = _context.Solicitudes.AsQueryable();
+        // GET api/Solicitudes/Resumen   (la ruta fija gana sobre {folio})
+        [HttpGet("Resumen")]
+        [Authorize(Roles = Rol.VenSolicitudes)]
+        public async Task<ActionResult<SolicitudesResumenDto>> Resumen()
+        {
+            return Ok(await _solicitudService.ObtenerResumenAsync());
+        }
 
-            if (!string.IsNullOrWhiteSpace(estado))
-            {
-                if (!Enum.TryParse<EstadoSolicitud>(estado, true, out var estadoFiltro))
-                    return BadRequest(new { mensaje = $"Estado no válido: {estado}." });
-                consulta = consulta.Where(s => s.Estado == estadoFiltro);
-            }
+        // GET api/Solicitudes/SOL-001
+        [HttpGet("{folio}")]
+        [Authorize(Roles = Rol.VenSolicitudes)]
+        public async Task<IActionResult> Detalle(string folio)
+        {
+            return (await _solicitudService.ObtenerDetalleAsync(folio)).ComoRespuesta();
+        }
 
-            if (!string.IsNullOrWhiteSpace(folio))
-            {
-                var termino = folio.Trim();
-                consulta = consulta.Where(s => s.Folio.Contains(termino));
-            }
+        // POST api/Solicitudes   { areaId, descripcion, ejecucion }  (el solicitante es el usuario del token)
+        [HttpPost]
+        [Authorize(Roles = Rol.CreanSolicitudes)]
+        public async Task<IActionResult> Crear([FromBody] CrearSolicitudDto datos)
+        {
+            var correo = User.FindFirstValue(ClaimTypes.Email);
+            if (string.IsNullOrEmpty(correo))
+                return Unauthorized(new { mensaje = "El token no trae el correo del usuario." });
 
-            consulta = orden == "antiguas"
-                ? consulta.OrderBy(s => s.Fecha_Elaboracion)
-                : consulta.OrderByDescending(s => s.Fecha_Elaboracion);
+            return (await _solicitudService.CrearAsync(datos, correo)).ComoRespuesta();
+        }
 
-            var total = await consulta.CountAsync();
+        // PUT api/Solicitudes/SOL-001/Aprobar   (el jefe del área del solicitante; pasa al departamento ejecutor)
+        [HttpPut("{folio}/Aprobar")]
+        [Authorize(Roles = Rol.ApruebanSolicitudes)]
+        public async Task<IActionResult> Aprobar(string folio)
+        {
+            return (await _solicitudService.AprobarAsync(folio)).ComoRespuesta();
+        }
 
-            var filas = await consulta
-                .Skip((pagina - 1) * tamanoPagina)
-                .Take(tamanoPagina)
-                .Select(s => new
-                {
-                    s.Folio,
-                    // La solicitud no tiene tipo de servicio: se toma el de su orden de trabajo más reciente
-                    TipoServicio = s.OrdenesDeTrabajo
-                        .OrderByDescending(o => o.FechaRealizacion)
-                        .Select(o => o.TipoServicio.Nombre)
-                        .FirstOrDefault(),
-                    s.Descripcion_Servicio,
-                    Solicitante = s.Usuario_Solicitante.Nombre + " " + s.Usuario_Solicitante.Apellido,
-                    Area = s.Area.Nombre,
-                    s.Fecha_Elaboracion,
-                    s.Estado
-                })
-                .ToListAsync();
+        // PUT api/Solicitudes/SOL-001/Cancelar   (el solicitante, mientras nadie la haya aceptado)
+        [HttpPut("{folio}/Cancelar")]
+        [Authorize(Roles = Rol.CreanSolicitudes)]
+        public async Task<IActionResult> Cancelar(string folio)
+        {
+            return (await _solicitudService.CancelarAsync(folio)).ComoRespuesta();
+        }
 
-            return Ok(new PaginaDto<SolicitudRecienteDto>
-            {
-                Pagina = pagina,
-                TamanoPagina = tamanoPagina,
-                Total = total,
-                Datos = filas.Select(f => new SolicitudRecienteDto
-                {
-                    Folio = f.Folio,
-                    TipoServicio = f.TipoServicio ?? "Sin asignar",
-                    Descripcion = f.Descripcion_Servicio,
-                    Solicitante = f.Solicitante.Trim(),
-                    Area = f.Area,
-                    Fecha = f.Fecha_Elaboracion,
-                    Estado = f.Estado.ToString()
-                }).ToList()
-            });
+        // PUT api/Solicitudes/SOL-001/Aceptar
+        [HttpPut("{folio}/Aceptar")]
+        [Authorize(Roles = Rol.ResuelvenSolicitudes)]
+        public async Task<IActionResult> Aceptar(string folio)
+        {
+            return (await _solicitudService.AceptarAsync(folio)).ComoRespuesta();
+        }
+
+        // PUT api/Solicitudes/SOL-001/Rechazar   { "motivo": "..." }
+        [HttpPut("{folio}/Rechazar")]
+        [Authorize(Roles = Rol.RechazanSolicitudes)]
+        public async Task<IActionResult> Rechazar(string folio, [FromBody] RechazarSolicitudDto datos)
+        {
+            return (await _solicitudService.RechazarAsync(folio, datos.Motivo)).ComoRespuesta();
         }
     }
 }

@@ -1,0 +1,68 @@
+﻿/* Modal "Nueva orden" (Views/Admin/_ModalNuevaOrden.cshtml). Usa .btn-navy y .btn-contorno de Ordenes.css */
+
+/* El <form> queda entre .modal-content y .modal-body: sin esto, en pantallas bajas (celular)
+   el modal se corta y no se ve el botón Crear orden. Así el cuerpo se desliza y el pie queda visible */
+#formNuevaOrden,
+#ordenExito {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.titulo-modal {
+  color: #001631;
+  font-weight: 600;
+}
+.subtitulo-modal {
+  color: #4b5563;
+  font-size: 0.8rem;
+}
+
+.etiqueta-campo {
+  color: #43474f;
+  font-size: 0.72rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Descripción de la solicitud elegida */
+.resumen-solicitud {
+  background-color: #f2f4f6;
+  border: 1px solid #e5e5e5;
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.85rem;
+  color: #191c1e;
+}
+.resumen-area {
+  color: #43474f;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-bottom: 0.15rem;
+}
+
+/* Opciones tipo botón (prioridad y quién realiza el trabajo) */
+.grupo-opciones .btn {
+  --bs-btn-color: #001631;
+  --bs-btn-bg: #ffffff;
+  --bs-btn-border-color: #e5e5e5;
+  --bs-btn-hover-color: #001631;
+  --bs-btn-hover-bg: #f2f4f6;
+  --bs-btn-hover-border-color: #e5e5e5;
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #001631;
+  --bs-btn-active-border-color: #001631;
+  --bs-btn-font-size: 0.8rem;
+  --bs-btn-border-radius: 0.5rem;
+}
+
+/* El mensaje de error de un grupo de opciones se muestra cuando el contenedor queda inválido */
+#ordenCampoEjecucion.is-invalid .invalid-feedback {
+  display: block;
+}
+
+.icono-exito {
+  color: #001631;
+  font-size: 3rem;
+}

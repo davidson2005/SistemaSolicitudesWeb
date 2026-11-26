@@ -1,8 +1,12 @@
 workspace:
-  id: b951b523-bb9a-4262-83d5-4c2ec2dd9bd9
+  id: ""
+
 localResources:
   specs:
     - ../SolicitudesApiWeb/obj/Debug/net10.0/EndpointInfo/SolicitudesApiWeb.json
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
 cloudResources:
   specs:
     ../SolicitudesApiWeb/obj/Debug/net10.0/EndpointInfo/SolicitudesApiWeb.json: bf51cf00-a156-45f7-9be9-6c6d24c5cde8

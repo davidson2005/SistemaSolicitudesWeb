@@ -1,19 +1,65 @@
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
-using SistemaSolicitudesInfrastructure.Data;
+using SistemaSolicitudesApplication;
+using SistemaSolicitudesApplication.Common.Interfaces;
+using SistemaSolicitudesInfrastructure;
+using SolicitudesApiWeb.Services;
+using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    // Los errores de [Required], [Range], etc. salen con el mismo formato { mensaje } que los servicios,
+    // así la Web los muestra en lugar de un error genérico
+    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = contexto =>
+        new BadRequestObjectResult(new
+        {
+            mensaje = contexto.ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage)
+                .FirstOrDefault(m => !string.IsNullOrEmpty(m)) ?? "Los datos enviados no son válidos."
+        }));
 
-//Agregar el servicio de la base de datos
-builder.Services.AddDbContext<AplicacionDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+// Casos de uso (Application) y base de datos + JWT (Infrastructure)
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration);
+
+// Quién hace la petición, para limitar cada consulta a lo que le toca ver
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IUsuarioActual, UsuarioActual>();
+
+// Límite de peticiones al login por IP. Las peticiones de la Web llegan todas desde la IP del servidor
+// de la Web, por eso este límite es más holgado; el límite por usuario final lo pone la Web.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("login", contexto => RateLimitPartition.GetFixedWindowLimiter(
+        contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 30,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+    // Subir un dictamen carga hasta 30 MB en memoria: se limitan las subidas simultáneas por usuario (así el técnico con
+    // mala conexión no bloquea a los demás). El limitador corre después de la autenticación, para conocer al usuario
+    options.AddPolicy("dictamen", contexto => RateLimitPartition.GetConcurrencyLimiter(
+        contexto.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocido",
+        _ => new ConcurrencyLimiterOptions { PermitLimit = 2, QueueLimit = 0 }));
+    options.OnRejected = async (contexto, cancelacion) =>
+    {
+        var politica = contexto.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName;
+        var mensaje = politica == "login"
+            ? "Demasiadas peticiones de inicio de sesión. Espera un minuto e intenta de nuevo."
+            : "Hay muchas subidas al mismo tiempo. Intenta de nuevo en un momento.";
+        await contexto.HttpContext.Response.WriteAsJsonAsync(new { mensaje }, cancelacion);
+    };
+});
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
@@ -32,22 +78,20 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(builder.Configuration["jwt:key"]!))
         };
-
-        // evento clave: extraer el token de la cookie "jwttoken"
-        options.Events = new JwtBearerEvents
-        {
-            OnMessageReceived = context =>
-            {
-                if (context.Request.Cookies.ContainsKey("jwttoken"))
-                {
-                    context.Token = context.Request.Cookies["jwttoken"];
-                }
-                return Task.CompletedTask;
-            }
-        };
+        // El token llega en el encabezado Authorization: Bearer (lo agrega ApiService de la Web)
     });
 
 var app = builder.Build();
+
+// Una clave ausente, corta o la de la plantilla permitiría falsificar tokens, y sin emisor o audiencia todos fallarían:
+// la API no arranca así. Va después de Build para no estorbar a las herramientas de migraciones (dotnet ef)
+var claveJwt = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(claveJwt) || claveJwt.Length < 32 || claveJwt.StartsWith("CAMBIAR", StringComparison.Ordinal))
+    throw new InvalidOperationException("Jwt:Key debe configurarse con una clave propia de al menos 32 caracteres.");
+if (string.IsNullOrWhiteSpace(builder.Configuration["Jwt:Issuer"]) || string.IsNullOrWhiteSpace(builder.Configuration["Jwt:Audience"]))
+    throw new InvalidOperationException("Jwt:Issuer y Jwt:Audience deben estar configurados.");
+
+// Las tareas de base de datos al arrancar están en Infrastructure (InicioBaseDatosHostedService)
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -59,6 +103,9 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseAuthentication();
+
+// Después de la autenticación: el límite de subidas es por usuario (el del login sigue siendo por IP)
+app.UseRateLimiter();
 
 app.UseAuthorization();
 

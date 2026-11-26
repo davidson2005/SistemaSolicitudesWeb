@@ -1,0 +1,14 @@
+{
+  // Extensiones recomendadas para este proyecto (las instala Scripts/crear-perfil-vscode.ps1)
+  "recommendations": [
+    "ms-dotnettools.csdevkit",
+    "ms-dotnettools.csharp",
+    "ms-dotnettools.vscode-dotnet-runtime",
+    "ms-mssql.mssql",
+    "postman.postman-for-vscode",
+    "editorconfig.editorconfig",
+    "eamodio.gitlens",
+    "pkief.material-icon-theme",
+    "esbenp.prettier-vscode"
+  ]
+}

@@ -1,7 +1,7 @@
 ﻿/* ==================================================================
    DATOS DE PRUEBA - SistemaSolicitudes
    Requisitos: haber aplicado la migración "Inicial" (crea las tablas y
-   los roles semilla: Administrador, Tecnico, Encargado, Solicitante).
+   los roles semilla: SUPER_ADMIN, TECNICO, JEFE_EJECUTOR, SOLICITANTE y los 4 de la migración de roles).
    Los enums se guardan como texto, con el nombre exacto del valor.
    ===================================================================== */
 USE [SistemaSolicitudes]; -- Reemplaza por el nombre de tu BD
@@ -15,10 +15,10 @@ BEGIN TRANSACTION;
 BEGIN TRY
 
     -- 1. ROLES (ya existen por HasData, solo se buscan)
-    DECLARE @RolAdminId       INT = (SELECT Id FROM [dbo].[Roles] WHERE RolNombre = 'Administrador');
-    DECLARE @RolTecnicoId     INT = (SELECT Id FROM [dbo].[Roles] WHERE RolNombre = 'Tecnico');
-    DECLARE @RolEncargadoId   INT = (SELECT Id FROM [dbo].[Roles] WHERE RolNombre = 'Encargado');
-    DECLARE @RolSolicitanteId INT = (SELECT Id FROM [dbo].[Roles] WHERE RolNombre = 'Solicitante');
+    DECLARE @RolAdminId       INT = (SELECT Id FROM [dbo].[Roles] WHERE RolNombre = 'SUPER_ADMIN');
+    DECLARE @RolTecnicoId     INT = (SELECT Id FROM [dbo].[Roles] WHERE RolNombre = 'TECNICO');
+    DECLARE @RolEncargadoId   INT = (SELECT Id FROM [dbo].[Roles] WHERE RolNombre = 'JEFE_EJECUTOR');
+    DECLARE @RolSolicitanteId INT = (SELECT Id FROM [dbo].[Roles] WHERE RolNombre = 'SOLICITANTE');
 
     IF @RolAdminId IS NULL OR @RolTecnicoId IS NULL OR @RolEncargadoId IS NULL OR @RolSolicitanteId IS NULL
         THROW 50001, 'Faltan los roles semilla. Aplica la migración antes de correr este script.', 1;
@@ -73,7 +73,7 @@ BEGIN TRY
     DECLARE @CondRegularId      INT = (SELECT Id FROM [dbo].[CondicionesHerramienta] WHERE Nombre = 'Regular');
     DECLARE @EstadoDisponibleId INT = (SELECT Id FROM [dbo].[EstadosHerramienta] WHERE Nombre = 'Disponible');
 
-    -- 6. USUARIOS (la API compara la contraseña en texto plano)
+    -- 6. USUARIOS (contraseñas de prueba en texto plano: la API las convierte a hash al arrancar)
     INSERT INTO [dbo].[Usuarios] ([Nombre], [Apellido], [Correo], [Contrasena], [activo], [FechaCreacion], [RolId], [AreaId])
     VALUES 
         (N'Carlos',  N'Mendoza',   'admin@sistemas.edu.mx',          'Admin123*', 1, GETDATE(), @RolAdminId,       @AreaDireccionId),
@@ -93,40 +93,41 @@ BEGIN TRY
     -- 7. HERRAMIENTAS (Nombre_Herramientas es varchar(20))
     INSERT INTO [dbo].[Herramientas] 
         ([Nombre_Herramientas], [Cantidad], [Numero_Serie], [Marca], [Fecha_Adquisicion], [CondicionId], [EstadoActualId], [AreaId])
-    VALUES 
-        ('Ponchadora RJ45',    5, N'PONCH-2026-001', 'Steren', DATEADD(MONTH, -6, GETDATE()), @CondExcelenteId, @EstadoDisponibleId, @AreaTallerId),
-        ('Multímetro Digital', 3, N'MULT-2026-089',  'Fluke',  DATEADD(YEAR, -1, GETDATE()),  @CondBuenaId,     @EstadoDisponibleId, @AreaTallerId),
-        ('Probador de Cable',  2, N'PROB-2025-014',  'Klein',  DATEADD(YEAR, -2, GETDATE()),  @CondRegularId,   @EstadoDisponibleId, @AreaRedesId),
-        ('Taladro Inalámbrico',2, N'TAL-2025-007',   'DeWalt', DATEADD(MONTH, -8, GETDATE()), @CondBuenaId,     @EstadoDisponibleId, @AreaTallerId);
+    VALUES
+        -- Numero_Serie solo se permite con Cantidad = 1 (CK_Herramienta_NumeroSerie); aquí hay varias piezas, así que va en NULL
+        ('Ponchadora RJ45',    5, NULL, 'Steren', DATEADD(MONTH, -6, GETDATE()), @CondExcelenteId, @EstadoDisponibleId, @AreaTallerId),
+        ('Multímetro Digital', 3, NULL, 'Fluke',  DATEADD(YEAR, -1, GETDATE()),  @CondBuenaId,     @EstadoDisponibleId, @AreaTallerId),
+        ('Probador de Cable',  2, NULL, 'Klein',  DATEADD(YEAR, -2, GETDATE()),  @CondRegularId,   @EstadoDisponibleId, @AreaRedesId),
+        ('Taladro Inalámbrico',2, NULL, 'DeWalt', DATEADD(MONTH, -8, GETDATE()), @CondBuenaId,     @EstadoDisponibleId, @AreaTallerId);
 
-    DECLARE @HerrPonchadoraId INT = (SELECT Cod_Herramientas FROM [dbo].[Herramientas] WHERE Numero_Serie = N'PONCH-2026-001');
-    DECLARE @HerrMultimetroId INT = (SELECT Cod_Herramientas FROM [dbo].[Herramientas] WHERE Numero_Serie = N'MULT-2026-089');
-    DECLARE @HerrProbadorId   INT = (SELECT Cod_Herramientas FROM [dbo].[Herramientas] WHERE Numero_Serie = N'PROB-2025-014');
+    DECLARE @HerrPonchadoraId INT = (SELECT Cod_Herramientas FROM [dbo].[Herramientas] WHERE Nombre_Herramientas = 'Ponchadora RJ45');
+    DECLARE @HerrMultimetroId INT = (SELECT Cod_Herramientas FROM [dbo].[Herramientas] WHERE Nombre_Herramientas = 'Multímetro Digital');
+    DECLARE @HerrProbadorId   INT = (SELECT Cod_Herramientas FROM [dbo].[Herramientas] WHERE Nombre_Herramientas = 'Probador de Cable');
 
     -- 8. MATERIALES (dos activan alertas de "por agotarse" y una de "agotado")
-    INSERT INTO [dbo].[Materiales] ([Nombre], [UnidadMedida], [CantidadDisponible], [CantidadMinima])
-    VALUES 
-        ('Cable UTP Cat6',            'Metro', 150, 50),
-        ('Conector RJ45',             'Pieza',   0, 20),  -- Agotado
-        ('Cinta de aislar',           'Rollo',   3,  5),  -- Por agotarse
-        ('Pasta térmica',             'Tubo',    2,  2),  -- Por agotarse (igual al mínimo)
-        ('Tornillos para rack',       'Pieza', 200, 50);
+    INSERT INTO [dbo].[Materiales] ([Codigo], [Nombre], [UnidadMedida], [CantidadDisponible], [CantidadMinima])
+    VALUES
+        ('MAT-001', 'Cable UTP Cat6',            'Metro', 150, 50),
+        ('MAT-002', 'Conector RJ45',             'Pieza',   0, 20),  -- Agotado
+        ('MAT-003', 'Cinta de aislar',           'Rollo',   3,  5),  -- Por agotarse
+        ('MAT-004', 'Pasta térmica',             'Tubo',    2,  2),  -- Por agotarse (igual al mínimo)
+        ('MAT-005', 'Tornillos para rack',       'Pieza', 200, 50);
 
     DECLARE @MatCableId  INT = (SELECT Id FROM [dbo].[Materiales] WHERE Nombre = 'Cable UTP Cat6');
     DECLARE @MatCintaId  INT = (SELECT Id FROM [dbo].[Materiales] WHERE Nombre = 'Cinta de aislar');
     DECLARE @MatPastaId  INT = (SELECT Id FROM [dbo].[Materiales] WHERE Nombre = 'Pasta térmica');
 
     -- 9. SOLICITUDES (Folio nvarchar(10), Descripcion nvarchar(50))
-    -- Estado: Pendiente | EnProceso | Completada | Cancelada
+    -- Estado: Pendiente | Aceptada | Rechazada | Cancelada (el avance del trabajo está en la orden)
     INSERT INTO [dbo].[Solicitudes] 
         ([Folio], [Descripcion_Servicio], [Fecha_Elaboracion], [Estado], [AreaID_Solicitante], [UsuarioId_Solicitante])
     VALUES 
-        (N'SOL-26-001', N'Fallo de conexión en nodos 12 y 13 del laboratorio', DATEADD(DAY,  -2, GETDATE()), N'EnProceso',  @AreaRedesId,     @SolicitanteAnaId),
+        (N'SOL-26-001', N'Fallo de conexión en nodos 12 y 13 del laboratorio', DATEADD(DAY,  -2, GETDATE()), N'Aceptada',   @AreaRedesId,     @SolicitanteAnaId),
         (N'SOL-26-002', N'Proyector del aula 3 no enciende',                    DATEADD(DAY,  -5, GETDATE()), N'Pendiente',  @AreaComputoId,   @SolicitanteLuisId), -- Atrasada (> 3 días)
         (N'SOL-26-003', N'Fuente de poder dañada en banco de pruebas 4',       DATEADD(DAY,  -4, GETDATE()), N'Pendiente',  @AreaTallerId,    @SolicitanteAnaId),  -- Atrasada (> 3 días)
         (N'SOL-26-004', N'Instalar 2 nodos de red en sala de juntas',          GETDATE(),                    N'Pendiente',  @AreaDireccionId, @SolicitanteLuisId), -- Solicitud de hoy
-        (N'SOL-26-005', N'Mantenimiento preventivo a equipos del centro',      DATEADD(DAY, -10, GETDATE()), N'Completada', @AreaComputoId,   @SolicitanteLuisId),
-        (N'SOL-26-006', N'Switch del rack principal se reinicia solo',         DATEADD(DAY, -12, GETDATE()), N'EnProceso',  @AreaRedesId,     @SolicitanteAnaId);
+        (N'SOL-26-005', N'Mantenimiento preventivo a equipos del centro',      DATEADD(DAY, -10, GETDATE()), N'Aceptada',   @AreaComputoId,   @SolicitanteLuisId),
+        (N'SOL-26-006', N'Switch del rack principal se reinicia solo',         DATEADD(DAY, -12, GETDATE()), N'Aceptada',   @AreaRedesId,     @SolicitanteAnaId);
 
     -- 10. ÓRDENES DE TRABAJO
     -- Estado: Asignada | EnProceso | EnPausa | FinalizadaTecnico | Cerrada | Cancelada
@@ -136,20 +137,20 @@ BEGIN TRY
 
     -- Orden en proceso (SOL-26-001)
     INSERT INTO [dbo].[OrdenesDeTrabajo] 
-        ([Folio_Solicitud], [TipoServicioId], [AreaId], [TecnicoIdAsignado], [FechaRealizacion],
+        ([Folio_Solicitud], [TipoServicioId], [TecnicoIdAsignado], [FechaRealizacion],
          [TrabajoARealizar], [Ejecucion], [AprobadoPorId], [FechaAprobacion], [TipoGestion], [Estado])
-    VALUES 
-        (N'SOL-26-001', @TipoCorrectivoId, @AreaRedesId, @TecnicoPerezId, DATEADD(DAY, -1, GETDATE()),
+    VALUES
+        (N'SOL-26-001', @TipoCorrectivoId, @TecnicoPerezId, DATEADD(DAY, -1, GETDATE()),
          N'Revisar cableado y reponchar los nodos 12 y 13.', N'Interno', @UsuarioEncargadoId, DATEADD(DAY, -1, GETDATE()), N'Correctivo', N'EnProceso');
     SET @Orden1 = SCOPE_IDENTITY();
 
     -- Orden cerrada y verificada (SOL-26-005)
     INSERT INTO [dbo].[OrdenesDeTrabajo] 
-        ([Folio_Solicitud], [TipoServicioId], [AreaId], [TecnicoIdAsignado], [FechaRealizacion],
+        ([Folio_Solicitud], [TipoServicioId], [TecnicoIdAsignado], [FechaRealizacion],
          [TrabajoARealizar], [TrabajoRealizado], [Ejecucion], [AprobadoPorId], [FechaAprobacion],
          [FechaVerificacion], [UsuarioId_Verificador], [TipoGestion], [Estado])
-    VALUES 
-        (N'SOL-26-005', @TipoPreventivoId, @AreaComputoId, @TecnicoTorresId, DATEADD(DAY, -3, GETDATE()),
+    VALUES
+        (N'SOL-26-005', @TipoPreventivoId, @TecnicoTorresId, DATEADD(DAY, -3, GETDATE()),
          N'Limpieza interna y cambio de pasta térmica a 10 equipos.', N'Se limpiaron 10 equipos y se cambió la pasta térmica.',
          N'Interno', @UsuarioEncargadoId, DATEADD(DAY, -9, GETDATE()),
          DATEADD(DAY, -2, GETDATE()), @UsuarioAdminId, N'Preventivo', N'Cerrada');
@@ -157,10 +158,10 @@ BEGIN TRY
 
     -- Orden en pausa (SOL-26-006), con proveedor externo
     INSERT INTO [dbo].[OrdenesDeTrabajo] 
-        ([Folio_Solicitud], [TipoServicioId], [AreaId], [TecnicoIdAsignado], [FechaRealizacion],
+        ([Folio_Solicitud], [TipoServicioId], [TecnicoIdAsignado], [FechaRealizacion],
          [TrabajoARealizar], [Ejecucion], [ProveedorExterno], [AprobadoPorId], [FechaAprobacion], [TipoGestion], [Estado])
-    VALUES 
-        (N'SOL-26-006', @TipoInstalacionId, @AreaRedesId, @TecnicoTorresId, DATEADD(DAY, -2, GETDATE()),
+    VALUES
+        (N'SOL-26-006', @TipoInstalacionId, NULL, DATEADD(DAY, -2, GETDATE()),   -- una orden externa no lleva técnico
          N'Diagnosticar switch y gestionar garantía con el proveedor.', N'Externo', N'Redes y Soluciones SA', @UsuarioEncargadoId, DATEADD(DAY, -11, GETDATE()), N'Solicitud', N'EnPausa');
     SET @Orden6 = SCOPE_IDENTITY();
 

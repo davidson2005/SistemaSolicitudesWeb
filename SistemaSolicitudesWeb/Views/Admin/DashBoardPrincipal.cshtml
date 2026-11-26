@@ -75,7 +75,7 @@
     <div class="mb-4">
         <small class="text-muted text-uppercase fw-bold d-block mb-2" style="font-size: 0.75rem;">Acciones Rápidas</small>
         <div class="d-flex gap-2 flex-wrap">
-            <button class="btn btn-navy px-3 py-2 fw-semibold d-flex align-items-center gap-2" onclick="cargarVista('/Admin/CargarNuevaSolicitud')">
+            <button type="button" class="btn btn-navy px-3 py-2 fw-semibold d-flex align-items-center gap-2" id="btnNuevaSolicitud">
                 <i class="bi bi-plus-circle"></i> Nueva solicitud
             </button>
             <button class="btn btn-navy px-3 py-2 fw-semibold d-flex align-items-center gap-2" onclick="cargarVista('/Admin/CargarNuevaOrden')">
@@ -165,6 +165,7 @@
         </div>
     </div>
 
+    <partial name="_ModalNuevaSolicitud" />
 </div>
 
 <script src="~/js/Admin/TablaSolicitudes.js" asp-append-version="true"></script>

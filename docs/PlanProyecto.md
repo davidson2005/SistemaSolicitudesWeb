@@ -1,0 +1,94 @@
+# Plan del proyecto SistemaSolicitudesWeb (borrador)
+
+Fecha del borrador: 2026-11-22. Base: SRS v2.1 (26/10/2026), decisiones del 2026-11-18 y el estado del código en la rama `mejoras-arquitectura`.
+
+Este borrador no tiene fechas porque no se conoce la fecha límite. Las fases van ordenadas por dependencia. Cada fase termina en algo que se puede demostrar.
+
+## 1. Estado actual
+
+**Hecho y commiteado:** autenticación con JWT y hash de contraseñas, 8 roles con permisos por rol y por área, jerarquía de áreas, flujo de la solicitud (`PorAprobar` → `Pendiente` → `Aceptada`, con rechazo y cancelación), bitácora, crear orden sin técnico y asignarlo después, panel de control, búsqueda, vista Órdenes en la web.
+
+**Hecho pero sin commit:** dictamen con 1 a 6 fotos de evidencia, almacén de archivos en disco y migración `DictamenYEvidencias`. La migración no está aplicada. Falta verificar que los triggers de inmutabilidad no bloquean los INSERT de EF.
+
+**No existe:** ciclo de vida de la orden después del dictamen, autorización de gastos, conformidad del solicitante, inventario, usuarios, administración de catálogos, reportes y PDF, consulta de bitácora, pantallas web para 7 de los 8 roles.
+
+## 2. El SRS necesita una versión 3.0
+
+El SRS v2.1 describe un sistema de 4 roles y un flujo más corto. Antes de usarlo como base de pruebas hay que reconciliarlo. Propuesta para cada diferencia (cada una necesita tu confirmación):
+
+| Tema | SRS v2.1 | Realidad acordada | Propuesta |
+|---|---|---|---|
+| Roles | 4 | 8 | Actualizar el SRS a 8 roles |
+| Solicitud | `Pendiente`, `Rechazada`, `En atención`, `Completada`, `Cancelada` | `PorAprobar`, `Pendiente`, `Aceptada`, `Rechazada`, `Cancelada` | Usar los estados del código |
+| Orden | `Asignada` a `Cerrada` | Añade `PorAsignar`, `EnDiagnostico`, `FinalizadaTecnico` | Usar los estados del código |
+| Dictamen y evidencia | No existe | Obligatorio, con fotos | Añadir requisitos |
+| Autorización de gastos | Fuera de alcance | Camino B con Vo. Bo. y Finanzas | Meter al alcance |
+| Cierre | Encargado verifica, Administrador aprueba | El solicitante firma la conformidad | Confirmar con el Encargado cuál manda |
+| Correos (RF-018) | Obligatorio | Decidido mantenerlos (2026-11-22) | Mantener RF-018 y reescribir la lista de eventos para el flujo de 8 roles |
+| Sesión (RF-001) | JWT 3 h y sesión web igual | JWT 3 h y cookie 8 h | Igualar a 3 h o añadir renovación |
+| Estudiantes | No contemplados | Sin cuenta por ahora | Dejar anotado como supuesto |
+
+Entregable: `SRS v3.0` con la tabla de trazabilidad actualizada. Se hace en paralelo con la fase 0 y se termina antes de la fase 5.
+
+## 3. Fases
+
+### Fase 0: cerrar lo abierto y arreglar lo urgente
+1. Aplicar `DictamenYEvidencias`, probar los triggers con INSERT reales (al menos 2 fotos), verificar `dotnet build` y commitear.
+2. Bloquear usuarios inactivos en `AuthService`, `OrdenService` y `DictamenService` (RF-026).
+3. Crear `HomeController` y la vista `Error`, y corregir `View("Error!")`.
+4. Corregir los permisos de `CatalogosController` para que Edificios y TiposServicio los puedan leer los roles que crean solicitudes y órdenes.
+5. Quitar o implementar los enlaces rotos del menú y de las acciones rápidas del panel.
+
+Salida: rama limpia y sin errores conocidos de seguridad.
+
+### Fase 1: ciclo de vida de la orden (backend)
+Tramo 3c: iniciar reparación, pausar, reanudar, finalizar con trabajo realizado, cancelar con motivo (RF-011, RF-023). Incluye `GET Ordenes/{numControl}` para el detalle.
+Tramo 4 (hecho en el código el 2026-11-25, sin commit; migración `AutorizacionDeGastos` sin aplicar a la base local): autorización `PorValidar` → `PorVoBo` → `PorPresupuesto` → `Autorizada` o `Rechazada`, con partida y monto. Finanzas sube la cotización (PDF, JPG o PNG, 5 MB). Una orden externa nace en `PorVoBo` y entra a `EnProceso` al autorizarse. Tras un rechazo el jefe ejecutor reabre o cancela. Cada decisión queda en la tabla inmutable `DecisionesAutorizacion` (diseño: `docs\superpowers\specs\2026-11-25-autorizacion-gastos-design.md`). Verificado contra SQL Server real y por HTTP (97 comprobaciones, incluidas las carreras de dos peticiones simultáneas). Sin probar: pantallas por rol y los correos de aviso a quien debe actuar.
+Tramo 5: conformidad del solicitante, rechazo que devuelve la orden a `EnProceso`, cierre (RF-015, RF-020).
+Separar al `JEFE_EJECUTOR` por ramo (Mantenimiento o Cómputo).
+
+Salida: una solicitud recorre todo el proceso real de punta a punta usando solo la API.
+
+### Fase 2: pantallas web por rol
+Hoy solo `SUPER_ADMIN` puede entrar. Orden propuesto: Solicitante, Técnico, Jefe de área, Jefe ejecutor y Jefe de oficina, Subdirector, Finanzas. Cada rol necesita su destino en `Roles.Destinos` y sus vistas. Los diseños ya existen en el canvas "Pantallas por rol" y en los zips de Stitch.
+Incluye: aprobar y cancelar solicitudes, diagnóstico y dictamen con fotos, conformidad, mostrar `DiasEstimados`.
+
+Salida: cada rol completa su parte del flujo sin usar Scalar ni Postman.
+
+### Fase 3: inventario y materiales
+Herramientas, materiales y movimientos con CRUD. Préstamo, devolución, pérdida y cobro (RF-012, RF-013). Consumo de materiales en la orden con descuento de existencia en la misma transacción (RF-014). Entradas de material y altas o bajas de piezas (RF-024). Alertas de existencias.
+
+Salida: no se puede prestar ni consumir más de lo que hay.
+
+### Fase 4: administración, reportes y auditoría
+- CRUD de usuarios con alta, edición, rol, área, activar o desactivar y restablecer contraseña (RF-003, RF-025).
+- Administración de catálogos: Edificios, TiposDeServicio, Categorias, CondicionesHerramienta y EstadosHerramienta (RF-004).
+- Consulta de bitácora con filtros y trigger de inmutabilidad en `Bitacora` (RF-027).
+- Reportes en PDF y PDF de la solicitud y la orden con firmas electrónicas (RF-019, RF-028).
+- Notificaciones por correo (RF-018, decidido mantenerlas). Se avisa a quien debe actuar y al solicitante cuando hay respuesta, por ejemplo: solicitud en `PorAprobar` al jefe del área, en `Pendiente` al jefe ejecutor, rechazo al solicitante con el motivo, orden asignada al técnico, y autorización o conformidad pendiente a quien corresponda. La lista final se fija al terminar la fase 1. Requiere una cuenta SMTP institucional (ver decisiones abiertas).
+
+Salida: el Administrador opera el sistema sin tocar la base de datos.
+
+### Fase 5: calidad y puesta en operación
+- Pruebas: reglas de dominio y servicios (`SolicitudService`, `OrdenService`, `DictamenService`, `AuthService`, `AreaService`), `Dictamen`, `TipoImagen`, `Material.Descontar` y pruebas de integración de la API. Hoy hay 4 clases de prueba.
+- Manejo global de errores en la API con formato `{ mensaje }`.
+- Hardening: `Cookie.SecurePolicy` y `SameSite`, `UseForwardedHeaders` si hay proxy, validar `Jwt:Key` al arrancar, secretos fuera de `appsettings`, cuenta SQL de la API sin `db_owner`.
+- README con instalación, migraciones, roles y variables de entorno. Plantilla de `appsettings` con `Evidencias:Ruta`.
+- Datos de prueba que cubran los 8 roles, la jerarquía de áreas y todos los estados.
+- Respaldos diarios (RNF-011) y UAT con Administrador, Encargado, Técnico y Solicitantes.
+
+## 4. Decisiones abiertas
+
+1. ¿Quién cierra la orden: el solicitante con su conformidad, o el Encargado y el Administrador como dice el SRS? Hay que confirmarlo con el Encargado de Mantenimiento.
+2. Cuenta SMTP institucional autorizada para envío de correos. Sin ella no se pueden probar las notificaciones. Los correos ya se mantienen como requisito.
+3. ¿Se aceptan fotos HEIC de iPhone? Hoy la API las rechaza con 400.
+4. ¿Cómo se hospeda la API? El límite de IIS de 30 MB corta antes que los 32 MB del límite de la API.
+5. ¿Cuentas para estudiantes? Hoy no hay, y David va a preguntar mejor antes de decidirlo.
+6. Fecha límite y qué se entrega al docente. Sin esto no se pueden poner fechas a las fases.
+7. Retención de la bitácora (resuelto el 2026-11-25 con decisión de David): el trigger `TR_Bitacora_Inmutable` bloquea todo `UPDATE` y `DELETE`; la única forma de borrar es `POST api/Bitacora/Purga`, solo para `SUPER_ADMIN`, que llama al procedimiento `dbo.usp_PurgarBitacora`. Ese procedimiento comprueba que quien purga sea un `SUPER_ADMIN` activo, desactiva el trigger, borra solo los registros de más de 2 años, lo vuelve a activar y deja una constancia permanente (quién, cuándo, cuántos, de qué fechas a qué fechas y por qué; también cuando no había nada que borrar) en la tabla `PurgasBitacora`, que también es inmutable. La cuenta SQL de la API solo necesita `GRANT EXECUTE ON dbo.usp_PurgarBitacora`, nunca `ALTER` sobre la tabla; la plantilla `docs/permisos-cuenta-api.sql` (verificada con un usuario de prueba) deja esa cuenta sin `ALTER`, `UPDATE` ni `DELETE` sobre `Bitacora` (sí puede insertar) y sin escritura sobre `PurgasBitacora`. Hay que correrla al desplegar con el usuario real: el repo no define esa cuenta. Los triggers no frenan a quien sea `db_owner`, así que esa cuenta no debe serlo. Alcance de la constancia: se escribe cuando la purga corre, también si no había nada que borrar; un fallo (timeout, deadlock) o un rechazo de validación revierte todo y no deja constancia en la base, solo en el log de la app. Lo borrado no se archiva: la constancia guarda el conteo y el rango de fechas, no las filas. La primera purga puede ser grande y bloquea las escrituras de la bitácora hasta terminar: correrla en una ventana de mantenimiento. Falta confirmar si "2 años" cumple la norma que aplique a la institución y si hay que archivar las filas antes de borrarlas.
+
+## 5. Riesgos
+
+- Los triggers de inmutabilidad con INSERT de EF y `OUTPUT` no están probados. Es lo primero de la fase 0.
+- Las pantallas por rol (fase 2) son el mayor volumen de trabajo y dependen de que la fase 1 esté estable.
+- Si el Encargado cambia el proceso de cierre, hay que rehacer el tramo 5.

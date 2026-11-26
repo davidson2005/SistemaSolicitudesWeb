@@ -17,12 +17,12 @@ namespace SistemaSolicitudesInfrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.13")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Area", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Auditoria.RegistroBitacora", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -30,7 +30,58 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Accion")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Clave")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Detalle")
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Entidad")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Fecha");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("Entidad", "Clave");
+
+                    b.ToTable("Bitacora", null, t =>
+                        {
+                            t.HasTrigger("TR_Bitacora_Inmutable");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Area", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AreaPadreId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("EdificioId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("JefeId")
                         .HasColumnType("int");
 
                     b.Property<string>("Nombre")
@@ -39,12 +90,19 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AreaPadreId");
+
                     b.HasIndex("EdificioId");
 
-                    b.ToTable("Areas");
+                    b.HasIndex("JefeId");
+
+                    b.ToTable("Areas", t =>
+                        {
+                            t.HasCheckConstraint("CK_Area_PadreDistinto", "[AreaPadreId] IS NULL OR [AreaPadreId] <> [Id]");
+                        });
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.CondicionHerramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Categoria", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -52,16 +110,42 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
-                        .HasColumnType("varchar(20)");
+                        .HasColumnType("varchar(50)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("CondicionesHerramienta");
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("Categorias");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Activo = true,
+                            Nombre = "Limpieza"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Activo = true,
+                            Nombre = "Jardinería"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Activo = true,
+                            Nombre = "Químicos"
+                        });
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Edificio", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Edificio", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -87,7 +171,44 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("Edificios");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.EstadoHerramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.TipoServicio", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("varchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TiposDeServicio");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.CondicionHerramienta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CondicionesHerramienta");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.EstadoHerramienta", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -104,7 +225,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("EstadosHerramienta");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Herramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.Herramienta", b =>
                 {
                     b.Property<int>("Cod_Herramientas")
                         .ValueGeneratedOnAdd()
@@ -116,6 +237,9 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("Cantidad")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CategoriaId")
                         .HasColumnType("int");
 
                     b.Property<int>("CondicionId")
@@ -136,21 +260,25 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .HasColumnType("varchar(20)");
 
                     b.Property<string>("Numero_Serie")
-                        .IsRequired()
                         .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Cod_Herramientas");
 
                     b.HasIndex("AreaId");
 
+                    b.HasIndex("CategoriaId");
+
                     b.HasIndex("CondicionId");
 
                     b.HasIndex("EstadoActualId");
 
-                    b.ToTable("Herramientas");
+                    b.ToTable("Herramientas", t =>
+                        {
+                            t.HasCheckConstraint("CK_Herramienta_NumeroSerie", "[Numero_Serie] IS NULL OR [Cantidad] = 1");
+                        });
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Material", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.Material", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -159,10 +287,18 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int>("CantidadDisponible")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<int>("CantidadMinima")
                         .HasColumnType("int");
+
+                    b.Property<int?>("CategoriaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -174,6 +310,11 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CategoriaId");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
                     b.ToTable("Materiales", t =>
                         {
                             t.HasCheckConstraint("CK_Material_CantidadDisponible", "[CantidadDisponible] >= 0");
@@ -182,7 +323,251 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.OrdenDeTrabajo", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.MovimientoInventario", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Cod_Herramientas")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("MaterialId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Cod_Herramientas");
+
+                    b.HasIndex("MaterialId");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("MovimientosInventario", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MovimientoInventario_Articulo", "([MaterialId] IS NULL AND [Cod_Herramientas] IS NOT NULL) OR ([MaterialId] IS NOT NULL AND [Cod_Herramientas] IS NULL)");
+
+                            t.HasCheckConstraint("CK_MovimientoInventario_Cantidad", "[Cantidad] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.CotizacionOrden", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HashSha256")
+                        .IsRequired()
+                        .HasColumnType("char(64)");
+
+                    b.Property<string>("NombreArchivo")
+                        .IsRequired()
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<int>("Num_Control")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Tamano")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TipoContenido")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NombreArchivo")
+                        .IsUnique();
+
+                    b.HasIndex("Num_Control")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("CotizacionesOrden", null, t =>
+                        {
+                            t.HasTrigger("TR_CotizacionesOrden_Inmutable");
+
+                            t.HasCheckConstraint("CK_Cotizacion_Tamano", "[Tamano] BETWEEN 1 AND 5242880");
+
+                            t.HasCheckConstraint("CK_Cotizacion_Tipo", "[TipoContenido] IN ('application/pdf', 'image/jpeg', 'image/png')");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.DecisionAutorizacion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("MontoAutorizado")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Motivo")
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Num_Control")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Partida")
+                        .HasColumnType("nvarchar(5)");
+
+                    b.Property<string>("Paso")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Resolucion")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Num_Control");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("DecisionesAutorizacion", null, t =>
+                        {
+                            t.HasTrigger("TR_DecisionesAutorizacion_Inmutable");
+
+                            t.HasCheckConstraint("CK_Decision_Monto", "[MontoAutorizado] IS NULL OR [MontoAutorizado] > 0");
+
+                            t.HasCheckConstraint("CK_Decision_Partida", "[Partida] IS NULL OR [Partida] LIKE '[0-9][0-9][0-9][0-9][0-9]'");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.Dictamen", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("CostoEstimado")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Num_Control")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Refacciones")
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("RequiereCompra")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("TecnicoId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Num_Control")
+                        .IsUnique();
+
+                    b.HasIndex("TecnicoId");
+
+                    b.ToTable("Dictamenes", null, t =>
+                        {
+                            t.HasTrigger("TR_Dictamenes_Inmutable");
+
+                            t.HasCheckConstraint("CK_Dictamen_Costo", "[RequiereCompra] = 0 OR [CostoEstimado] > 0");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.EvidenciaDictamen", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DictamenId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HashSha256")
+                        .IsRequired()
+                        .HasColumnType("char(64)");
+
+                    b.Property<string>("NombreArchivo")
+                        .IsRequired()
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<int>("Tamano")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TipoContenido")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DictamenId");
+
+                    b.HasIndex("NombreArchivo")
+                        .IsUnique();
+
+                    b.ToTable("EvidenciasDictamen", null, t =>
+                        {
+                            t.HasTrigger("TR_EvidenciasDictamen_Inmutable");
+
+                            t.HasCheckConstraint("CK_Evidencia_Tamano", "[Tamano] BETWEEN 1 AND 5242880");
+
+                            t.HasCheckConstraint("CK_Evidencia_Tipo", "[TipoContenido] IN ('image/jpeg', 'image/png')");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", b =>
                 {
                     b.Property<int>("Num_control")
                         .ValueGeneratedOnAdd()
@@ -193,7 +578,14 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Property<int?>("AprobadoPorId")
                         .HasColumnType("int");
 
-                    b.Property<int>("AreaId")
+                    b.Property<string>("Autorizacion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("NoRequiere");
+
+                    b.Property<int?>("DiasEstimados")
                         .HasColumnType("int");
 
                     b.Property<string>("Ejecucion")
@@ -201,6 +593,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("Estado")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasColumnType("nvarchar(25)");
 
@@ -217,11 +610,25 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(10)");
 
+                    b.Property<decimal?>("MontoAutorizado")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Partida")
+                        .HasColumnType("nvarchar(5)");
+
+                    b.Property<string>("Prioridad")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("Programa")
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("ProveedorExterno")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<int?>("TecnicoIdAsignado")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("TipoGestion")
@@ -236,7 +643,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("TrabajoRealizado")
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<int?>("UsuarioId_Verificador")
                         .HasColumnType("int");
@@ -244,8 +651,6 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.HasKey("Num_control");
 
                     b.HasIndex("AprobadoPorId");
-
-                    b.HasIndex("AreaId");
 
                     b.HasIndex("Folio_Solicitud");
 
@@ -255,10 +660,17 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
                     b.HasIndex("UsuarioId_Verificador");
 
-                    b.ToTable("OrdenesDeTrabajo");
+                    b.ToTable("OrdenesDeTrabajo", t =>
+                        {
+                            t.HasCheckConstraint("CK_Orden_DiasEstimados", "[DiasEstimados] IS NULL OR [DiasEstimados] BETWEEN 1 AND 365");
+
+                            t.HasCheckConstraint("CK_Orden_MontoAutorizado", "[MontoAutorizado] IS NULL OR [MontoAutorizado] > 0");
+
+                            t.HasCheckConstraint("CK_Orden_Partida", "[Partida] IS NULL OR [Partida] LIKE '[0-9][0-9][0-9][0-9][0-9]'");
+                        });
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.OrdenHerramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenHerramienta", b =>
                 {
                     b.Property<int>("Num_Control")
                         .HasColumnType("int");
@@ -295,7 +707,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("OrdenHerramientas");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.OrdenMaterial", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenMaterial", b =>
                 {
                     b.Property<int>("Num_Control")
                         .HasColumnType("int");
@@ -313,7 +725,56 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("OrdenMateriales");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Rol", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Solicitudes.Solicitud", b =>
+                {
+                    b.Property<string>("Folio")
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("AreaID_Solicitante")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Descripcion_Servicio")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("EdificioId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Ejecucion")
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("Estado")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("FechaRespuesta")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("Fecha_Elaboracion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LugarFalla")
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("MotivoRechazo")
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("UsuarioId_Solicitante")
+                        .HasColumnType("int");
+
+                    b.HasKey("Folio");
+
+                    b.HasIndex("AreaID_Solicitante");
+
+                    b.HasIndex("EdificioId");
+
+                    b.HasIndex("UsuarioId_Solicitante");
+
+                    b.ToTable("Solicitudes");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Rol", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -334,77 +795,46 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         new
                         {
                             Id = 1,
-                            RolNombre = "Administrador"
+                            RolNombre = "SUPER_ADMIN"
                         },
                         new
                         {
                             Id = 2,
-                            RolNombre = "Tecnico"
+                            RolNombre = "TECNICO"
                         },
                         new
                         {
                             Id = 3,
-                            RolNombre = "Encargado"
+                            RolNombre = "JEFE_EJECUTOR"
                         },
                         new
                         {
                             Id = 4,
-                            RolNombre = "Solicitante"
+                            RolNombre = "SOLICITANTE"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            RolNombre = "JEFE_AREA_SOLICITANTE"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            RolNombre = "JEFE_OFICINA"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            RolNombre = "SUBDIR_ADMIN"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            RolNombre = "FINANZAS"
                         });
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Solicitud", b =>
-                {
-                    b.Property<string>("Folio")
-                        .HasColumnType("nvarchar(10)");
-
-                    b.Property<int>("AreaID_Solicitante")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Descripcion_Servicio")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<string>("Estado")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<DateTime>("Fecha_Elaboracion")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("UsuarioId_Solicitante")
-                        .HasColumnType("int");
-
-                    b.HasKey("Folio");
-
-                    b.HasIndex("AreaID_Solicitante");
-
-                    b.HasIndex("UsuarioId_Solicitante");
-
-                    b.ToTable("Solicitudes");
-                });
-
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.TipoServicio", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("Activo")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Nombre")
-                        .IsRequired()
-                        .HasColumnType("varchar(50)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("TiposDeServicio");
-                });
-
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuario", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -455,28 +885,58 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("Usuarios");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Area", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Auditoria.RegistroBitacora", b =>
                 {
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Edificio", "Edificio")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Area", b =>
+                {
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.Area", "AreaPadre")
+                        .WithMany("Subareas")
+                        .HasForeignKey("AreaPadreId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.Edificio", "Edificio")
                         .WithMany("Areas")
                         .HasForeignKey("EdificioId");
 
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Jefe")
+                        .WithMany()
+                        .HasForeignKey("JefeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AreaPadre");
+
                     b.Navigation("Edificio");
+
+                    b.Navigation("Jefe");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Herramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.Herramienta", b =>
                 {
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Area", "Area")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.Area", "Area")
                         .WithMany("Herramientas")
                         .HasForeignKey("AreaId");
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.CondicionHerramienta", "Condicion")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.Categoria", "Categoria")
+                        .WithMany("Herramientas")
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Inventario.CondicionHerramienta", "Condicion")
                         .WithMany("Herramientas")
                         .HasForeignKey("CondicionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.EstadoHerramienta", "EstadoActual")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Inventario.EstadoHerramienta", "EstadoActual")
                         .WithMany("Herramientas")
                         .HasForeignKey("EstadoActualId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -484,49 +944,146 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
                     b.Navigation("Area");
 
+                    b.Navigation("Categoria");
+
                     b.Navigation("Condicion");
 
                     b.Navigation("EstadoActual");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.OrdenDeTrabajo", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.Material", b =>
                 {
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuario", "AprobadoPor")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.Categoria", "Categoria")
+                        .WithMany("Materiales")
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Categoria");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.MovimientoInventario", b =>
+                {
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Inventario.Herramienta", "Herramienta")
+                        .WithMany("Movimientos")
+                        .HasForeignKey("Cod_Herramientas")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Inventario.Material", "Material")
+                        .WithMany("Movimientos")
+                        .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Usuario")
+                        .WithMany("MovimientosInventario")
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Herramienta");
+
+                    b.Navigation("Material");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.CotizacionOrden", b =>
+                {
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", "Orden")
+                        .WithOne("Cotizacion")
+                        .HasForeignKey("SistemaSolicitudesCore.Entidades.Ordenes.CotizacionOrden", "Num_Control")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Orden");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.DecisionAutorizacion", b =>
+                {
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", "Orden")
+                        .WithMany("Decisiones")
+                        .HasForeignKey("Num_Control")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Orden");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.Dictamen", b =>
+                {
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", "Orden")
+                        .WithOne("Dictamen")
+                        .HasForeignKey("SistemaSolicitudesCore.Entidades.Ordenes.Dictamen", "Num_Control")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Tecnico")
+                        .WithMany()
+                        .HasForeignKey("TecnicoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Orden");
+
+                    b.Navigation("Tecnico");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.EvidenciaDictamen", b =>
+                {
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Ordenes.Dictamen", "Dictamen")
+                        .WithMany("Evidencias")
+                        .HasForeignKey("DictamenId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Dictamen");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", b =>
+                {
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "AprobadoPor")
                         .WithMany("OrdenesComoAprobador")
                         .HasForeignKey("AprobadoPorId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Area", "Area")
-                        .WithMany("OrdenesDeTrabajo")
-                        .HasForeignKey("AreaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Solicitud", "Solicitud")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Solicitudes.Solicitud", "Solicitud")
                         .WithMany("OrdenesDeTrabajo")
                         .HasForeignKey("Folio_Solicitud")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuario", "TecnicoAsignado")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "TecnicoAsignado")
                         .WithMany("OrdenesComoTecnico")
                         .HasForeignKey("TecnicoIdAsignado")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.TipoServicio", "TipoServicio")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.TipoServicio", "TipoServicio")
                         .WithMany("OrdenesDeTrabajo")
                         .HasForeignKey("TipoServicioId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuario", "Usuario_Verificador")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Usuario_Verificador")
                         .WithMany("OrdenesComoVerificador")
                         .HasForeignKey("UsuarioId_Verificador")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("AprobadoPor");
-
-                    b.Navigation("Area");
 
                     b.Navigation("Solicitud");
 
@@ -537,21 +1094,21 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Navigation("Usuario_Verificador");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.OrdenHerramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenHerramienta", b =>
                 {
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Herramienta", "Herramienta")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Inventario.Herramienta", "Herramienta")
                         .WithMany("OrdenHerramientas")
                         .HasForeignKey("Cod_Herramientas")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.OrdenDeTrabajo", "OrdenDeTrabajo")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", "OrdenDeTrabajo")
                         .WithMany("OrdenHerramientas")
                         .HasForeignKey("Num_Control")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuario", "Tecnico")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Tecnico")
                         .WithMany("HerramientasPrestadas")
                         .HasForeignKey("TecnicoId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -564,15 +1121,15 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Navigation("Tecnico");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.OrdenMaterial", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenMaterial", b =>
                 {
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Material", "Material")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Inventario.Material", "Material")
                         .WithMany("OrdenMateriales")
                         .HasForeignKey("MaterialId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.OrdenDeTrabajo", "OrdenDeTrabajo")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", "OrdenDeTrabajo")
                         .WithMany("OrdenMateriales")
                         .HasForeignKey("Num_Control")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -583,15 +1140,20 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Navigation("OrdenDeTrabajo");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Solicitud", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Solicitudes.Solicitud", b =>
                 {
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Area", "Area")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.Area", "Area")
                         .WithMany()
                         .HasForeignKey("AreaID_Solicitante")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuario", "Usuario_Solicitante")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.Edificio", "Edificio")
+                        .WithMany()
+                        .HasForeignKey("EdificioId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Usuario_Solicitante")
                         .WithMany("SolicitudesCreadas")
                         .HasForeignKey("UsuarioId_Solicitante")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -599,83 +1161,111 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
                     b.Navigation("Area");
 
+                    b.Navigation("Edificio");
+
                     b.Navigation("Usuario_Solicitante");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuario", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", b =>
                 {
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Area", null)
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.Area", "Area")
                         .WithMany("Usuarios")
                         .HasForeignKey("AreaId");
 
-                    b.HasOne("SistemaSolicitudesCore.Entidades.Rol", "Rol")
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Rol", "Rol")
                         .WithMany("Usuarios")
                         .HasForeignKey("RolId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("Area");
+
                     b.Navigation("Rol");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Area", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Area", b =>
                 {
                     b.Navigation("Herramientas");
 
-                    b.Navigation("OrdenesDeTrabajo");
+                    b.Navigation("Subareas");
 
                     b.Navigation("Usuarios");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.CondicionHerramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Categoria", b =>
                 {
                     b.Navigation("Herramientas");
+
+                    b.Navigation("Materiales");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Edificio", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Edificio", b =>
                 {
                     b.Navigation("Areas");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.EstadoHerramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.TipoServicio", b =>
+                {
+                    b.Navigation("OrdenesDeTrabajo");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.CondicionHerramienta", b =>
                 {
                     b.Navigation("Herramientas");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Herramienta", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.EstadoHerramienta", b =>
                 {
+                    b.Navigation("Herramientas");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.Herramienta", b =>
+                {
+                    b.Navigation("Movimientos");
+
                     b.Navigation("OrdenHerramientas");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Material", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.Material", b =>
                 {
+                    b.Navigation("Movimientos");
+
                     b.Navigation("OrdenMateriales");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.OrdenDeTrabajo", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.Dictamen", b =>
                 {
+                    b.Navigation("Evidencias");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", b =>
+                {
+                    b.Navigation("Cotizacion");
+
+                    b.Navigation("Decisiones");
+
+                    b.Navigation("Dictamen");
+
                     b.Navigation("OrdenHerramientas");
 
                     b.Navigation("OrdenMateriales");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Rol", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Solicitudes.Solicitud", b =>
+                {
+                    b.Navigation("OrdenesDeTrabajo");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Rol", b =>
                 {
                     b.Navigation("Usuarios");
                 });
 
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Solicitud", b =>
-                {
-                    b.Navigation("OrdenesDeTrabajo");
-                });
-
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.TipoServicio", b =>
-                {
-                    b.Navigation("OrdenesDeTrabajo");
-                });
-
-            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuario", b =>
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", b =>
                 {
                     b.Navigation("HerramientasPrestadas");
+
+                    b.Navigation("MovimientosInventario");
 
                     b.Navigation("OrdenesComoAprobador");
 

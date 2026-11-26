@@ -1,0 +1,74 @@
+/* Modal "Nueva solicitud" (Views/Admin/_ModalNuevaSolicitud.cshtml) */
+.FormatoEncabezado {
+    border: 2px solid rgb(24, 24, 62);
+    border-radius: 0.5rem;
+}
+
+.FormatoDivision {
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+@media (min-width: 768px) {
+    .FormatoDivision {
+        border-bottom: 0;
+        border-right: 1px solid var(--bs-border-color);
+    }
+}
+
+.FormatoTitulo {
+    color: rgb(24, 24, 62);
+    letter-spacing: 0.03em;
+}
+
+.FormatoCampo {
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.75rem;
+}
+
+    .FormatoCampo .form-label {
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+
+/* La validación del grupo de radios: se marca el contenedor y se muestra su mensaje */
+#nuevaTipoServicio.is-invalid {
+    border-color: var(--bs-danger);
+}
+
+    #nuevaTipoServicio.is-invalid .invalid-feedback {
+        display: block;
+    }
+
+.TipoServicio .btn {
+    min-width: 8rem;
+    border-color: rgb(24, 24, 62);
+    color: rgb(24, 24, 62);
+}
+
+.TipoServicio .btn-check:checked + .btn,
+.TipoServicio .btn:hover {
+    background-color: rgb(24, 24, 62);
+    color: #ffffff;
+}
+
+.BotonRegistrar {
+    background-color: rgb(24, 24, 62);
+    border-color: rgb(24, 24, 62);
+    color: #ffffff;
+}
+
+    .BotonRegistrar:hover, .BotonRegistrar:focus {
+        background-color: #ffffff;
+        border-color: rgb(24, 24, 62);
+        color: rgb(24, 24, 62);
+    }
+
+/* Con modal-dialog-scrollable el form debe ocupar el alto para que el cuerpo haga scroll */
+.FormularioNueva {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}

@@ -7,6 +7,7 @@ html, body {
     padding: 0;
     width: 100%;
     height: 100vh;
+    height: 100dvh; /* En celular, 100vh incluye la barra del navegador y corta el final */
     overflow: hidden; /* Evita que la página completa se desplace */
 }
 
@@ -15,6 +16,7 @@ html, body {
     display: flex;
     width: 100%;
     height: 100vh;
+    height: 100dvh;
     overflow: hidden; /* El scroll lo maneja solo .Admin-Page */
 }
 
@@ -23,19 +25,31 @@ html, body {
     background-color: rgb(24, 24, 62);
     width: min(100%, 300px);
     height: 100vh;
+    height: 100dvh;
     padding: 1.2rem;
     display: flex;
     flex-direction: column;
     flex-shrink: 0; /* Asegura que el menú nunca se encoja */
     overflow: hidden; /* El menú queda fijo, sin scroll */
+    transition: width 0.25s ease, padding 0.25s ease;
+}
+
+/* Menú oculto (botón de la barra superior, Menu.js): el ancho pasa a 0 y .Admin-Page
+   (flex: 1) ocupa ese espacio. La clase va en <html> para aplicarse antes del primer pintado */
+.menu-oculto .Container {
+    width: 0;
+    padding-left: 0;
+    padding-right: 0;
 }
 
 .Menu {
     display: flex;
     flex-direction: column;
     height: 100%;
+    min-width: calc(300px - 2.4rem); /* Ancho fijo: al ocultarse no se reacomoda el texto */
 
     .Encabezado {
+        position: relative;
         color: white;
         text-align: center;
         margin-bottom: 1.5rem;
@@ -103,6 +117,7 @@ html, body {
 .Admin-Page {
     flex: 1 1 auto; /* Ocupa el 100% del espacio sobrante a la derecha */
     height: 100vh;
+    height: 100dvh;
     margin: 0;
     padding: 0;
     display: flex;
@@ -124,9 +139,39 @@ html, body {
     background-color: white;
     border-bottom: 1px solid #e5e7eb;
 
+    /* Botón del menú + buscador, a la izquierda */
+    .Barra-Izquierda {
+        flex: 0 1 520px;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .Boton-Menu {
+        flex-shrink: 0;
+        width: 38px;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: #111827;
+        font-size: 1.4rem;
+        padding: 0;
+
+        &:hover,
+        &:focus-visible {
+            background-color: #f3f4f6;
+        }
+    }
+
     .Buscador {
         position: relative;
-        flex: 0 1 460px;
+        flex: 1 1 auto;
+        min-width: 0;
         display: flex;
         align-items: center;
         gap: 0.6rem;
@@ -283,4 +328,112 @@ html, body {
     color: #000000;
 }
 
+/* ===== Celular: la barra superior le deja el espacio al buscador ===== */
+@media (max-width: 767.98px) {
+    .Barra-Superior {
+        gap: 0.75rem;
+        padding: 0.6rem 1rem;
 
+        /* El buscador toma todo lo que sobra en lugar de quedarse en 0 */
+        .Barra-Izquierda {
+            flex: 1 1 auto;
+            gap: 0.5rem;
+        }
+
+        .Buscador {
+            padding: 0.45rem 0.7rem;
+
+            input {
+                font-size: 16px; /* con menos de 16px el celular hace zoom al escribir */
+            }
+        }
+
+        /* Los resultados pueden ser más anchos que el buscador */
+        .Resultados-Busqueda {
+            right: auto;
+            width: min(90vw, 360px);
+        }
+
+        .Barra-Acciones {
+            gap: 0.75rem;
+            flex-shrink: 0;
+        }
+
+        /* Nombre y rol no caben: queda solo el avatar */
+        .Usuario-Datos {
+            display: none;
+        }
+    }
+}
+
+/* Botón para cerrar y fondo del menú: solo existen en celular */
+.Cerrar-Menu,
+.Fondo-Menu {
+    display: none;
+}
+
+/* ===== Celular: el menú es un panel encima del contenido =====
+   Así no empuja la barra superior y el botón ☰ siempre queda visible.
+   Arranca cerrado; .menu-abierto-movil (Menu.js) lo abre. La preferencia de laptop (.menu-oculto) no aplica aquí. */
+@media (max-width: 767.98px) {
+    .Container,
+    .menu-oculto .Container {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 1045;
+        width: min(82vw, 300px);
+        padding: 1.2rem;
+        overflow-y: auto; /* si la pantalla es baja, el menú hace scroll y "Cerrar sesión" se alcanza */
+        transform: translateX(-100%);
+        transition: transform 0.25s ease;
+    }
+
+    .menu-abierto-movil .Container {
+        transform: translateX(0);
+        box-shadow: 8px 0 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .Menu {
+        min-width: 0;
+        height: auto;
+        min-height: 100%;
+    }
+
+    .Cerrar-Menu {
+        position: absolute;
+        top: -0.4rem;
+        right: -0.4rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: white;
+        font-size: 1.1rem;
+
+        &:hover,
+        &:focus-visible {
+            background-color: rgba(255, 255, 255, 0.12);
+        }
+    }
+
+    .Menu .Encabezado {
+        padding: 0 2rem; /* deja lugar al botón de cerrar */
+    }
+
+    .Fondo-Menu {
+        position: fixed;
+        inset: 0;
+        z-index: 1040;
+        background-color: rgba(15, 23, 42, 0.45);
+    }
+
+    .menu-abierto-movil .Fondo-Menu {
+        display: block;
+    }
+}

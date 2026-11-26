@@ -1,113 +1,59 @@
-﻿using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Mvc;
-using SistemaSolicitudesWeb.Services.Api;
-using SistemaSolicitudesWeb.Services.Api.Dtos;
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using SistemaSolicitudesWeb.Constantes;
+using SistemaSolicitudesWeb.Services.Login;
 using SistemaSolicitudesWeb.ViewModels.LoginViewModels;
-using System.Security.Claims;
 namespace SistemaSolicitudesWeb.Controllers.Login
 {
     public class LoginController : Controller
     {
-        private readonly IApiService _apiService;
+        private readonly ILoginService _loginService;
 
-        public LoginController(IApiService apiService)
+        public LoginController(ILoginService loginService)
         {
-            _apiService = apiService;
+            _loginService = loginService;
         }
 
         [HttpGet]
-        public IActionResult Index()
+        public IActionResult Index(bool demasiadosIntentos = false)
         {
+            // Llega aquí cuando el límite de peticiones de Program.cs rechazó el envío
+            if (demasiadosIntentos)
+                ModelState.AddModelError(string.Empty, "Demasiados intentos de inicio de sesión. Espera un minuto e intenta de nuevo.");
+
             return View();
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Index(ViewModelsLogin model)
+        [EnableRateLimiting("login")]
+        public async Task<IActionResult> Index(ViewModelsLogin model, CancellationToken cancellationToken)
         {
-            // Validar el modelo
             if (!ModelState.IsValid)
+                return View(model);
+
+            // LoginService habla con la API e inicia la sesión; aquí solo se decide a dónde ir
+            var resultado = await _loginService.IniciarSesionAsync(model.Email, model.Password, model.Rol, cancellationToken);
+
+            if (!resultado.Exito)
             {
+                ModelState.AddModelError(string.Empty, resultado.Error!);
                 return View(model);
             }
 
-            var loginData = new
-            {
-                Correo = model.Email,
-                Contrasena = model.Password,
-                Rol = model.Rol?.Trim() // Aseguramos que no haya espacios en blanco
-            };
-
-            // ApiService se encarga de la URL base, el JSON y los errores de conexión
-            var resultado = await _apiService.PostAsync("api/Authenthi/Login", loginData);
-
-            if (resultado.SinConexion)
-            {
-                ModelState.AddModelError(string.Empty, "No se pudo conectar con el servidor. Intenta de nuevo más tarde.");
-                return View(model);
-            }
-
-            // La lectura del JSON no distingue mayúsculas/minúsculas ('token' o 'Token')
-            var login = resultado.Exito ? resultado.Leer<LoginRespuestaDto>() : null;
-            var token = login?.Token;
-
-            if (resultado.Exito)
-            {
-                if (!string.IsNullOrEmpty(token))
-                {
-                    // Extraer los datos del objeto usuario retornado por la API
-                    string rol = login!.User?.Rol ?? string.Empty;
-                    string nombre = login.User?.Nombre ?? string.Empty;
-                    string correo = login.User?.Correo ?? string.Empty;
-
-                    string rolNormalizado = rol?.Trim().ToUpperInvariant() ?? string.Empty;
-
-                    // 1. CREAR LOS CLAIMS QUE RECONOCERÁ [Authorize] EN MVC
-                    var claims = new List<Claim>
-                    {
-                        new Claim(ClaimTypes.Name, string.IsNullOrEmpty(nombre) ? model.Email : nombre),
-                        new Claim(ClaimTypes.Email, string.IsNullOrEmpty(correo) ? model.Email : correo),
-                        new Claim(ClaimTypes.Role, rolNormalizado), // Debe coincidir con "ADMINISTRADOR"
-                        new Claim("JWToken", token) // Mantenemos el JWT disponible si lo necesitas para llamadas HTTP a la API
-                    };
-
-                    var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-
-                    var authProperties = new AuthenticationProperties
-                    {
-                        IsPersistent = true,
-                        ExpiresUtc = DateTimeOffset.UtcNow.AddHours(8)
-                    };
-
-                    // 2. INICIAR LA SESIÓN EN EL CONTEXTO MVC (Crea la cookie de autenticación cifrada)
-                    await HttpContext.SignInAsync(
-                        CookieAuthenticationDefaults.AuthenticationScheme,
-                        new ClaimsPrincipal(claimsIdentity),
-                        authProperties);
-
-                    // 3. REDIRIGIR AL CONTROLADOR CORRESPONDIENTE
-                    return rolNormalizado switch
-                    {
-                        "ADMINISTRADOR" => RedirectToAction("DashBoardPrincipal", "Admin"),
-                        "TECNICO" => RedirectToAction("Index", "Tecnico"),
-                        "ENCARGADO" => RedirectToAction("Index", "Encargado"),
-                        _ => RedirectToAction("Index", "Login")
-                    };
-
-                }
-            }
-
-            ModelState.AddModelError(string.Empty, "Correo, contraseña o rol incorrectos.");
-            return View(model);
+            // LoginService ya rechazó los roles sin destino, y ambos leen Roles.Destinos
+            var destino = Roles.Destinos[resultado.Rol];
+            return RedirectToAction(destino.Accion, destino.Controlador);
         }
 
-        [HttpGet]
-        public IActionResult AccesoDenegado()
+        // POST para que un enlace o imagen de otro sitio no pueda cerrar la sesión
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CerrarSesion()
         {
-            return View();
+            await _loginService.CerrarSesionAsync();
+            return RedirectToAction("Index");
         }
-
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()

@@ -1,0 +1,72 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "${workspaceFolder}/SistemaSolicitudesWeb.slnx"],
+      "problemMatcher": "$msCompile",
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "test",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["test", "${workspaceFolder}/SistemaSolicitudes.Tests/SistemaSolicitudes.Tests.csproj"],
+      "problemMatcher": "$msCompile",
+      "group": "test"
+    },
+    {
+      "label": "watch API",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["watch", "run", "--project", "${workspaceFolder}/SolicitudesApiWeb/SolicitudesApiWeb.csproj", "--launch-profile", "https"],
+      "isBackground": true,
+      "presentation": { "panel": "dedicated" },
+      "problemMatcher": {
+        "owner": "dotnet-watch",
+        "pattern": { "regexp": "^(.*)\\((\\d+),(\\d+)\\): (error|warning) (.*)$", "file": 1, "line": 2, "column": 3, "severity": 4, "message": 5 },
+        "background": { "activesBegin": true, "beginsPattern": "dotnet watch", "endsPattern": "Now listening on|Application started" }
+      }
+    },
+    {
+      "label": "watch Web",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["watch", "run", "--project", "${workspaceFolder}/SistemaSolicitudesWeb/SistemaSolicitudesWeb.csproj", "--launch-profile", "https"],
+      "isBackground": true,
+      "presentation": { "panel": "dedicated" },
+      "problemMatcher": {
+        "owner": "dotnet-watch",
+        "pattern": { "regexp": "^(.*)\\((\\d+),(\\d+)\\): (error|warning) (.*)$", "file": 1, "line": 2, "column": 3, "severity": 4, "message": 5 },
+        "background": { "activesBegin": true, "beginsPattern": "dotnet watch", "endsPattern": "Now listening on|Application started" }
+      }
+    },
+    {
+      "label": "watch API + Web",
+      "dependsOn": ["watch API", "watch Web"],
+      // En orden: la Web arranca cuando la API ya escucha (si compilan a la vez chocan en Core/Application)
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "agregar migracion",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["ef", "migrations", "add", "${input:nombreMigracion}",
+               "-p", "SistemaSolicitudesInfrastructure", "-s", "SolicitudesApiWeb"],
+      "problemMatcher": []
+    },
+    {
+      "label": "actualizar base de datos",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["ef", "database", "update", "-p", "SistemaSolicitudesInfrastructure", "-s", "SolicitudesApiWeb"],
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    { "id": "nombreMigracion", "type": "promptString", "description": "Nombre de la migración" }
+  ]
+}

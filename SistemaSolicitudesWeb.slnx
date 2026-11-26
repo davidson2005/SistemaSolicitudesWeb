@@ -1,6 +1,8 @@
 <Solution>
+  <Project Path="SistemaSolicitudesApplication/SistemaSolicitudesApplication.csproj" />
   <Project Path="SistemaSolicitudesCore/SistemaSolicitudesCore.csproj" />
   <Project Path="SistemaSolicitudesInfrastructure/SistemaSolicitudesInfrastructure.csproj" />
+  <Project Path="SistemaSolicitudes.Tests/SistemaSolicitudes.Tests.csproj" />
   <Project Path="SistemaSolicitudesWeb/SistemaSolicitudesWeb.csproj" />
   <Project Path="SolicitudesApiWeb/SolicitudesApiWeb.csproj" />
 </Solution>

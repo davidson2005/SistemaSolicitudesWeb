@@ -1,0 +1,132 @@
+﻿@* Modal "Nueva solicitud" basado en el formato en papel ITC-AD-PO-01-002.
+   Se incluye en DashBoardPrincipal y Solicitudes; lo maneja wwwroot/js/Admin/NuevaSolicitud.js.
+   El folio, la fecha de elaboración y el estado los asigna la API al registrar. *@
+
+<link rel="stylesheet" href="~/css/Admin/NuevaSolicitud.css" asp-append-version="true" />
+
+<div class="modal fade" id="modalNuevaSolicitud" tabindex="-1" aria-labelledby="modalNuevaTitulo" aria-hidden="true"
+     data-bs-backdrop="static"
+     data-url-areas="@Url.Action("ObtenerAreas", "Admin")"
+     data-url-edificios="@Url.Action("ObtenerEdificios", "Admin")"
+     data-url-crear="@Url.Action("CrearSolicitud", "Admin")">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="modalNuevaTitulo">Nueva solicitud</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <!-- Formulario -->
+            <form id="formNuevaSolicitud" class="FormularioNueva" novalidate>
+                <div class="modal-body">
+                    @Html.AntiForgeryToken()
+
+                    <!-- Encabezado del formato -->
+                    <div class="FormatoEncabezado row g-0 mb-3">
+                        <div class="col-md-8 p-2 FormatoDivision">
+                            <div class="fw-semibold">Formato para Solicitud de Mantenimiento Correctivo</div>
+                            <div class="small text-muted">Referencia a la Norma ISO 9001:2015 7.1.3, 7.1.4</div>
+                        </div>
+                        <div class="col-md-4 p-2 small">
+                            <div>Código: ITC-AD-PO-01-002</div>
+                            <div class="text-muted">Revisión: 3</div>
+                        </div>
+                    </div>
+
+                    <h6 class="text-center fw-bold mb-1 FormatoTitulo">SOLICITUD DE MANTENIMIENTO CORRECTIVO</h6>
+                    <div class="d-flex justify-content-between flex-wrap gap-2 small mb-3">
+                        <span class="text-muted">Recursos Materiales y Servicios · Mantenimiento de Equipo</span>
+                        <span>Folio: <span class="fw-semibold">se asigna al registrar</span></span>
+                    </div>
+
+                    <!-- Aquí la elige SUPER_ADMIN (registra para un área distinta de la suya). Si algún día este modal lo usan otros roles,
+                         ocultar este campo y no mandarlo: la API usa el área del usuario y lo ignora -->
+                    <div class="FormatoCampo">
+                        <label for="nuevaArea" class="form-label">Área solicitante (quien reporta; su jefe la aprueba)</label>
+                        <select class="form-select" id="nuevaArea" required></select>
+                        <div class="invalid-feedback">Selecciona el área solicitante.</div>
+                    </div>
+
+                    <!-- Dónde está la falla: a qué espacio físico acude el personal -->
+                    <div class="row g-3 mt-0">
+                        <div class="col-md-6">
+                            <div class="FormatoCampo h-100">
+                                <label for="nuevaEdificio" class="form-label">Edificio donde está la falla</label>
+                                <select class="form-select" id="nuevaEdificio" required></select>
+                                <div class="invalid-feedback">Selecciona el edificio donde está la falla.</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="FormatoCampo h-100">
+                                <label for="nuevaLugar" class="form-label">Lugar de la falla</label>
+                                <input type="text" class="form-control" id="nuevaLugar" maxlength="100" required
+                                       placeholder="Aula, laboratorio, pasillo..." />
+                                <div class="invalid-feedback">Escribe el lugar de la falla.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <div class="FormatoCampo h-100">
+                                <!-- Siempre es quien inició sesión; la API lo toma del token, no de aquí -->
+                                <label for="nuevaSolicitante" class="form-label">Nombre del solicitante</label>
+                                <input type="text" class="form-control-plaintext" id="nuevaSolicitante" readonly value="@User.Identity?.Name" />
+                                <div class="small text-muted">@User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value</div>
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            <div class="FormatoCampo h-100">
+                                <label for="nuevaFecha" class="form-label">Fecha de elaboración</label>
+                                <input type="text" class="form-control-plaintext" id="nuevaFecha" readonly />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="FormatoCampo mt-3">
+                        <label for="nuevaDescripcion" class="form-label">Descripción del servicio solicitado o falla a reparar</label>
+                        <textarea class="form-control" id="nuevaDescripcion" rows="6" maxlength="500" required
+                                  placeholder="Describe el equipo o lugar, qué falla y desde cuándo"></textarea>
+                        <div class="invalid-feedback">Describe el servicio solicitado o la falla a reparar.</div>
+                        <div class="form-text text-end" id="nuevaContador">0 / 500</div>
+                    </div>
+
+                    <div class="FormatoCampo d-flex flex-wrap align-items-center gap-3" id="nuevaTipoServicio">
+                        <span class="form-label mb-0" id="nuevaTipoEtiqueta">Tipo de servicio</span>
+                        <div class="d-flex gap-2 TipoServicio" role="radiogroup" aria-labelledby="nuevaTipoEtiqueta">
+                            <!-- value = nombre de TipoEjecucion -->
+                            <input type="radio" class="btn-check" name="nuevaEjecucion" id="nuevaInterna" value="Interno" autocomplete="off">
+                            <label class="btn" for="nuevaInterna">Interna</label>
+                            <input type="radio" class="btn-check" name="nuevaEjecucion" id="nuevaExterna" value="Externo" autocomplete="off">
+                            <label class="btn" for="nuevaExterna">Externa</label>
+                        </div>
+                        <div class="invalid-feedback w-100 mt-0">Selecciona si el servicio es interno o externo.</div>
+                    </div>
+
+                    <div class="alert alert-danger small mb-0 d-none" id="nuevaError" role="alert"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn BotonRegistrar" id="btnRegistrarSolicitud">
+                        <i class="bi bi-send"></i> Registrar solicitud
+                    </button>
+                </div>
+            </form>
+
+            <!-- Confirmación -->
+            <div class="d-none" id="nuevaExito">
+                <div class="modal-body text-center py-5">
+                    <i class="bi bi-check-circle text-success display-5"></i>
+                    <h5 class="fw-bold mt-3 mb-1">Solicitud registrada</h5>
+                    <p class="text-muted mb-0">Folio <span class="fw-bold text-dark" id="nuevaFolio"></span>, en estado Pendiente.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" id="btnRegistrarOtra">Registrar otra</button>
+                    <button type="button" class="btn BotonRegistrar" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/Admin/NuevaSolicitud.js" asp-append-version="true"></script>
