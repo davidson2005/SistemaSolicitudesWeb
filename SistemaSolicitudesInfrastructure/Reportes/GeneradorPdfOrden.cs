@@ -47,7 +47,7 @@ namespace SistemaSolicitudesInfrastructure.Reportes
                         Dictamen(c, e);
                         Gasto(c, e);
                         Materiales(c, e);
-                        Conformidad(c, e);
+                        Cierre(c, e);
                         Historial(c, e);
                     });
 
@@ -164,14 +164,14 @@ namespace SistemaSolicitudesInfrastructure.Reportes
                     e.Materiales.Select(m => new[] { m.Nombre, m.Cantidad.ToString(), m.UnidadMedida }), "Sin material.", 9));
         }
 
-        private static void Conformidad(ColumnDescriptor c, ExpedienteOrdenDto e)
+        private static void Cierre(ColumnDescriptor c, ExpedienteOrdenDto e)
         {
-            Seccion(c, "Conformidad del solicitante", () =>
+            Seccion(c, "Cierre de la orden", () =>
             {
-                if (e.FechaConformidad is { } fecha && e.ConformidadPor is { } quien)
-                    Datos(c, ("Firmada por", quien), ("Fecha", Fecha(fecha)), ("Tipo de firma", "Electrónica: sesión iniciada y contraseña confirmada"));
+                if (e.FechaCierre is { } fecha && e.CerradaPor is { } quien)
+                    Datos(c, ("Cerrada por", quien), ("Fecha", Fecha(fecha)), ("Tipo de firma", "Electrónica: sesión iniciada y contraseña confirmada"));
                 else
-                    c.Item().Text("Pendiente: la orden todavía no se cierra con la conformidad.").FontColor(ColorSuave);
+                    c.Item().Text("Pendiente: la orden todavía no está cerrada.").FontColor(ColorSuave);
             });
         }
 

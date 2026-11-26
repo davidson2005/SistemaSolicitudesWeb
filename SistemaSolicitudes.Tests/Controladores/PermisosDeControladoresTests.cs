@@ -73,9 +73,9 @@ namespace SistemaSolicitudes.Tests.Controladores
             ["Ordenes.ReabrirAutorizacion"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
             ["Ordenes.CancelarPorRechazo"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
 
-            // La conformidad la firma quien levantó la solicitud (o el jefe de su área); el servicio comprueba que sea de él
-            ["Conformidad.Firmar"] = CreanSolicitudes,
-            ["Conformidad.Rechazar"] = CreanSolicitudes,
+            // El cierre lo hace el jefe ejecutor (el Encargado); el solicitante no cierra. El servicio vuelve a revisar rol y cuenta en la base
+            ["Cierre.Cerrar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+            ["Cierre.Rechazar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
         };
 
         private static IEnumerable<MethodInfo> Acciones() =>

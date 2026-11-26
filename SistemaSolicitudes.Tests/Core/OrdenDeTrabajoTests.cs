@@ -391,7 +391,7 @@ namespace SistemaSolicitudes.Tests.Core
             Assert.Throws<InvalidOperationException>(() => En(estado, AutorizacionOrden.Rechazada).CancelarPorRechazo());
         }
 
-        // ---------- Conformidad ----------
+        // ---------- Cierre ----------
 
         [Fact]
         public void CerrarGuardaQuienFirmoYCuando()
@@ -406,11 +406,11 @@ namespace SistemaSolicitudes.Tests.Core
         }
 
         [Fact]
-        public void RechazarLaConformidadDevuelveLaOrdenAEnProcesoSinFirma()
+        public void RechazarElCierreDevuelveLaOrdenAEnProcesoSinFirma()
         {
             var o = En(EstadoOrden.FinalizadaTecnico);
 
-            o.RechazarConformidad();
+            o.RechazarCierre();
 
             Assert.Equal(EstadoOrden.EnProceso, o.Estado);
             Assert.Null(o.FechaVerificacion);
@@ -418,13 +418,13 @@ namespace SistemaSolicitudes.Tests.Core
         }
 
         [Fact]
-        public void CerrarYRechazarLaConformidadSoloDesdeFinalizadaTecnico()
+        public void CerrarYRechazarElCierreSoloDesdeFinalizadaTecnico()
         {
             foreach (var origen in Enum.GetValues<EstadoOrden>().Where(e => e != EstadoOrden.FinalizadaTecnico))
             {
                 var o = En(origen);
                 Assert.Throws<InvalidOperationException>(() => o.Cerrar(10, Ahora));
-                Assert.Throws<InvalidOperationException>(() => o.RechazarConformidad());
+                Assert.Throws<InvalidOperationException>(() => o.RechazarCierre());
                 Assert.Equal(origen, o.Estado);
                 Assert.Null(o.UsuarioId_Verificador);
             }
@@ -446,7 +446,7 @@ namespace SistemaSolicitudes.Tests.Core
             o.Pausar();
             o.Reanudar();
             o.Finalizar("Listo");
-            o.RechazarConformidad();
+            o.RechazarCierre();
             o.Finalizar("Corregido");
             o.Cerrar(10, Ahora);
 

@@ -38,9 +38,9 @@ namespace SistemaSolicitudesApplication.Ordenes
 
         public List<OrdenMaterialDto> Materiales { get; set; } = new();
 
-        // La conformidad: null mientras la orden no esté cerrada
-        public string? ConformidadPor { get; set; }
-        public DateTime? FechaConformidad { get; set; }
+        // El cierre: null mientras la orden no esté cerrada
+        public string? CerradaPor { get; set; }
+        public DateTime? FechaCierre { get; set; }
 
         // Bitácora de la solicitud y de la orden juntas, en orden cronológico
         public List<RegistroHistorialDto> Historial { get; set; } = new();

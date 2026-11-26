@@ -4,7 +4,7 @@ Fecha: 2026-11-25. Rama `mejoras-arquitectura`.
 
 ## Intención
 
-Cuando el técnico ya está trabajando en una orden, necesita poder detenerla, retomarla y declararla terminada. Hoy la orden llega a `EnProceso` (camino A: al emitir el dictamen sin compra) y de ahí no se mueve; `TrabajoRealizado` existe en la entidad y nadie lo llena. Sin esto no se puede llegar a `FinalizadaTecnico`, que es la puerta del tramo 5 (conformidad del solicitante).
+Cuando el técnico ya está trabajando en una orden, necesita poder detenerla, retomarla y declararla terminada. Hoy la orden llega a `EnProceso` (camino A: al emitir el dictamen sin compra) y de ahí no se mueve; `TrabajoRealizado` existe en la entidad y nadie lo llena. Sin esto no se puede llegar a `FinalizadaTecnico`, que es la puerta del tramo 5 (cierre por el jefe ejecutor).
 
 ## Metas
 

@@ -89,7 +89,7 @@ namespace SistemaSolicitudesCore.Entidades.Ordenes
 
         public DateTime? FechaAprobacion { get; private set; }
 
-        // Los dos los fija Cerrar: quién firmó la conformidad y cuándo
+        // Los dos los fija Cerrar: quién cerró la orden (el jefe ejecutor) y cuándo
         public DateTime? FechaVerificacion { get; private set; }
 
         public int? UsuarioId_Verificador { get; private set; }
@@ -273,7 +273,7 @@ namespace SistemaSolicitudesCore.Entidades.Ordenes
             Estado = EstadoOrden.Cancelada;
         }
 
-        // ---------- Conformidad ----------
+        // ---------- Cierre ----------
 
         // FinalizadaTecnico -> Cerrada con quién firmó y cuándo
         public void Cerrar(int verificadorId, DateTime fecha)
@@ -286,11 +286,11 @@ namespace SistemaSolicitudesCore.Entidades.Ordenes
             UsuarioId_Verificador = verificadorId;
         }
 
-        // FinalizadaTecnico -> EnProceso: el solicitante no está conforme y el técnico vuelve a trabajarla
-        public void RechazarConformidad()
+        // FinalizadaTecnico -> EnProceso: el jefe ejecutor rechaza el cierre y el técnico vuelve a trabajarla
+        public void RechazarCierre()
         {
             if (Estado != EstadoOrden.FinalizadaTecnico)
-                throw new InvalidOperationException($"Solo se puede rechazar la conformidad de una orden que el técnico ya finalizó ({Estado}).");
+                throw new InvalidOperationException($"Solo se puede rechazar el cierre de una orden que el técnico ya finalizó ({Estado}).");
 
             Estado = EstadoOrden.EnProceso;
         }

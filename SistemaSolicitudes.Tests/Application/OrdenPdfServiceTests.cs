@@ -86,7 +86,7 @@ namespace SistemaSolicitudes.Tests.Application
                 Partida = autorizacion == AutorizacionOrden.Autorizada ? "35101" : null,
                 MontoAutorizado = autorizacion == AutorizacionOrden.Autorizada ? 1500.5m : null,
                 DiasEstimados = 3,
-                UsuarioId_Verificador = estado == EstadoOrden.Cerrada ? SolicitanteId : null,
+                UsuarioId_Verificador = estado == EstadoOrden.Cerrada ? JefeEjecutorId : null,
                 FechaVerificacion = estado == EstadoOrden.Cerrada ? Ahora : null
             });
 
@@ -161,8 +161,8 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Equal("No hay luz en el pasillo", x.DescripcionSolicitud);
             Assert.Equal("35101", x.Partida);
             Assert.Equal(1500.5m, x.MontoAutorizado);
-            Assert.Equal("Sol Prueba", x.ConformidadPor);
-            Assert.Equal(Ahora, x.FechaConformidad);
+            Assert.Equal("Jefe Prueba", x.CerradaPor);
+            Assert.Equal(Ahora, x.FechaCierre);
             Assert.Equal("Super Prueba", x.GeneradoPor);
             Assert.Equal(Ahora, x.Generado);
         }
@@ -179,8 +179,8 @@ namespace SistemaSolicitudes.Tests.Application
 
             Assert.Equal(texto, e.Generador.Recibido!.Estado);
             Assert.Equal("Por presupuesto", e.Generador.Recibido.Autorizacion);
-            Assert.Null(e.Generador.Recibido.ConformidadPor);
-            Assert.Null(e.Generador.Recibido.FechaConformidad);
+            Assert.Null(e.Generador.Recibido.CerradaPor);
+            Assert.Null(e.Generador.Recibido.FechaCierre);
         }
 
         [Fact]

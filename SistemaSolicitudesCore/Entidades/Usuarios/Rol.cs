@@ -31,9 +31,8 @@ namespace SistemaSolicitudesCore.Entidades.Usuarios
         public const string ResuelvenRechazo = SuperAdmin + "," + JefeEjecutor;   // reabrir o cancelar una autorización rechazada
         // Pausar, reanudar y finalizar: el técnico en las órdenes internas; el jefe ejecutor en las externas (el servicio decide cuál)
         public const string EjecutanOrden = SuperAdmin + "," + JefeEjecutor + "," + Tecnico;
-        // Conformidad del trabajo: el servicio comprueba que sea el solicitante, el jefe de su área o SUPER_ADMIN.
-        // Incluye TECNICO porque también crea solicitudes
-        public const string FirmanConformidad = SuperAdmin + "," + Solicitante + "," + Tecnico + "," + JefeAreaSolicitante;
+        // Cierre de la orden (David, 2026-11-26): lo hace el jefe ejecutor (el Encargado); el solicitante no cierra
+        public const string CierranOrden = SuperAdmin + "," + JefeEjecutor;
         public const string AsignanTecnico =SuperAdmin + "," + JefeEjecutor + "," + JefeOficina;
         public const string RechazanSolicitudes = SuperAdmin + "," + JefeEjecutor + "," + JefeAreaSolicitante;
 

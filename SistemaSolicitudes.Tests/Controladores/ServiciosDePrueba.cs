@@ -86,15 +86,15 @@ namespace SistemaSolicitudes.Tests.Controladores
         }
     }
 
-    internal sealed class ConformidadServiceDePrueba : IConformidadService
+    internal sealed class CierreServiceDePrueba : ICierreService
     {
-        public (int NumControl, string? Contrasena)? Firmada;
+        public (int NumControl, string? Contrasena)? Cerrada;
         public (int NumControl, string? Motivo)? Rechazada;
         public ResultadoServicio Resultado = ResultadoServicio.Ok();
 
-        public Task<ResultadoServicio> FirmarAsync(int numControl, string? contrasena)
+        public Task<ResultadoServicio> CerrarAsync(int numControl, string? contrasena)
         {
-            Firmada = (numControl, contrasena);
+            Cerrada = (numControl, contrasena);
             return Task.FromResult(Resultado);
         }
 

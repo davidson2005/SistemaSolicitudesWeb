@@ -40,7 +40,7 @@ namespace SistemaSolicitudes.Tests.Infrastructure
                 new DecisionAutorizacionDto { Paso = "Por presupuesto", Resolucion = "Aprobada", Usuario = "Finanzas", Fecha = Ahora, Motivo = "Flete", Partida = "35101", MontoAutorizado = 16000m }
             },
             Materiales = { new OrdenMaterialDto { Nombre = "Cable", Cantidad = 30, UnidadMedida = "Metro" } },
-            ConformidadPor = "María José Peña", FechaConformidad = Ahora,
+            CerradaPor = "María José Peña", FechaCierre = Ahora,
             Historial = Enumerable.Range(0, 120).Select(i => new RegistroHistorialDto
             {
                 Fecha = Ahora.AddMinutes(i), Ambito = i % 2 == 0 ? "Orden" : "Solicitud", Accion = "Trabajo finalizado", Usuario = "Juan", Detalle = i % 3 == 0 ? "Detalle ñ" : null

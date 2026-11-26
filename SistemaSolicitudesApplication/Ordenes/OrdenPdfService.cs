@@ -61,7 +61,7 @@ namespace SistemaSolicitudesApplication.Ordenes
                     o.Solicitud.LugarFalla,
                     FechaElaboracion = o.Solicitud.Fecha_Elaboracion,
                     Descripcion = o.Solicitud.Descripcion_Servicio,
-                    ConformidadPor = o.Usuario_Verificador == null ? null : o.Usuario_Verificador.Nombre + " " + o.Usuario_Verificador.Apellido,
+                    CerradaPor = o.Usuario_Verificador == null ? null : o.Usuario_Verificador.Nombre + " " + o.Usuario_Verificador.Apellido,
                     o.FechaVerificacion
                 })
                 .FirstOrDefaultAsync();
@@ -94,8 +94,8 @@ namespace SistemaSolicitudesApplication.Ordenes
                 DescripcionSolicitud = orden.Descripcion,
                 Partida = orden.Partida,
                 MontoAutorizado = orden.MontoAutorizado,
-                ConformidadPor = orden.ConformidadPor,
-                FechaConformidad = orden.FechaVerificacion,
+                CerradaPor = orden.CerradaPor,
+                FechaCierre = orden.FechaVerificacion,
                 GeneradoPor = generadoPor ?? string.Empty,
                 Generado = _reloj.GetLocalNow().DateTime
             };

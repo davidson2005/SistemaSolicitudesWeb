@@ -71,7 +71,7 @@ namespace SistemaSolicitudesCore.Entidades.Auditoria
         public const string AutorizacionRechazada = "Autorización rechazada";
         public const string AutorizacionReabierta = "Autorización reabierta";
         public const string OrdenCanceladaPorRechazo = "Orden cancelada por rechazo";
-        public const string ConformidadFirmada = "Conformidad firmada";
-        public const string ConformidadRechazada = "Conformidad rechazada";
+        public const string OrdenCerrada = "Orden cerrada";
+        public const string CierreRechazado = "Cierre rechazado";
     }
 }

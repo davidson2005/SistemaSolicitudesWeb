@@ -30,16 +30,16 @@ namespace SistemaSolicitudes.Tests.Application
             const string correo = "ana@t.mx";
 
             for (var i = 0; i < IntentosLoginService.MaximoIntentos; i++)
-                intentos.RegistrarFallo(correo, IIntentosLoginService.AmbitoConformidad);
+                intentos.RegistrarFallo(correo, IIntentosLoginService.AmbitoCierre);
 
-            Assert.NotNull(intentos.TiempoBloqueoRestante(correo, IIntentosLoginService.AmbitoConformidad));
+            Assert.NotNull(intentos.TiempoBloqueoRestante(correo, IIntentosLoginService.AmbitoCierre));
             // El login del mismo correo no se enteró
             Assert.Null(intentos.TiempoBloqueoRestante(correo));
             Assert.False(intentos.RegistrarFallo(correo));
 
             // Reiniciar un ámbito no toca el otro
-            intentos.Reiniciar(correo, IIntentosLoginService.AmbitoConformidad);
-            Assert.Null(intentos.TiempoBloqueoRestante(correo, IIntentosLoginService.AmbitoConformidad));
+            intentos.Reiniciar(correo, IIntentosLoginService.AmbitoCierre);
+            Assert.Null(intentos.TiempoBloqueoRestante(correo, IIntentosLoginService.AmbitoCierre));
         }
 
         [Fact]
@@ -47,11 +47,11 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var intentos = new IntentosLoginService(new MemoryCache(new MemoryCacheOptions()));
 
-            // Alguien teclea en el login el "correo" conformidad:ana@t.mx para tratar de bloquear la firma de ana@t.mx
+            // Alguien teclea en el login el "correo" cierre:ana@t.mx para tratar de bloquear el cierre de ana@t.mx
             for (var i = 0; i < IntentosLoginService.MaximoIntentos; i++)
-                intentos.RegistrarFallo("conformidad:ana@t.mx");
+                intentos.RegistrarFallo("cierre:ana@t.mx");
 
-            Assert.Null(intentos.TiempoBloqueoRestante("ana@t.mx", IIntentosLoginService.AmbitoConformidad));
+            Assert.Null(intentos.TiempoBloqueoRestante("ana@t.mx", IIntentosLoginService.AmbitoCierre));
             Assert.Null(intentos.TiempoBloqueoRestante("ana@t.mx"));
         }
 

@@ -90,8 +90,8 @@ namespace SistemaSolicitudesApplication.Ordenes
         public List<MaterialUsadoDto> Materiales { get; set; } = new();
     }
 
-    // La firma de la conformidad: se pide la contraseña otra vez para que una sesión abierta ajena no pueda firmar
-    public class FirmarConformidadDto
+    // El cierre de la orden: se pide la contraseña otra vez para que una sesión abierta ajena no pueda cerrar
+    public class CerrarOrdenDto
     {
         public string Contrasena { get; set; } = string.Empty;
     }

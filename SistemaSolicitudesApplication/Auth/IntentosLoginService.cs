@@ -4,10 +4,10 @@ namespace SistemaSolicitudesApplication.Auth
 {
     public interface IIntentosLoginService
     {
-        // Cada ámbito lleva sus propios contadores: los fallos al firmar una conformidad no bloquean el inicio de sesión
+        // Cada ámbito lleva sus propios contadores: los fallos de contraseña al cerrar una orden no bloquean el inicio de sesión
         // (ni al revés, aunque alguien escriba en el login un "correo" que imite la clave de otro ámbito)
         public const string AmbitoLogin = "login";
-        public const string AmbitoConformidad = "conformidad";
+        public const string AmbitoCierre = "cierre";
 
         // Tiempo que le falta al bloqueo del correo, o null si puede intentar
         TimeSpan? TiempoBloqueoRestante(string correo, string ambito = AmbitoLogin);
@@ -42,7 +42,7 @@ namespace SistemaSolicitudesApplication.Auth
             public DateTimeOffset? BloqueadoHasta;
         }
 
-        // Texto para el usuario bloqueado, con los minutos que le faltan (lo usan el login y la firma de conformidad)
+        // Texto para el usuario bloqueado, con los minutos que le faltan (lo usan el login y el cierre de la orden)
         public static string MensajeBloqueo(TimeSpan restante)
         {
             var minutos = Math.Max(1, (int)Math.Ceiling(restante.TotalMinutes));

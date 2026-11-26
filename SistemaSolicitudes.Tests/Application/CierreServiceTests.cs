@@ -5,25 +5,22 @@ using SistemaSolicitudesApplication.Auth;
 using SistemaSolicitudesApplication.Common;
 using SistemaSolicitudesApplication.Ordenes;
 using SistemaSolicitudesCore.Entidades.Auditoria;
-using SistemaSolicitudesCore.Entidades.Catalogos;
 using SistemaSolicitudesCore.Entidades.Ordenes;
-using SistemaSolicitudesCore.Entidades.Solicitudes;
 using SistemaSolicitudesCore.Entidades.Usuarios;
 using SistemaSolicitudesInfrastructure.Data;
 
 namespace SistemaSolicitudes.Tests.Application
 {
-    public class ConformidadServiceTests
+    public class CierreServiceTests
     {
         private const int NumControl = 1;
-        private const int SolicitanteId = 10;
-        private const int OtroSolicitanteId = 11;
-        private const int JefeDelAreaId = 20;
-        private const int JefeDeOtraAreaId = 21;
-        private const int TecnicoId = 30;
         private const int SuperAdminId = 1;
+        private const int SolicitanteId = 10;
+        private const int JefeAreaId = 20;
+        private const int TecnicoId = 30;
         private const int JefeEjecutorId = 40;
-        private const int AreaDelSolicitanteId = 2;      // subárea del área 1, que dirige JefeDelAreaId
+        private const int SubdirId = 50;
+        private const int FinanzasId = 60;
         private const string Contrasena = "Secreta1";
 
         // Hash de mentira: "hash:" más la contraseña
@@ -37,25 +34,24 @@ namespace SistemaSolicitudes.Tests.Application
             public bool EsHash(string valor) => valor.StartsWith("hash:");
         }
 
-        private sealed record Escenario(ConformidadService Servicio, AplicacionDbContext Contexto, IntentosLoginService Intentos);
+        private sealed record Escenario(CierreService Servicio, AplicacionDbContext Contexto, IntentosLoginService Intentos);
 
         private static string CorreoDe(int usuarioId) => $"u{usuarioId}@t.mx";
 
-        // Los usuarios de la tabla de arriba, el árbol de áreas (1 -> 2) y una solicitud del SolicitanteId en la subárea 2
-        // con su orden en el estado pedido. El servicio actúa como el usuario dado
-        private static Escenario Preparar(EstadoOrden estado = EstadoOrden.FinalizadaTecnico, int? usuarioId = SolicitanteId,
-            string? rolDelToken = Rol.Solicitante, string? rolEnLaBase = null, bool activo = true, AplicacionDbContext? contexto = null)
+        // Una orden en el estado pedido y un usuario de cada rol; el servicio actúa como el usuario dado
+        private static Escenario Preparar(EstadoOrden estado = EstadoOrden.FinalizadaTecnico, int? usuarioId = JefeEjecutorId,
+            string? rolDelToken = Rol.JefeEjecutor, string? rolEnLaBase = null, bool activo = true, AplicacionDbContext? contexto = null)
         {
             contexto ??= BaseDePrueba.Nueva();
             var roles = new Dictionary<string, Rol>();
             int rolId = 1;
-            foreach (var nombre in new[] { Rol.SuperAdmin, Rol.Solicitante, Rol.JefeAreaSolicitante, Rol.Tecnico, Rol.JefeEjecutor })
+            foreach (var nombre in new[] { Rol.SuperAdmin, Rol.Solicitante, Rol.JefeAreaSolicitante, Rol.Tecnico, Rol.JefeEjecutor, Rol.SubdirAdmin, Rol.Finanzas })
             {
                 roles[nombre] = new Rol { Id = rolId++, RolNombre = nombre };
                 contexto.Roles.Add(roles[nombre]);
             }
 
-            void Usuario(int id, string rol, bool estaActivo = true) => contexto.Usuarios.Add(new Usuario
+            void Usuario(int id, string rol) => contexto.Usuarios.Add(new Usuario
             {
                 Id = id,
                 Nombre = $"Usuario{id}",
@@ -64,18 +60,17 @@ namespace SistemaSolicitudes.Tests.Application
                 Contrasena = "hash:" + Contrasena,
                 RolId = roles[rol].Id,
                 Rol = roles[rol],
-                activo = estaActivo,
                 FechaCreacion = RelojDePrueba.Ahora
             });
-
-            // El que actúa puede tener en la base un rol distinto al de su token (se lo cambiaron) o estar dado de baja
             Usuario(SuperAdminId, Rol.SuperAdmin);
             Usuario(SolicitanteId, Rol.Solicitante);
-            Usuario(OtroSolicitanteId, Rol.Solicitante);
-            Usuario(JefeDelAreaId, Rol.JefeAreaSolicitante);
-            Usuario(JefeDeOtraAreaId, Rol.JefeAreaSolicitante);
+            Usuario(JefeAreaId, Rol.JefeAreaSolicitante);
             Usuario(TecnicoId, Rol.Tecnico);
             Usuario(JefeEjecutorId, Rol.JefeEjecutor);
+            Usuario(SubdirId, Rol.SubdirAdmin);
+            Usuario(FinanzasId, Rol.Finanzas);
+
+            // El que actúa puede tener en la base un rol distinto al de su token (se lo cambiaron) o estar dado de baja
             if (usuarioId is { } actua)
             {
                 var existente = contexto.Usuarios.Local.Single(u => u.Id == actua);
@@ -87,13 +82,6 @@ namespace SistemaSolicitudes.Tests.Application
                 }
             }
 
-            contexto.Areas.Add(new Area { Id = 1, Nombre = "Dirección", JefeId = JefeDelAreaId });
-            contexto.Areas.Add(new Area { Id = AreaDelSolicitanteId, Nombre = "Sistemas", AreaPadreId = 1 });
-            contexto.Areas.Add(new Area { Id = 3, Nombre = "Finanzas", JefeId = JefeDeOtraAreaId });
-
-            var solicitud = Solicitud.Crear("SOL-26-001", "No hay luz", AreaDelSolicitanteId, SolicitanteId,
-                TipoEjecucion.Interno, RelojDePrueba.Ahora, requiereAprobacion: false);
-            contexto.Solicitudes.Add(solicitud);
             contexto.OrdenesDeTrabajo.Add(new OrdenDePrueba
             {
                 Num_control = NumControl,
@@ -107,31 +95,31 @@ namespace SistemaSolicitudes.Tests.Application
             contexto.SaveChanges();
 
             var intentos = new IntentosLoginService(new MemoryCache(new MemoryCacheOptions()));
-            var servicio = new ConformidadService(contexto, new RelojDePrueba(), new UsuarioDePrueba(usuarioId, rolDelToken),
-                new HasherDePrueba(), intentos, NullLogger<ConformidadService>.Instance);
+            var servicio = new CierreService(contexto, new RelojDePrueba(), new UsuarioDePrueba(usuarioId, rolDelToken),
+                new HasherDePrueba(), intentos, NullLogger<CierreService>.Instance);
             return new Escenario(servicio, contexto, intentos);
         }
 
         private static OrdenDeTrabajo Orden(AplicacionDbContext contexto) =>
             contexto.OrdenesDeTrabajo.AsNoTracking().Single(o => o.Num_control == NumControl);
 
-        // ---------- Firmar ----------
+        // ---------- Cerrar ----------
 
         [Fact]
-        public async Task ElSolicitanteFirmaYLaOrdenQuedaCerradaConSuFirmaYSuRegistro()
+        public async Task ElJefeEjecutorCierraLaOrdenConSuFirmaYSuRegistro()
         {
             var e = Preparar();
 
-            var resultado = await e.Servicio.FirmarAsync(NumControl, Contrasena);
+            var resultado = await e.Servicio.CerrarAsync(NumControl, Contrasena);
 
             Assert.True(resultado.Exito);
             var orden = Orden(e.Contexto);
             Assert.Equal(EstadoOrden.Cerrada, orden.Estado);
             Assert.Equal(RelojDePrueba.Ahora, orden.FechaVerificacion);
-            Assert.Equal(SolicitanteId, orden.UsuarioId_Verificador);
+            Assert.Equal(JefeEjecutorId, orden.UsuarioId_Verificador);
             var registro = Assert.Single(e.Contexto.Bitacora);
-            Assert.Equal(AccionBitacora.ConformidadFirmada, registro.Accion);
-            Assert.Equal(SolicitanteId, registro.UsuarioId);
+            Assert.Equal(AccionBitacora.OrdenCerrada, registro.Accion);
+            Assert.Equal(JefeEjecutorId, registro.UsuarioId);
             Assert.Equal(EntidadBitacora.Orden, registro.Entidad);
             Assert.Equal("1", registro.Clave);
             Assert.Equal(RelojDePrueba.Ahora, registro.Fecha);
@@ -139,52 +127,30 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         [Fact]
-        public async Task ElJefeDelAreaDelSolicitanteFirmaYLaBitacoraDiceQueNoFueElSolicitante()
-        {
-            // JefeDelAreaId dirige el área 1; el solicitante está en la subárea 2
-            var e = Preparar(usuarioId: JefeDelAreaId, rolDelToken: Rol.JefeAreaSolicitante);
-
-            var resultado = await e.Servicio.FirmarAsync(NumControl, Contrasena);
-
-            Assert.True(resultado.Exito);
-            Assert.Equal(JefeDelAreaId, Orden(e.Contexto).UsuarioId_Verificador);
-            var registro = Assert.Single(e.Contexto.Bitacora);
-            Assert.Contains(Rol.JefeAreaSolicitante, registro.Detalle);
-            Assert.Contains("en lugar del solicitante", registro.Detalle);
-        }
-
-        [Fact]
-        public async Task SuperAdminTambienPuedeFirmar()
+        public async Task SuperAdminTambienPuedeCerrar()
         {
             var e = Preparar(usuarioId: SuperAdminId, rolDelToken: Rol.SuperAdmin);
 
-            Assert.True((await e.Servicio.FirmarAsync(NumControl, Contrasena)).Exito);
-            Assert.Equal(EstadoOrden.Cerrada, Orden(e.Contexto).Estado);
+            Assert.True((await e.Servicio.CerrarAsync(NumControl, Contrasena)).Exito);
+            Assert.Equal(SuperAdminId, Orden(e.Contexto).UsuarioId_Verificador);
         }
 
         [Theory]
-        [InlineData(OtroSolicitanteId, Rol.Solicitante)]          // otra persona sin relación con la orden
-        [InlineData(JefeDeOtraAreaId, Rol.JefeAreaSolicitante)]   // jefe de un área que no es la del solicitante
-        [InlineData(TecnicoId, Rol.Tecnico)]                      // el técnico de la orden tampoco firma su propio trabajo
-        public async Task QuienNoTieneRelacionConLaOrdenRecibeNoExisteYNadaCambia(int usuarioId, string rol)
+        [InlineData(SolicitanteId, Rol.Solicitante)]            // el solicitante ya no cierra (David, 2026-11-26)
+        [InlineData(JefeAreaId, Rol.JefeAreaSolicitante)]       // ni el jefe de su área
+        [InlineData(TecnicoId, Rol.Tecnico)]                    // ni el técnico: no cierra su propio trabajo
+        [InlineData(SubdirId, Rol.SubdirAdmin)]
+        [InlineData(FinanzasId, Rol.Finanzas)]
+        public async Task QuienNoEsJefeEjecutorNiAdministradorEsProhibidoYNadaCambia(int usuarioId, string rol)
         {
             var e = Preparar(usuarioId: usuarioId, rolDelToken: rol);
 
-            var resultado = await e.Servicio.FirmarAsync(NumControl, Contrasena);
+            var resultado = await e.Servicio.CerrarAsync(NumControl, Contrasena);
 
-            Assert.Equal(TipoError.NoEncontrado, resultado.Error);
+            Assert.Equal(TipoError.Prohibido, resultado.Error);
             Assert.Equal(EstadoOrden.FinalizadaTecnico, Orden(e.Contexto).Estado);
             Assert.Null(Orden(e.Contexto).FechaVerificacion);
             Assert.Empty(e.Contexto.Bitacora);
-        }
-
-        [Fact]
-        public async Task UnRolQueNoFirmaConformidadEsProhibidoAunqueSeaDeLaMismaCuenta()
-        {
-            var e = Preparar(usuarioId: JefeEjecutorId, rolDelToken: Rol.JefeEjecutor);
-
-            Assert.Equal(TipoError.Prohibido, (await e.Servicio.FirmarAsync(NumControl, Contrasena)).Error);
-            Assert.Equal(EstadoOrden.FinalizadaTecnico, Orden(e.Contexto).Estado);
         }
 
         [Fact]
@@ -192,25 +158,25 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var e = Preparar(usuarioId: null);
 
-            Assert.Equal(TipoError.NoAutorizado, (await e.Servicio.FirmarAsync(NumControl, Contrasena)).Error);
+            Assert.Equal(TipoError.NoAutorizado, (await e.Servicio.CerrarAsync(NumControl, Contrasena)).Error);
         }
 
         [Fact]
-        public async Task SiLaCuentaYaNoEstaActivaNoPuedeFirmarConUnTokenVigente()
+        public async Task SiLaCuentaYaNoEstaActivaNoPuedeCerrarConUnTokenVigente()
         {
             var e = Preparar(activo: false);
 
-            Assert.Equal(TipoError.NoAutorizado, (await e.Servicio.FirmarAsync(NumControl, Contrasena)).Error);
+            Assert.Equal(TipoError.NoAutorizado, (await e.Servicio.CerrarAsync(NumControl, Contrasena)).Error);
             Assert.Equal(EstadoOrden.FinalizadaTecnico, Orden(e.Contexto).Estado);
         }
 
         [Fact]
         public async Task SiLeCambiaronElRolEnLaBaseSuTokenViejoNoSirve()
         {
-            // El token dice SOLICITANTE pero en la base ya es TECNICO
-            var e = Preparar(rolDelToken: Rol.Solicitante, rolEnLaBase: Rol.Tecnico);
+            // El token dice JEFE_EJECUTOR pero en la base ya es TECNICO
+            var e = Preparar(rolDelToken: Rol.JefeEjecutor, rolEnLaBase: Rol.Tecnico);
 
-            Assert.Equal(TipoError.NoAutorizado, (await e.Servicio.FirmarAsync(NumControl, Contrasena)).Error);
+            Assert.Equal(TipoError.NoAutorizado, (await e.Servicio.CerrarAsync(NumControl, Contrasena)).Error);
             Assert.Equal(EstadoOrden.FinalizadaTecnico, Orden(e.Contexto).Estado);
         }
 
@@ -221,7 +187,7 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var e = Preparar();
 
-            Assert.Equal(TipoError.Invalido, (await e.Servicio.FirmarAsync(NumControl, contrasena)).Error);
+            Assert.Equal(TipoError.Invalido, (await e.Servicio.CerrarAsync(NumControl, contrasena)).Error);
             Assert.Equal(EstadoOrden.FinalizadaTecnico, Orden(e.Contexto).Estado);
         }
 
@@ -230,14 +196,14 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var e = Preparar();
 
-            var resultado = await e.Servicio.FirmarAsync(NumControl, new string('a', 257));
+            var resultado = await e.Servicio.CerrarAsync(NumControl, new string('a', 257));
 
             Assert.Equal(TipoError.Invalido, resultado.Error);
-            Assert.Null(e.Intentos.TiempoBloqueoRestante(CorreoDe(SolicitanteId), IIntentosLoginService.AmbitoConformidad));
-            // Pasarse de largo no cuenta como intento: con muchos así la firma correcta sigue funcionando
+            Assert.Null(e.Intentos.TiempoBloqueoRestante(CorreoDe(JefeEjecutorId), IIntentosLoginService.AmbitoCierre));
+            // Pasarse de largo no cuenta como intento: con muchos así el cierre correcto sigue funcionando
             // (257 es el primer largo que se rechaza; 256 todavía se compara con la contraseña guardada)
-            for (var i = 0; i < 6; i++) await e.Servicio.FirmarAsync(NumControl, new string('a', 257));
-            Assert.True((await e.Servicio.FirmarAsync(NumControl, Contrasena)).Exito);
+            for (var i = 0; i < 6; i++) await e.Servicio.CerrarAsync(NumControl, new string('a', 257));
+            Assert.True((await e.Servicio.CerrarAsync(NumControl, Contrasena)).Exito);
         }
 
         [Fact]
@@ -245,7 +211,7 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var e = Preparar();
 
-            var resultado = await e.Servicio.FirmarAsync(NumControl, "otra");
+            var resultado = await e.Servicio.CerrarAsync(NumControl, "otra");
 
             Assert.Equal(TipoError.Invalido, resultado.Error);
             Assert.Equal("La contraseña no es correcta.", resultado.Mensaje);
@@ -255,46 +221,46 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         [Fact]
-        public async Task AlQuintoFalloSeBloqueaLaFirmaPeroNoElInicioDeSesion()
+        public async Task AlQuintoFalloSeBloqueaElCierrePeroNoElInicioDeSesion()
         {
             var e = Preparar();
 
             for (var i = 1; i < IntentosLoginService.MaximoIntentos; i++)
-                Assert.Equal(TipoError.Invalido, (await e.Servicio.FirmarAsync(NumControl, "mala")).Error);
-            var quinto = await e.Servicio.FirmarAsync(NumControl, "mala");
+                Assert.Equal(TipoError.Invalido, (await e.Servicio.CerrarAsync(NumControl, "mala")).Error);
+            var quinto = await e.Servicio.CerrarAsync(NumControl, "mala");
 
             Assert.Equal(TipoError.DemasiadosIntentos, quinto.Error);
-            // Ya bloqueada: ni siquiera la contraseña correcta firma
-            Assert.Equal(TipoError.DemasiadosIntentos, (await e.Servicio.FirmarAsync(NumControl, Contrasena)).Error);
+            // Ya bloqueado: ni siquiera la contraseña correcta cierra
+            Assert.Equal(TipoError.DemasiadosIntentos, (await e.Servicio.CerrarAsync(NumControl, Contrasena)).Error);
             Assert.Equal(EstadoOrden.FinalizadaTecnico, Orden(e.Contexto).Estado);
             // El contador del login de la misma cuenta sigue en cero
-            Assert.Null(e.Intentos.TiempoBloqueoRestante(CorreoDe(SolicitanteId)));
+            Assert.Null(e.Intentos.TiempoBloqueoRestante(CorreoDe(JefeEjecutorId)));
         }
 
         [Fact]
-        public async Task LosFallosDelLoginNoBloqueanLaFirma()
+        public async Task LosFallosDelLoginNoBloqueanElCierre()
         {
             var e = Preparar();
 
             for (var i = 0; i < IntentosLoginService.MaximoIntentos; i++)
-                e.Intentos.RegistrarFallo(CorreoDe(SolicitanteId));
-            Assert.NotNull(e.Intentos.TiempoBloqueoRestante(CorreoDe(SolicitanteId)));
+                e.Intentos.RegistrarFallo(CorreoDe(JefeEjecutorId));
+            Assert.NotNull(e.Intentos.TiempoBloqueoRestante(CorreoDe(JefeEjecutorId)));
 
-            Assert.True((await e.Servicio.FirmarAsync(NumControl, Contrasena)).Exito);
+            Assert.True((await e.Servicio.CerrarAsync(NumControl, Contrasena)).Exito);
         }
 
         [Fact]
-        public async Task UnaFirmaCorrectaReiniciaElContadorDeFallos()
+        public async Task UnCierreCorrectoReiniciaElContadorDeFallos()
         {
             var e = Preparar();
-            var correo = CorreoDe(SolicitanteId);
+            var correo = CorreoDe(JefeEjecutorId);
             for (var i = 1; i < IntentosLoginService.MaximoIntentos; i++)
-                await e.Servicio.FirmarAsync(NumControl, "mala");
-            Assert.True((await e.Servicio.FirmarAsync(NumControl, Contrasena)).Exito);
+                await e.Servicio.CerrarAsync(NumControl, "mala");
+            Assert.True((await e.Servicio.CerrarAsync(NumControl, Contrasena)).Exito);
 
             // Si el contador no se hubiera reiniciado, el primero de estos ya sería el quinto fallo y bloquearía
             for (var i = 1; i < IntentosLoginService.MaximoIntentos; i++)
-                Assert.False(e.Intentos.RegistrarFallo(correo, IIntentosLoginService.AmbitoConformidad));
+                Assert.False(e.Intentos.RegistrarFallo(correo, IIntentosLoginService.AmbitoCierre));
         }
 
         [Theory]
@@ -305,11 +271,11 @@ namespace SistemaSolicitudes.Tests.Application
         [InlineData(EstadoOrden.EnPausa)]
         [InlineData(EstadoOrden.Cerrada)]
         [InlineData(EstadoOrden.Cancelada)]
-        public async Task FirmarFueraDeFinalizadaTecnicoEsConflicto(EstadoOrden estado)
+        public async Task CerrarFueraDeFinalizadaTecnicoEsConflicto(EstadoOrden estado)
         {
             var e = Preparar(estado);
 
-            var resultado = await e.Servicio.FirmarAsync(NumControl, Contrasena);
+            var resultado = await e.Servicio.CerrarAsync(NumControl, Contrasena);
 
             Assert.Equal(TipoError.Conflicto, resultado.Error);
             Assert.Equal(estado, Orden(e.Contexto).Estado);
@@ -321,27 +287,27 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var e = Preparar();
 
-            Assert.Equal(TipoError.NoEncontrado, (await e.Servicio.FirmarAsync(99, Contrasena)).Error);
+            Assert.Equal(TipoError.NoEncontrado, (await e.Servicio.CerrarAsync(99, Contrasena)).Error);
         }
 
         [Fact]
-        public async Task FirmarDosVecesNoCierraDosVeces()
+        public async Task CerrarDosVecesNoCierraDosVeces()
         {
             var e = Preparar();
 
-            Assert.True((await e.Servicio.FirmarAsync(NumControl, Contrasena)).Exito);
-            Assert.Equal(TipoError.Conflicto, (await e.Servicio.FirmarAsync(NumControl, Contrasena)).Error);
+            Assert.True((await e.Servicio.CerrarAsync(NumControl, Contrasena)).Exito);
+            Assert.Equal(TipoError.Conflicto, (await e.Servicio.CerrarAsync(NumControl, Contrasena)).Error);
             Assert.Single(e.Contexto.Bitacora);
         }
 
         [Fact]
-        public async Task SiOtraPeticionYaMovioLaOrdenElGuardadoDaConflictoSinLanzar()
+        public async Task UnaDbUpdateConcurrencyExceptionAlGuardarDaConflictoSinLanzar()
         {
             var contexto = new ContextoQueFalla(BaseDePrueba.Opciones());
             var e = Preparar(contexto: contexto);
             contexto.Falla = new DbUpdateConcurrencyException("otra petición");
 
-            var resultado = await e.Servicio.FirmarAsync(NumControl, Contrasena);
+            var resultado = await e.Servicio.CerrarAsync(NumControl, Contrasena);
 
             Assert.Equal(TipoError.Conflicto, resultado.Error);
             Assert.Contains("cambió", resultado.Mensaje);
@@ -354,7 +320,7 @@ namespace SistemaSolicitudes.Tests.Application
             var e = Preparar(contexto: contexto);
             contexto.Falla = new DbUpdateException("timeout", new Exception("detalle interno"));
 
-            var resultado = await e.Servicio.FirmarAsync(NumControl, Contrasena);
+            var resultado = await e.Servicio.CerrarAsync(NumControl, Contrasena);
 
             Assert.Equal(TipoError.Conflicto, resultado.Error);
             Assert.DoesNotContain("detalle interno", resultado.Mensaje);
@@ -375,16 +341,16 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Null(orden.FechaVerificacion);
             Assert.Null(orden.UsuarioId_Verificador);
             var registro = Assert.Single(e.Contexto.Bitacora);
-            Assert.Equal(AccionBitacora.ConformidadRechazada, registro.Accion);
+            Assert.Equal(AccionBitacora.CierreRechazado, registro.Accion);
             Assert.Equal("Sigue sin prender", registro.Detalle);
-            Assert.Equal(SolicitanteId, registro.UsuarioId);
+            Assert.Equal(JefeEjecutorId, registro.UsuarioId);
             Assert.Equal(RelojDePrueba.Ahora, registro.Fecha);
         }
 
         [Fact]
-        public async Task RechazarNoPideContrasenaYElJefeDelAreaTambienPuede()
+        public async Task RechazarNoPideContrasenaYSuperAdminTambienPuede()
         {
-            var e = Preparar(usuarioId: JefeDelAreaId, rolDelToken: Rol.JefeAreaSolicitante);
+            var e = Preparar(usuarioId: SuperAdminId, rolDelToken: Rol.SuperAdmin);
 
             Assert.True((await e.Servicio.RechazarAsync(NumControl, "Mal terminado")).Exito);
             Assert.Equal(EstadoOrden.EnProceso, Orden(e.Contexto).Estado);
@@ -416,20 +382,21 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         [Theory]
-        [InlineData(OtroSolicitanteId, Rol.Solicitante)]
-        [InlineData(JefeDeOtraAreaId, Rol.JefeAreaSolicitante)]
-        public async Task RechazarSinRelacionConLaOrdenEsNoEncontrado(int usuarioId, string rol)
+        [InlineData(SolicitanteId, Rol.Solicitante)]
+        [InlineData(JefeAreaId, Rol.JefeAreaSolicitante)]
+        [InlineData(TecnicoId, Rol.Tecnico)]
+        public async Task RechazarSinSerJefeEjecutorOAdministradorEsProhibido(int usuarioId, string rol)
         {
             var e = Preparar(usuarioId: usuarioId, rolDelToken: rol);
 
-            Assert.Equal(TipoError.NoEncontrado, (await e.Servicio.RechazarAsync(NumControl, "No")).Error);
+            Assert.Equal(TipoError.Prohibido, (await e.Servicio.RechazarAsync(NumControl, "No")).Error);
             Assert.Equal(EstadoOrden.FinalizadaTecnico, Orden(e.Contexto).Estado);
         }
 
         [Fact]
         public async Task RechazarConElRolCambiadoEnLaBaseNoSirve()
         {
-            var e = Preparar(rolDelToken: Rol.Solicitante, rolEnLaBase: Rol.Tecnico);
+            var e = Preparar(rolDelToken: Rol.JefeEjecutor, rolEnLaBase: Rol.Tecnico);
 
             Assert.Equal(TipoError.NoAutorizado, (await e.Servicio.RechazarAsync(NumControl, "No")).Error);
         }
@@ -448,7 +415,7 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         [Fact]
-        public async Task TrasUnRechazoElTecnicoPuedeVolverAFinalizarYElSolicitanteFirmar()
+        public async Task TrasUnRechazoElTecnicoPuedeVolverAFinalizarYElJefeEjecutorCerrar()
         {
             var e = Preparar();
 
@@ -459,7 +426,7 @@ namespace SistemaSolicitudes.Tests.Application
             orden.Finalizar("Corregido");
             await e.Contexto.SaveChangesAsync();
 
-            Assert.True((await e.Servicio.FirmarAsync(NumControl, Contrasena)).Exito);
+            Assert.True((await e.Servicio.CerrarAsync(NumControl, Contrasena)).Exito);
             Assert.Equal(EstadoOrden.Cerrada, Orden(e.Contexto).Estado);
             Assert.Equal(2, e.Contexto.Bitacora.Count());
         }

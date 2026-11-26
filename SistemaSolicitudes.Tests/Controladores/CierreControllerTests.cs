@@ -5,25 +5,25 @@ using SolicitudesApiWeb.Controllers;
 
 namespace SistemaSolicitudes.Tests.Controladores
 {
-    public class ConformidadControllerTests
+    public class CierreControllerTests
     {
         [Fact]
-        public async Task FirmarReenviaLaContrasenaDelCuerpoYResponde204()
+        public async Task CerrarReenviaLaContrasenaDelCuerpoYResponde204()
         {
-            var servicio = new ConformidadServiceDePrueba();
-            var controlador = new ConformidadController(servicio);
+            var servicio = new CierreServiceDePrueba();
+            var controlador = new CierreController(servicio);
 
-            var respuesta = await controlador.Firmar(12, new FirmarConformidadDto { Contrasena = "Secreta1" });
+            var respuesta = await controlador.Cerrar(12, new CerrarOrdenDto { Contrasena = "Secreta1" });
 
             Assert.IsType<NoContentResult>(respuesta);
-            Assert.Equal((12, "Secreta1"), servicio.Firmada);
+            Assert.Equal((12, "Secreta1"), servicio.Cerrada);
         }
 
         [Fact]
         public async Task RechazarReenviaElMotivoDelCuerpo()
         {
-            var servicio = new ConformidadServiceDePrueba();
-            var controlador = new ConformidadController(servicio);
+            var servicio = new CierreServiceDePrueba();
+            var controlador = new CierreController(servicio);
 
             Assert.IsType<NoContentResult>(await controlador.Rechazar(12, new MotivoDto { Motivo = "Sigue goteando" }));
 
@@ -33,13 +33,13 @@ namespace SistemaSolicitudes.Tests.Controladores
         [Fact]
         public async Task UnCuerpoVacioLlegaAlServicioComoNuloEnVezDeRomperse()
         {
-            var servicio = new ConformidadServiceDePrueba();
-            var controlador = new ConformidadController(servicio);
+            var servicio = new CierreServiceDePrueba();
+            var controlador = new CierreController(servicio);
 
-            await controlador.Firmar(1, null!);
+            await controlador.Cerrar(1, null!);
             await controlador.Rechazar(1, null!);
 
-            Assert.Null(servicio.Firmada!.Value.Contrasena);
+            Assert.Null(servicio.Cerrada!.Value.Contrasena);
             Assert.Null(servicio.Rechazada!.Value.Motivo);
         }
 
@@ -50,7 +50,7 @@ namespace SistemaSolicitudes.Tests.Controladores
         [InlineData(TipoError.NoAutorizado, typeof(UnauthorizedObjectResult))]
         public async Task LosErroresDelServicioLleganConSuCodigoHttp(TipoError error, Type esperado)
         {
-            var servicio = new ConformidadServiceDePrueba
+            var servicio = new CierreServiceDePrueba
             {
                 Resultado = error switch
                 {
@@ -61,15 +61,15 @@ namespace SistemaSolicitudes.Tests.Controladores
                 }
             };
 
-            Assert.IsType(esperado, await new ConformidadController(servicio).Firmar(1, new FirmarConformidadDto { Contrasena = "a" }));
+            Assert.IsType(esperado, await new CierreController(servicio).Cerrar(1, new CerrarOrdenDto { Contrasena = "a" }));
         }
 
         [Fact]
         public async Task ElBloqueoPorIntentosLlegaComo429()
         {
-            var servicio = new ConformidadServiceDePrueba { Resultado = ResultadoServicio.DemasiadosIntentos("Espera.") };
+            var servicio = new CierreServiceDePrueba { Resultado = ResultadoServicio.DemasiadosIntentos("Espera.") };
 
-            var respuesta = Assert.IsType<ObjectResult>(await new ConformidadController(servicio).Firmar(1, new FirmarConformidadDto { Contrasena = "a" }));
+            var respuesta = Assert.IsType<ObjectResult>(await new CierreController(servicio).Cerrar(1, new CerrarOrdenDto { Contrasena = "a" }));
 
             Assert.Equal(429, respuesta.StatusCode);
         }

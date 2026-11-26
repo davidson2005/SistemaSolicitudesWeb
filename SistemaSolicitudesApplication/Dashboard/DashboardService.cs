@@ -51,10 +51,10 @@ namespace SistemaSolicitudesApplication.Dashboard
             var ordenesEnProceso = await _context.OrdenesDeTrabajo
                 .CountAsync(o => o.Estado == EstadoOrden.EnDiagnostico || o.Estado == EstadoOrden.EnProceso);
 
-            // Finalizada de verdad = cerrada con la conformidad; lo que el técnico terminó y nadie ha firmado se cuenta aparte
+            // Finalizada de verdad = cerrada por el jefe ejecutor; lo que el técnico terminó y nadie ha cerrado se cuenta aparte
             var ordenesFinalizadas = await _context.OrdenesDeTrabajo
                 .CountAsync(o => o.Estado == EstadoOrden.Cerrada);
-            var ordenesPorConformidad = await _context.OrdenesDeTrabajo
+            var ordenesPorCerrar = await _context.OrdenesDeTrabajo
                 .CountAsync(o => o.Estado == EstadoOrden.FinalizadaTecnico);
 
             // Herramientas disponibles = piezas totales - piezas prestadas
@@ -94,7 +94,7 @@ namespace SistemaSolicitudesApplication.Dashboard
                 TecnicosAsignados = tecnicosAsignados,
                 TotalTecnicos = totalTecnicos,
                 MantenimientosFinalizados = ordenesFinalizadas,
-                OrdenesPorConformidad = ordenesPorConformidad,
+                OrdenesPorCerrar = ordenesPorCerrar,
                 EficienciaMes = totalMes == 0 ? 0 : (int)Math.Round(terminadasMes * 100.0 / totalMes),
                 ObjetivoEficiencia = ObjetivoEficiencia,
                 Alertas = await ObtenerAlertas(hoy)
