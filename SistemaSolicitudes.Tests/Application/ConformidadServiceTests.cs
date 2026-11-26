@@ -94,7 +94,7 @@ namespace SistemaSolicitudes.Tests.Application
             var solicitud = Solicitud.Crear("SOL-26-001", "No hay luz", AreaDelSolicitanteId, SolicitanteId,
                 TipoEjecucion.Interno, RelojDePrueba.Ahora, requiereAprobacion: false);
             contexto.Solicitudes.Add(solicitud);
-            contexto.OrdenesDeTrabajo.Add(new OrdenDeTrabajo
+            contexto.OrdenesDeTrabajo.Add(new OrdenDePrueba
             {
                 Num_control = NumControl,
                 Folio_Solicitud = "SOL-26-001",
@@ -454,9 +454,9 @@ namespace SistemaSolicitudes.Tests.Application
 
             await e.Servicio.RechazarAsync(NumControl, "Falta pintar");
             Assert.Equal(EstadoOrden.EnProceso, Orden(e.Contexto).Estado);
-            // El técnico vuelve a finalizar (lo hace EjecucionService; aquí se simula su efecto)
+            // El técnico vuelve a finalizar (lo hace EjecucionService; aquí se usa el mismo método de la entidad)
             var orden = e.Contexto.OrdenesDeTrabajo.Single();
-            orden.Estado = EstadoOrden.FinalizadaTecnico;
+            orden.Finalizar("Corregido");
             await e.Contexto.SaveChangesAsync();
 
             Assert.True((await e.Servicio.FirmarAsync(NumControl, Contrasena)).Exito);

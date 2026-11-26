@@ -160,6 +160,8 @@ namespace SistemaSolicitudesApplication.Ordenes
             var trabajo = datos.TrabajoARealizar?.Trim();
             if (string.IsNullOrEmpty(trabajo))
                 return Invalido("Describe el trabajo a realizar.");
+            if (trabajo.Length > OrdenDeTrabajo.MaximoTrabajoARealizar)
+                return Invalido($"El trabajo a realizar no puede pasar de {OrdenDeTrabajo.MaximoTrabajoARealizar} caracteres.");
 
             if (!Enum.TryParse<GestionMantenimiento>(datos.TipoGestion, true, out var gestion) || !Enum.IsDefined(gestion))
                 return Invalido("Selecciona el tipo de mantenimiento.");
@@ -214,22 +216,10 @@ namespace SistemaSolicitudesApplication.Ordenes
             if (solicitud.TieneOrden)
                 return ResultadoServicio<OrdenCreadaDto>.Conflicto($"La solicitud {datos.FolioSolicitud} ya tiene orden de trabajo.");
 
-            var orden = new OrdenDeTrabajo
-            {
-                Folio_Solicitud = datos.FolioSolicitud,
-                TipoServicioId = datos.TipoServicioId,
-                TecnicoIdAsignado = tecnicoId,
-                FechaRealizacion = Ahora(),
-                TrabajoARealizar = trabajo,
-                Ejecucion = ejecucion,
-                ProveedorExterno = proveedor,
-                TipoGestion = gestion,
-                Programa = programa,
-                Prioridad = prioridad,
-                Estado = ejecucion == TipoEjecucion.Interno && tecnicoId is null ? EstadoOrden.PorAsignar : EstadoOrden.Asignada,
-                // Una orden externa siempre lleva gasto: quien la crea (el jefe ejecutor) ya la validó y sigue el subdirector
-                Autorizacion = ejecucion == TipoEjecucion.Externo ? AutorizacionOrden.PorVoBo : AutorizacionOrden.NoRequiere
-            };
+            // El estado y la autorización con que nace (por asignar o asignada; una externa ya validada por el jefe ejecutor y
+            // lista para el visto bueno del subdirector) los decide la propia entidad
+            var orden = OrdenDeTrabajo.Crear(datos.FolioSolicitud, datos.TipoServicioId, tecnicoId, Ahora(), trabajo, ejecucion,
+                proveedor, gestion, programa, prioridad);
 
             // El número de control lo da la base al guardar, por eso la bitácora va en un segundo guardado; la transacción
             // hace que se guarden los dos o ninguno (si falla el registro, la orden no queda sin su historial)
@@ -287,8 +277,7 @@ namespace SistemaSolicitudesApplication.Ordenes
                 ? await _context.Usuarios.Where(u => u.Id == idAnterior).Select(u => u.Nombre + " " + u.Apellido).FirstOrDefaultAsync()
                 : null;
 
-            orden.TecnicoIdAsignado = tecnicoId;
-            orden.Estado = EstadoOrden.Asignada;
+            orden.AsignarTecnico(tecnicoId);
             _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, orden.Num_control.ToString(), AccionBitacora.TecnicoAsignado,
                 usuarioId, Ahora(), anterior is null ? tecnico : $"{anterior} → {tecnico}"));
 

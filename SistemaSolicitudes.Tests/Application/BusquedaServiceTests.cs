@@ -143,8 +143,8 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var servicio = Servicio(c =>
             {
-                c.Materiales.Add(new Material { Id = 7, Codigo = "MAT-007", Nombre = "Cable UTP", UnidadMedida = "Metro", CantidadDisponible = 120, CantidadMinima = 10 });
-                c.Materiales.Add(new Material { Id = 8, Codigo = "MAT-008", Nombre = "Foco LED", UnidadMedida = "Pieza", CantidadDisponible = 3, CantidadMinima = 5 });
+                c.Materiales.Add(new MaterialDePrueba { Id = 7, Codigo = "MAT-007", Nombre = "Cable UTP", UnidadMedida = "Metro", CantidadDisponible = 120, CantidadMinima = 10 });
+                c.Materiales.Add(new MaterialDePrueba { Id = 8, Codigo = "MAT-008", Nombre = "Foco LED", UnidadMedida = "Pieza", CantidadDisponible = 3, CantidadMinima = 5 });
             });
 
             var resultado = Assert.Single(await servicio.BuscarAsync("Cable"));
@@ -173,7 +173,7 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         private static void Material(AplicacionDbContext c) =>
-            c.Materiales.Add(new Material { Id = 1, Codigo = "M1", Nombre = "Cable", UnidadMedida = "Metro", CantidadDisponible = 1, CantidadMinima = 0 });
+            c.Materiales.Add(new MaterialDePrueba { Id = 1, Codigo = "M1", Nombre = "Cable", UnidadMedida = "Metro", CantidadDisponible = 1, CantidadMinima = 0 });
 
         [Fact]
         public async Task SinCoincidenciasDevuelveUnaListaVacia()

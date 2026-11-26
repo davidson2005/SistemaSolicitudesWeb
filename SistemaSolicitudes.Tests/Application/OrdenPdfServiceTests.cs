@@ -72,7 +72,7 @@ namespace SistemaSolicitudes.Tests.Application
             c.TiposDeServicio.Add(new TipoServicio { Id = 1, Nombre = "Electricidad" });
             c.Solicitudes.Add(Solicitud.Crear(Folio, "No hay luz en el pasillo", 1, SolicitanteId, TipoEjecucion.Interno, Ahora.AddDays(-9),
                 requiereAprobacion: false, edificioId: 1, lugarFalla: "Pasillo"));
-            c.OrdenesDeTrabajo.Add(new OrdenDeTrabajo
+            c.OrdenesDeTrabajo.Add(new OrdenDePrueba
             {
                 Num_control = NumControl,
                 Folio_Solicitud = Folio,
@@ -110,10 +110,10 @@ namespace SistemaSolicitudes.Tests.Application
                     SubdirId, Ahora.AddDays(-5)));
             }
 
-            c.Materiales.Add(new Material { Id = 1, Codigo = "M-1", Nombre = "Tornillos", UnidadMedida = "Pieza", CantidadDisponible = 50 });
-            c.Materiales.Add(new Material { Id = 2, Codigo = "M-2", Nombre = "Cable", UnidadMedida = "Metro", CantidadDisponible = 50 });
-            c.OrdenMateriales.Add(new OrdenMaterial { Num_Control = NumControl, MaterialId = 1, Cantidad_Utilizada = 8 });
-            c.OrdenMateriales.Add(new OrdenMaterial { Num_Control = NumControl, MaterialId = 2, Cantidad_Utilizada = 3 });
+            c.Materiales.Add(new MaterialDePrueba { Id = 1, Codigo = "M-1", Nombre = "Tornillos", UnidadMedida = "Pieza", CantidadDisponible = 50 });
+            c.Materiales.Add(new MaterialDePrueba { Id = 2, Codigo = "M-2", Nombre = "Cable", UnidadMedida = "Metro", CantidadDisponible = 50 });
+            c.OrdenMateriales.Add(new OrdenMaterialDePrueba { Num_Control = NumControl, MaterialId = 1, Cantidad_Utilizada = 8 });
+            c.OrdenMateriales.Add(new OrdenMaterialDePrueba { Num_Control = NumControl, MaterialId = 2, Cantidad_Utilizada = 3 });
             c.SaveChanges();
 
             var generador = new GeneradorDePrueba();

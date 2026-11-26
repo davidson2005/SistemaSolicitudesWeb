@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using SistemaSolicitudesApplication.Common.Interfaces;
+using SistemaSolicitudesCore.Entidades.Inventario;
+using SistemaSolicitudesCore.Entidades.Ordenes;
 using SistemaSolicitudesInfrastructure.Data;
 
 namespace SistemaSolicitudes.Tests.Application
@@ -79,5 +81,81 @@ namespace SistemaSolicitudes.Tests.Application
         ];
 
         public static byte[] Html() => "<html><script>alert(1)</script></html>"u8.ToArray();
+    }
+
+    // Las pruebas necesitan órdenes en cualquier estado, pero la entidad solo cambia con sus métodos (a propósito: así ningún
+    // servicio puede dejarla en un estado imposible). Esta clase se llena como un inicializador y se convierte en la entidad
+    // por reflexión; solo existe en las pruebas, nunca en el código de la aplicación
+    internal sealed class OrdenDePrueba
+    {
+        public int Num_control { get; set; }
+        public string Folio_Solicitud { get; set; } = string.Empty;
+        public int TipoServicioId { get; set; }
+        public int? TecnicoIdAsignado { get; set; }
+        public DateTime FechaRealizacion { get; set; }
+        public string TrabajoARealizar { get; set; } = string.Empty;
+        public string? TrabajoRealizado { get; set; }
+        public TipoEjecucion Ejecucion { get; set; } = TipoEjecucion.Interno;
+        public string? ProveedorExterno { get; set; }
+        public int? AprobadoPorId { get; set; }
+        public DateTime? FechaAprobacion { get; set; }
+        public DateTime? FechaVerificacion { get; set; }
+        public int? UsuarioId_Verificador { get; set; }
+        public GestionMantenimiento TipoGestion { get; set; }
+        public EstadoOrden Estado { get; set; } = EstadoOrden.Asignada;
+        public ProgramaMantenimiento? Programa { get; set; }
+        public PrioridadOrden Prioridad { get; set; } = PrioridadOrden.Normal;
+        public AutorizacionOrden Autorizacion { get; set; } = AutorizacionOrden.NoRequiere;
+        public int? DiasEstimados { get; set; }
+        public string? Partida { get; set; }
+        public decimal? MontoAutorizado { get; set; }
+
+        public static implicit operator OrdenDeTrabajo(OrdenDePrueba o)
+        {
+            var orden = (OrdenDeTrabajo)Activator.CreateInstance(typeof(OrdenDeTrabajo), nonPublic: true)!;
+            foreach (var propiedad in typeof(OrdenDePrueba).GetProperties())
+                Fijar(orden, propiedad.Name, propiedad.GetValue(o));
+            return orden;
+        }
+
+        // Cambia una propiedad de una orden ya creada (por ejemplo para simular que otra petición la movió)
+        public static void Fijar(OrdenDeTrabajo orden, string propiedad, object? valor) =>
+            typeof(OrdenDeTrabajo).GetProperty(propiedad)!.GetSetMethod(nonPublic: true)!.Invoke(orden, [valor]);
+    }
+
+    // Igual que OrdenDePrueba: el material y sus líneas en una orden ya no tienen setters públicos (el saldo solo baja con
+    // Descontar), pero las pruebas necesitan partir de cualquier saldo. Solo existen en las pruebas
+    internal sealed class MaterialDePrueba
+    {
+        public int Id { get; set; }
+        public string Codigo { get; set; } = string.Empty;
+        public string Nombre { get; set; } = string.Empty;
+        public string UnidadMedida { get; set; } = string.Empty;
+        public int CantidadDisponible { get; set; }
+        public int CantidadMinima { get; set; }
+        public int? CategoriaId { get; set; }
+
+        public static implicit operator Material(MaterialDePrueba m) => ReflejoDePrueba.Crear<Material>(m);
+    }
+
+    internal sealed class OrdenMaterialDePrueba
+    {
+        public int Num_Control { get; set; }
+        public int MaterialId { get; set; }
+        public int Cantidad_Utilizada { get; set; }
+
+        public static implicit operator OrdenMaterial(OrdenMaterialDePrueba m) => ReflejoDePrueba.Crear<OrdenMaterial>(m);
+    }
+
+    internal static class ReflejoDePrueba
+    {
+        // Crea la entidad por su constructor privado y le copia las propiedades del mismo nombre, aunque tengan setter privado
+        public static T Crear<T>(object origen)
+        {
+            var entidad = (T)Activator.CreateInstance(typeof(T), nonPublic: true)!;
+            foreach (var propiedad in origen.GetType().GetProperties())
+                typeof(T).GetProperty(propiedad.Name)!.GetSetMethod(nonPublic: true)!.Invoke(entidad, [propiedad.GetValue(origen)]);
+            return entidad;
+        }
     }
 }

@@ -12,7 +12,7 @@ namespace SistemaSolicitudes.Tests.Application
         private static void AgregarOrden(AplicacionDbContext contexto, int numControl, AutorizacionOrden autorizacion,
             int? tecnico, TipoEjecucion ejecucion = TipoEjecucion.Interno, params (AutorizacionOrden Paso, ResolucionAutorizacion Resolucion)[] decisiones)
         {
-            contexto.OrdenesDeTrabajo.Add(new OrdenDeTrabajo
+            contexto.OrdenesDeTrabajo.Add(new OrdenDePrueba
             {
                 Num_control = numControl,
                 Folio_Solicitud = $"SOL-26-{numControl:D3}",

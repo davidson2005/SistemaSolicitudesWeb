@@ -23,7 +23,7 @@ namespace SistemaSolicitudes.Tests.Application
         private static AplicacionDbContext Orden(EstadoOrden estado, AutorizacionOrden autorizacion, TipoEjecucion ejecucion = TipoEjecucion.Interno)
         {
             var contexto = BaseDePrueba.Nueva();
-            contexto.OrdenesDeTrabajo.Add(new OrdenDeTrabajo
+            contexto.OrdenesDeTrabajo.Add(new OrdenDePrueba
             {
                 Num_control = NumControl,
                 Folio_Solicitud = "SOL-26-001",

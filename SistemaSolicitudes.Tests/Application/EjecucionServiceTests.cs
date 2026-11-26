@@ -42,7 +42,7 @@ namespace SistemaSolicitudes.Tests.Application
             TipoEjecucion ejecucion = TipoEjecucion.Interno)
         {
             var contexto = NuevoContexto();
-            contexto.OrdenesDeTrabajo.Add(new OrdenDeTrabajo
+            contexto.OrdenesDeTrabajo.Add(new OrdenDePrueba
             {
                 Num_control = NumControl,
                 Folio_Solicitud = "SOL-26-001",
@@ -357,7 +357,7 @@ namespace SistemaSolicitudes.Tests.Application
 
         private static void AgregarMaterial(AplicacionDbContext contexto, int id, int disponible)
         {
-            contexto.Materiales.Add(new Material
+            contexto.Materiales.Add(new MaterialDePrueba
             {
                 Id = id, Codigo = $"MAT-{id}", Nombre = "Bisagra", UnidadMedida = "Pieza", CantidadDisponible = disponible
             });
@@ -456,7 +456,7 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var (servicio, contexto) = Preparar(EstadoOrden.EnProceso);
             AgregarMaterial(contexto, 10, 5);
-            contexto.OrdenMateriales.Add(new OrdenMaterial { Num_Control = NumControl, MaterialId = 10, Cantidad_Utilizada = 1 });
+            contexto.OrdenMateriales.Add(new OrdenMaterialDePrueba { Num_Control = NumControl, MaterialId = 10, Cantidad_Utilizada = 1 });
             contexto.SaveChanges();
 
             var resultado = await servicio.FinalizarAsync(NumControl, "Terminado", [new MaterialUsadoDto { MaterialId = 10, Cantidad = 2 }]);

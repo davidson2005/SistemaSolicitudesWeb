@@ -17,7 +17,7 @@ namespace SistemaSolicitudes.Tests.Application
         private static readonly DateTime Ahora = RelojDePrueba.Ahora;
 
         private static OrdenDeTrabajo Nueva(int numero, EstadoOrden estado, int? tecnico, DateTime fecha, TipoEjecucion ejecucion = TipoEjecucion.Interno,
-            string? proveedor = null) => new()
+            string? proveedor = null) => new OrdenDePrueba
             {
                 Num_control = numero,
                 Folio_Solicitud = $"SOL-26-{numero:D3}",
@@ -51,11 +51,11 @@ namespace SistemaSolicitudes.Tests.Application
                 Nueva(3, EstadoOrden.EnProceso, Tecnico6, Ahora),
                 Nueva(4, EstadoOrden.Asignada, null, Ahora.AddDays(-1), TipoEjecucion.Externo, "ACME"));
             contexto.Materiales.AddRange(
-                new Material { Id = 1, Codigo = "M1", Nombre = "Foco", UnidadMedida = "Pieza", CantidadDisponible = 10 },
-                new Material { Id = 2, Codigo = "M2", Nombre = "Cable", UnidadMedida = "Metro", CantidadDisponible = 10 });
+                new MaterialDePrueba { Id = 1, Codigo = "M1", Nombre = "Foco", UnidadMedida = "Pieza", CantidadDisponible = 10 },
+                new MaterialDePrueba { Id = 2, Codigo = "M2", Nombre = "Cable", UnidadMedida = "Metro", CantidadDisponible = 10 });
             contexto.OrdenMateriales.AddRange(
-                new OrdenMaterial { Num_Control = 3, MaterialId = 1, Cantidad_Utilizada = 2 },
-                new OrdenMaterial { Num_Control = 3, MaterialId = 2, Cantidad_Utilizada = 15 });
+                new OrdenMaterialDePrueba { Num_Control = 3, MaterialId = 1, Cantidad_Utilizada = 2 },
+                new OrdenMaterialDePrueba { Num_Control = 3, MaterialId = 2, Cantidad_Utilizada = 15 });
             contexto.SaveChanges();
             return (new OrdenService(contexto, new RelojDePrueba(), new UsuarioDePrueba(usuarioId, rol)), contexto);
         }
@@ -331,7 +331,7 @@ namespace SistemaSolicitudes.Tests.Application
         public async Task ElTecnicoSoloSeCambiaAntesDeQueEmpieceElDiagnostico(EstadoOrden estado)
         {
             var (servicio, contexto) = Preparar();
-            contexto.OrdenesDeTrabajo.Single(o => o.Num_control == 2).Estado = estado;
+            OrdenDePrueba.Fijar(contexto.OrdenesDeTrabajo.Single(o => o.Num_control == 2), nameof(OrdenDeTrabajo.Estado), estado);
             contexto.SaveChanges();
 
             Assert.Equal(TipoError.Conflicto, (await servicio.AsignarTecnicoAsync(2, Tecnico6)).Error);
@@ -379,7 +379,7 @@ namespace SistemaSolicitudes.Tests.Application
             if (conOrden)
             {
                 var existente = Nueva(50, EstadoOrden.PorAsignar, null, Ahora);
-                existente.Folio_Solicitud = "SOL-26-100";
+                OrdenDePrueba.Fijar(existente, nameof(OrdenDeTrabajo.Folio_Solicitud), "SOL-26-100");
                 contexto.OrdenesDeTrabajo.Add(existente);
             }
             contexto.SaveChanges();

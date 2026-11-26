@@ -607,12 +607,12 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var contexto = Escenario();
             contexto.OrdenesDeTrabajo.AddRange(
-                new OrdenDeTrabajo
+                new OrdenDePrueba
                 {
                     Num_control = 1, Folio_Solicitud = "SOL-26-004", TipoServicioId = 1, TecnicoIdAsignado = TecnicoId,
                     FechaRealizacion = Ahora.AddDays(-1), TrabajoARealizar = "Vieja", Estado = EstadoOrden.Cancelada
                 },
-                new OrdenDeTrabajo
+                new OrdenDePrueba
                 {
                     Num_control = 2, Folio_Solicitud = "SOL-26-004", TipoServicioId = 1, TecnicoIdAsignado = null,
                     FechaRealizacion = Ahora, TrabajoARealizar = "Nueva", Ejecucion = TipoEjecucion.Externo,

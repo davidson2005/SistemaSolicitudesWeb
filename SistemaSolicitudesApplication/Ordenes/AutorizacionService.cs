@@ -73,7 +73,7 @@ namespace SistemaSolicitudesApplication.Ordenes
             var (error, orden) = await CargarOrdenAsync(numControl, desde);
             if (error is not null) return error;
 
-            orden!.Autorizacion = hacia;
+            orden!.AvanzarAutorizacion(desde, hacia);
             _context.DecisionesAutorizacion.Add(DecisionAutorizacion.Crear(numControl, desde, ResolucionAutorizacion.Aprobada, usuarioId, Ahora()));
             _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, numControl.ToString(), accion, usuarioId, Ahora()));
             return await GuardarAsync(numControl);
@@ -134,10 +134,7 @@ namespace SistemaSolicitudesApplication.Ordenes
                 nombre = await _almacen.GuardarAsync(cotizacion, tipo.Extension);
                 var hash = Convert.ToHexString(SHA256.HashData(cotizacion)).ToLowerInvariant();
 
-                orden!.Partida = partida;
-                orden.MontoAutorizado = monto;
-                orden.Autorizacion = AutorizacionOrden.Autorizada;
-                orden.Estado = EstadoOrden.EnProceso;
+                orden!.Autorizar(partida, monto);
 
                 _context.CotizacionesOrden.Add(CotizacionOrden.Crear(numControl, usuarioId, nombre, tipo.Tipo, cotizacion.Length, hash, Ahora()));
                 _context.DecisionesAutorizacion.Add(DecisionAutorizacion.Crear(numControl, AutorizacionOrden.PorPresupuesto,
@@ -188,7 +185,7 @@ namespace SistemaSolicitudesApplication.Ordenes
             if (_usuario.Rol != Rol.SuperAdmin && _usuario.Rol != RolDelPaso(paso))
                 return ResultadoServicio.Prohibido("Solo quien tiene el paso actual de la autorización puede rechazarla.");
 
-            orden.Autorizacion = AutorizacionOrden.Rechazada;
+            orden.RechazarAutorizacion();
             _context.DecisionesAutorizacion.Add(DecisionAutorizacion.Crear(numControl, paso, ResolucionAutorizacion.Rechazada, usuarioId, Ahora(), texto));
             _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, numControl.ToString(),
                 AccionBitacora.AutorizacionRechazada, usuarioId, Ahora(), texto));
@@ -205,7 +202,7 @@ namespace SistemaSolicitudesApplication.Ordenes
             var (error, orden) = await CargarOrdenAsync(numControl, AutorizacionOrden.Rechazada);
             if (error is not null) return error;
 
-            orden!.Autorizacion = orden.Ejecucion == TipoEjecucion.Externo ? AutorizacionOrden.PorVoBo : AutorizacionOrden.PorValidar;
+            orden!.ReabrirAutorizacion();
             _context.DecisionesAutorizacion.Add(DecisionAutorizacion.Crear(numControl, AutorizacionOrden.Rechazada,
                 ResolucionAutorizacion.Reabierta, usuarioId, Ahora(), texto));
             _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, numControl.ToString(),
@@ -223,7 +220,7 @@ namespace SistemaSolicitudesApplication.Ordenes
             var (error, orden) = await CargarOrdenAsync(numControl, AutorizacionOrden.Rechazada);
             if (error is not null) return error;
 
-            orden!.Estado = EstadoOrden.Cancelada;
+            orden!.CancelarPorRechazo();
             _context.DecisionesAutorizacion.Add(DecisionAutorizacion.Crear(numControl, AutorizacionOrden.Rechazada,
                 ResolucionAutorizacion.Cancelada, usuarioId, Ahora(), texto));
             _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, numControl.ToString(),

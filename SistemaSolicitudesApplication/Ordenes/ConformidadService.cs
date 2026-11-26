@@ -60,9 +60,7 @@ namespace SistemaSolicitudesApplication.Ordenes
             if (errorContrasena is not null) return errorContrasena;
 
             var ahora = Ahora();
-            orden!.Estado = EstadoOrden.Cerrada;
-            orden.FechaVerificacion = ahora;
-            orden.UsuarioId_Verificador = cuenta!.Id;
+            orden!.Cerrar(cuenta!.Id, ahora);
             _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, orden.Num_control.ToString(),
                 AccionBitacora.ConformidadFirmada, cuenta.Id, ahora,
                 esSolicitante ? null : $"Firmó un usuario con rol {_usuario.Rol} en lugar del solicitante."));
@@ -81,7 +79,7 @@ namespace SistemaSolicitudesApplication.Ordenes
             var (error, orden, cuenta, _) = await CargarOrdenAsync(numControl);
             if (error is not null) return error;
 
-            orden!.Estado = EstadoOrden.EnProceso;
+            orden!.RechazarConformidad();
             _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, orden.Num_control.ToString(),
                 AccionBitacora.ConformidadRechazada, cuenta!.Id, Ahora(), texto));
             return await GuardarAsync(numControl);

@@ -64,7 +64,7 @@ namespace SistemaSolicitudesApplication.Ordenes
             if (!EsDiagnosticableSinGasto(orden))
                 return ResultadoServicio.Conflicto("Esta orden no pasa por diagnóstico del técnico: es externa o tiene el gasto en autorización.");
 
-            orden.Estado = EstadoOrden.EnDiagnostico;
+            orden.IniciarDiagnostico();
             _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, orden.Num_control.ToString(),
                 AccionBitacora.DiagnosticoIniciado, usuarioId, Ahora()));
             try
@@ -172,16 +172,8 @@ namespace SistemaSolicitudesApplication.Ordenes
                 }
 
                 _context.Dictamenes.Add(dictamen);
-                orden!.DiasEstimados = datos.DiasEstimados;
-                if (datos.RequiereCompra)
-                {
-                    orden.Autorizacion = AutorizacionOrden.PorValidar;
-                }
-                else
-                {
-                    orden.Autorizacion = AutorizacionOrden.NoRequiere;
-                    orden.Estado = EstadoOrden.EnProceso;
-                }
+                // Con compra o proveedor el gasto pasa a validación; sin compra la orden entra a EnProceso
+                orden!.RegistrarDictamen(datos.RequiereCompra, datos.DiasEstimados);
 
                 _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, orden.Num_control.ToString(),
                     AccionBitacora.DictamenEmitido, usuarioId, Ahora(),

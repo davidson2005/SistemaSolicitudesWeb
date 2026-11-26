@@ -28,7 +28,7 @@ namespace SistemaSolicitudes.Tests.Application
             var contexto = new ContextoQueFalla(BaseDePrueba.Opciones());
             foreach (var (id, nombre) in new[] { (AdminId, "Admin"), (JefeId, "Jefe"), (SubdirId, "Subdir"), (TecnicoId, "Tecnico"), (OtroTecnicoId, "Otro") })
                 contexto.Usuarios.Add(new Usuario { Id = id, Nombre = nombre, Apellido = "Prueba", FechaCreacion = Ahora });
-            contexto.OrdenesDeTrabajo.Add(new OrdenDeTrabajo
+            contexto.OrdenesDeTrabajo.Add(new OrdenDePrueba
             {
                 Num_control = NumControl,
                 Folio_Solicitud = "SOL-26-001",
@@ -570,7 +570,7 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Equal(TipoError.NoEncontrado, (await subdir.ObtenerAsync(NumControl)).Error);
 
             var orden = await contexto.OrdenesDeTrabajo.SingleAsync();
-            orden.Autorizacion = AutorizacionOrden.PorVoBo;
+            orden.AvanzarAutorizacion(AutorizacionOrden.PorValidar, AutorizacionOrden.PorVoBo);
             await contexto.SaveChangesAsync();
 
             Assert.True((await subdir.ObtenerAsync(NumControl)).Exito);

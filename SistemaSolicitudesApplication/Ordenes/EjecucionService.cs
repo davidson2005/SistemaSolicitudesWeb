@@ -21,7 +21,6 @@ namespace SistemaSolicitudesApplication.Ordenes
     public class EjecucionService : IEjecucionService
     {
         private const int MaximoMotivo = 500;
-        private const int MaximoTrabajoRealizado = 1000;
         private const int MaximoMateriales = 30;
         private const string MensajeSesionAnterior = "Tu sesión es anterior a este cambio. Vuelve a iniciar sesión.";
 
@@ -53,7 +52,7 @@ namespace SistemaSolicitudesApplication.Ordenes
                 "Solo se puede pausar una orden en proceso.");
             if (error is not null) return error;
 
-            orden!.Estado = EstadoOrden.EnPausa;
+            orden!.Pausar();
             _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, orden.Num_control.ToString(),
                 AccionBitacora.ReparacionPausada, usuarioId, Ahora(), texto));
             return await GuardarAsync(numControl);
@@ -66,7 +65,7 @@ namespace SistemaSolicitudesApplication.Ordenes
                 "Solo se puede reanudar una orden en pausa.");
             if (error is not null) return error;
 
-            orden!.Estado = EstadoOrden.EnProceso;
+            orden!.Reanudar();
             _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, orden.Num_control.ToString(),
                 AccionBitacora.ReparacionReanudada, usuarioId, Ahora()));
             return await GuardarAsync(numControl);
@@ -80,8 +79,8 @@ namespace SistemaSolicitudesApplication.Ordenes
             var texto = trabajoRealizado?.Trim();
             if (string.IsNullOrEmpty(texto))
                 return ResultadoServicio.Invalido("Describe el trabajo realizado.");
-            if (texto.Length > MaximoTrabajoRealizado)
-                return ResultadoServicio.Invalido($"El trabajo realizado no puede pasar de {MaximoTrabajoRealizado} caracteres.");
+            if (texto.Length > OrdenDeTrabajo.MaximoTrabajoRealizado)
+                return ResultadoServicio.Invalido($"El trabajo realizado no puede pasar de {OrdenDeTrabajo.MaximoTrabajoRealizado} caracteres.");
 
             var usados = materiales ?? [];
             if (usados.Count > MaximoMateriales)
@@ -95,6 +94,9 @@ namespace SistemaSolicitudesApplication.Ordenes
                 "Solo se puede finalizar una orden en proceso. Si está en pausa, reanúdala primero.");
             if (error is not null) return error;
 
+            // Primero la transición de la orden (si la entidad la rechazara, todavía no se tocó el inventario)
+            orden!.Finalizar(texto);
+
             if (usados.Count > 0)
             {
                 // El proveedor de una orden externa pone su propio material
@@ -105,8 +107,6 @@ namespace SistemaSolicitudesApplication.Ordenes
                 if (descuento is not null) return descuento;
             }
 
-            orden!.TrabajoRealizado = texto;
-            orden.Estado = EstadoOrden.FinalizadaTecnico;
             _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, orden.Num_control.ToString(),
                 AccionBitacora.TrabajoFinalizado, usuarioId, Ahora(),
                 usados.Count > 0 ? $"{usados.Count} material(es) descontado(s) del almacén." : null));
@@ -134,26 +134,14 @@ namespace SistemaSolicitudesApplication.Ordenes
             foreach (var uso in usados)
             {
                 var material = inventario.First(m => m.Id == uso.MaterialId);
-                material.Descontar(uso.Cantidad);
-                _context.MovimientosInventario.Add(new MovimientoInventario
-                {
-                    MaterialId = material.Id,
-                    Tipo = TipoMovimiento.Salida,
-                    Cantidad = uso.Cantidad,
-                    Fecha = Ahora(),
-                    UsuarioId = usuarioId
-                });
+                // Baja el saldo y deja su movimiento de salida; el guardado final los graba juntos con la línea de la orden
+                material.Descontar(uso.Cantidad, Ahora(), usuarioId);
 
                 // Si la orden ya tenía una línea de ese material, se suma en vez de chocar con la llave primaria
                 if (yaEnLaOrden.FirstOrDefault(om => om.MaterialId == material.Id) is { } linea)
-                    linea.Cantidad_Utilizada = checked(linea.Cantidad_Utilizada + uso.Cantidad);
+                    linea.Sumar(uso.Cantidad);
                 else
-                    _context.OrdenMateriales.Add(new OrdenMaterial
-                    {
-                        Num_Control = numControl,
-                        MaterialId = material.Id,
-                        Cantidad_Utilizada = uso.Cantidad
-                    });
+                    _context.OrdenMateriales.Add(OrdenMaterial.Crear(numControl, material.Id, uso.Cantidad));
             }
             return null;
         }

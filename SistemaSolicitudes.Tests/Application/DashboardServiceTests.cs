@@ -24,7 +24,7 @@ namespace SistemaSolicitudes.Tests.Application
         private static int _numero;
 
         private static void Orden(AplicacionDbContext c, EstadoOrden estado, int? tecnico = null, DateTime? fecha = null) =>
-            c.OrdenesDeTrabajo.Add(new OrdenDeTrabajo
+            c.OrdenesDeTrabajo.Add(new OrdenDePrueba
             {
                 Num_control = ++_numero,
                 Folio_Solicitud = "SOL-26-001",
@@ -200,9 +200,9 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var c = BaseDePrueba.Nueva();
             c.Materiales.AddRange(
-                new Material { Id = 1, Codigo = "A", Nombre = "Foco", UnidadMedida = "Pieza", CantidadDisponible = 3, CantidadMinima = 5 },
-                new Material { Id = 2, Codigo = "B", Nombre = "Cinta", UnidadMedida = "Rollo", CantidadDisponible = 0, CantidadMinima = 5 },
-                new Material { Id = 3, Codigo = "C", Nombre = "Cable", UnidadMedida = "Metro", CantidadDisponible = 100, CantidadMinima = 5 });
+                new MaterialDePrueba { Id = 1, Codigo = "A", Nombre = "Foco", UnidadMedida = "Pieza", CantidadDisponible = 3, CantidadMinima = 5 },
+                new MaterialDePrueba { Id = 2, Codigo = "B", Nombre = "Cinta", UnidadMedida = "Rollo", CantidadDisponible = 0, CantidadMinima = 5 },
+                new MaterialDePrueba { Id = 3, Codigo = "C", Nombre = "Cable", UnidadMedida = "Metro", CantidadDisponible = 100, CantidadMinima = 5 });
 
             var alertas = (await Servicio(c).ObtenerResumenAsync()).Alertas;
 
@@ -218,7 +218,7 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var c = BaseDePrueba.Nueva();
             for (var i = 1; i <= 8; i++)
-                c.Materiales.Add(new Material { Id = i, Codigo = $"M{i}", Nombre = $"Material {i}", UnidadMedida = "Pieza", CantidadDisponible = i, CantidadMinima = 10 });
+                c.Materiales.Add(new MaterialDePrueba { Id = i, Codigo = $"M{i}", Nombre = $"Material {i}", UnidadMedida = "Pieza", CantidadDisponible = i, CantidadMinima = 10 });
 
             Assert.Equal(5, (await Servicio(c).ObtenerResumenAsync()).Alertas.Count);
         }

@@ -38,7 +38,7 @@ namespace SistemaSolicitudes.Tests.Application
             foreach (var (id, nombre) in new[] { (AdminId, "Admin"), (JefeId, "Jefe"), (SubdirId, "Subdir"), (FinanzasId, "Finanzas"), (TecnicoId, "Tecnico"), (SolicitanteId, "Soli") })
                 contexto.Usuarios.Add(new Usuario { Id = id, Nombre = nombre, Apellido = "Prueba", FechaCreacion = Ahora });
 
-            contexto.OrdenesDeTrabajo.Add(new OrdenDeTrabajo
+            contexto.OrdenesDeTrabajo.Add(new OrdenDePrueba
             {
                 Num_control = NumControl,
                 Folio_Solicitud = "SOL-26-001",
@@ -812,8 +812,8 @@ namespace SistemaSolicitudes.Tests.Application
             almacen.Archivos[archivo] = ArchivosDePrueba.Pdf();
 
             var orden = await contexto.OrdenesDeTrabajo.SingleAsync();
-            orden.Partida = "35101";
-            orden.MontoAutorizado = 2000m;
+            OrdenDePrueba.Fijar(orden, nameof(OrdenDeTrabajo.Partida), "35101");
+            OrdenDePrueba.Fijar(orden, nameof(OrdenDeTrabajo.MontoAutorizado), 2000m);
             contexto.DecisionesAutorizacion.AddRange(
                 DecisionAutorizacion.Crear(NumControl, AutorizacionOrden.PorValidar, ResolucionAutorizacion.Aprobada, JefeId, Ahora),
                 DecisionAutorizacion.Crear(NumControl, AutorizacionOrden.PorVoBo, ResolucionAutorizacion.Aprobada, SubdirId, Ahora),
