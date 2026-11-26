@@ -95,7 +95,8 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Equal(6, resumen.OrdenesActivas);          // por asignar, asignada, diagnóstico, 2 en proceso y en pausa
             Assert.Equal(3, resumen.OrdenesPendientes);       // por asignar, asignada y en pausa
             Assert.Equal(3, resumen.OrdenesEnProceso);        // diagnóstico y 2 en proceso
-            Assert.Equal(2, resumen.MantenimientosFinalizados);
+            Assert.Equal(1, resumen.MantenimientosFinalizados);   // solo la cerrada
+            Assert.Equal(1, resumen.OrdenesPorConformidad);       // la finalizada por el técnico, sin firmar
         }
 
         [Fact]
@@ -130,8 +131,9 @@ namespace SistemaSolicitudes.Tests.Application
 
             var resumen = await Servicio(c).ObtenerResumenAsync();
 
-            Assert.Equal(50, resumen.EficienciaMes);                // 2 de 4
-            Assert.Equal(3, resumen.MantenimientosFinalizados);     // las finalizadas de siempre sí cuentan
+            Assert.Equal(25, resumen.EficienciaMes);                // 1 de 4: la finalizada por el técnico sin firmar no cuenta
+            Assert.Equal(2, resumen.MantenimientosFinalizados);     // las dos cerradas, también la del mes pasado
+            Assert.Equal(1, resumen.OrdenesPorConformidad);
         }
 
         [Theory]

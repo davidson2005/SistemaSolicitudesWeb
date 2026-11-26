@@ -38,7 +38,7 @@ namespace SistemaSolicitudesApplication.Auth
             // Si el correo está bloqueado ni siquiera se consulta la base de datos
             var restante = _intentos.TiempoBloqueoRestante(request.Correo);
             if (restante is not null)
-                return ResultadoServicio<LoginRespuestaDto>.DemasiadosIntentos(MensajeBloqueo(restante.Value));
+                return ResultadoServicio<LoginRespuestaDto>.DemasiadosIntentos(IntentosLoginService.MensajeBloqueo(restante.Value));
 
             // Primero se busca por correo y rol; la contraseña se compara contra su hash
             var user = await _context.Usuarios
@@ -83,13 +83,7 @@ namespace SistemaSolicitudesApplication.Auth
 
             _logger.LogWarning("Correo {Correo} bloqueado {Minutos} minutos por {Intentos} intentos fallidos.",
                 correo, IntentosLoginService.DuracionBloqueo.TotalMinutes, IntentosLoginService.MaximoIntentos);
-            return ResultadoServicio<LoginRespuestaDto>.DemasiadosIntentos(MensajeBloqueo(IntentosLoginService.DuracionBloqueo));
-        }
-
-        private static string MensajeBloqueo(TimeSpan restante)
-        {
-            var minutos = Math.Max(1, (int)Math.Ceiling(restante.TotalMinutes));
-            return $"Demasiados intentos fallidos. Intenta de nuevo en {minutos} minuto{(minutos == 1 ? "" : "s")}.";
+            return ResultadoServicio<LoginRespuestaDto>.DemasiadosIntentos(IntentosLoginService.MensajeBloqueo(IntentosLoginService.DuracionBloqueo));
         }
 
         private async Task<bool> ContrasenaValidaAsync(Usuario user, string contrasena)

@@ -51,9 +51,11 @@ namespace SistemaSolicitudesApplication.Dashboard
             var ordenesEnProceso = await _context.OrdenesDeTrabajo
                 .CountAsync(o => o.Estado == EstadoOrden.EnDiagnostico || o.Estado == EstadoOrden.EnProceso);
 
+            // Finalizada de verdad = cerrada con la conformidad; lo que el técnico terminó y nadie ha firmado se cuenta aparte
             var ordenesFinalizadas = await _context.OrdenesDeTrabajo
-                .CountAsync(o => o.Estado == EstadoOrden.FinalizadaTecnico
-                              || o.Estado == EstadoOrden.Cerrada);
+                .CountAsync(o => o.Estado == EstadoOrden.Cerrada);
+            var ordenesPorConformidad = await _context.OrdenesDeTrabajo
+                .CountAsync(o => o.Estado == EstadoOrden.FinalizadaTecnico);
 
             // Herramientas disponibles = piezas totales - piezas prestadas
             var piezasTotales = await _context.Herramientas.SumAsync(h => h.Cantidad);
@@ -79,7 +81,7 @@ namespace SistemaSolicitudesApplication.Dashboard
                 .Where(o => o.FechaRealizacion >= inicioMes && o.Estado != EstadoOrden.Cancelada);
             var totalMes = await ordenesMes.CountAsync();
             var terminadasMes = await ordenesMes
-                .CountAsync(o => o.Estado == EstadoOrden.FinalizadaTecnico || o.Estado == EstadoOrden.Cerrada);
+                .CountAsync(o => o.Estado == EstadoOrden.Cerrada);
 
             return new DashboardResumenDto
             {
@@ -92,6 +94,7 @@ namespace SistemaSolicitudesApplication.Dashboard
                 TecnicosAsignados = tecnicosAsignados,
                 TotalTecnicos = totalTecnicos,
                 MantenimientosFinalizados = ordenesFinalizadas,
+                OrdenesPorConformidad = ordenesPorConformidad,
                 EficienciaMes = totalMes == 0 ? 0 : (int)Math.Round(terminadasMes * 100.0 / totalMes),
                 ObjetivoEficiencia = ObjetivoEficiencia,
                 Alertas = await ObtenerAlertas(hoy)

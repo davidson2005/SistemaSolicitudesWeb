@@ -86,6 +86,38 @@ namespace SistemaSolicitudes.Tests.Controladores
         }
     }
 
+    internal sealed class ConformidadServiceDePrueba : IConformidadService
+    {
+        public (int NumControl, string? Contrasena)? Firmada;
+        public (int NumControl, string? Motivo)? Rechazada;
+        public ResultadoServicio Resultado = ResultadoServicio.Ok();
+
+        public Task<ResultadoServicio> FirmarAsync(int numControl, string? contrasena)
+        {
+            Firmada = (numControl, contrasena);
+            return Task.FromResult(Resultado);
+        }
+
+        public Task<ResultadoServicio> RechazarAsync(int numControl, string? motivo)
+        {
+            Rechazada = (numControl, motivo);
+            return Task.FromResult(Resultado);
+        }
+    }
+
+    internal sealed class OrdenPdfServiceDePrueba : IOrdenPdfService
+    {
+        public int? Pedida;
+        public ResultadoServicio<ArchivoPdfDto>? Resultado;
+
+        public Task<ResultadoServicio<ArchivoPdfDto>> GenerarAsync(int numControl)
+        {
+            Pedida = numControl;
+            return Task.FromResult(Resultado ?? ResultadoServicio<ArchivoPdfDto>.Ok(
+                new ArchivoPdfDto { NombreArchivo = $"orden-{numControl}.pdf", Contenido = "%PDF-1.4"u8.ToArray() }));
+        }
+    }
+
     internal sealed class EjecucionServiceDePrueba : IEjecucionService
     {
         public (int NumControl, string? Motivo)? Pausada;

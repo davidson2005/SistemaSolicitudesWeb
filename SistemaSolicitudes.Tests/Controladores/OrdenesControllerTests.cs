@@ -21,11 +21,12 @@ namespace SistemaSolicitudes.Tests.Controladores
             public DictamenServiceDePrueba Dictamen { get; } = new();
             public EjecucionServiceDePrueba Ejecucion { get; } = new();
             public AutorizacionServiceDePrueba Autorizacion { get; } = new();
+            public OrdenPdfServiceDePrueba Pdf { get; } = new();
             public OrdenesController Controlador { get; }
 
             public Escenario()
             {
-                Controlador = new OrdenesController(Ordenes, Dictamen, Ejecucion, Autorizacion)
+                Controlador = new OrdenesController(Ordenes, Dictamen, Ejecucion, Autorizacion, Pdf)
                 {
                     ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
                 };
@@ -534,6 +535,40 @@ namespace SistemaSolicitudes.Tests.Controladores
         public void ElTopeDeLaPeticionDeAutorizarCubreUnaCotizacionDe5MbMasLosCampos()
         {
             Assert.True(Limite(nameof(OrdenesController.Autorizar)) > CotizacionOrden.MaximoBytes);
+        }
+
+        // ---------- PDF de auditoría ----------
+
+        [Fact]
+        public async Task ElPdfSeDescargaConTipoFijoNombreDeLaOrdenYEncabezadosSeguros()
+        {
+            var e = new Escenario();
+
+            var archivo = Assert.IsType<FileContentResult>(await e.Controlador.Pdf(9));
+
+            Assert.Equal(9, e.Pdf.Pedida);
+            Assert.Equal("application/pdf", archivo.ContentType);
+            Assert.Equal("orden-9.pdf", archivo.FileDownloadName);
+            var cabeceras = e.Controlador.Response.Headers;
+            Assert.Equal("nosniff", cabeceras["X-Content-Type-Options"]);
+            Assert.Equal("private, no-store", cabeceras["Cache-Control"]);
+            Assert.Equal("default-src 'none'; sandbox", cabeceras["Content-Security-Policy"]);
+        }
+
+        [Fact]
+        public async Task SiElServicioNoDaElPdfSePasaElErrorSinArchivoNiEncabezados()
+        {
+            var e = new Escenario();
+            e.Pdf.Resultado = ResultadoServicio<ArchivoPdfDto>.NoEncontrado("No existe la orden 9.");
+
+            Assert.IsType<NotFoundObjectResult>(await e.Controlador.Pdf(9));
+            Assert.False(e.Controlador.Response.Headers.ContainsKey("Content-Security-Policy"));
+        }
+
+        [Fact]
+        public void LaRutaDelPdfTieneSuPropioLimiteDeGeneracionesSimultaneas()
+        {
+            Assert.Equal("pdf", Atributo<EnableRateLimitingAttribute>(nameof(OrdenesController.Pdf))!.PolicyName);
         }
     }
 }

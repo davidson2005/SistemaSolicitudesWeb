@@ -51,12 +51,19 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("dictamen", contexto => RateLimitPartition.GetConcurrencyLimiter(
         contexto.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocido",
         _ => new ConcurrencyLimiterOptions { PermitLimit = 2, QueueLimit = 0 }));
+    // Generar el PDF de una orden cuesta CPU y memoria: también se limitan las generaciones simultáneas por usuario
+    options.AddPolicy("pdf", contexto => RateLimitPartition.GetConcurrencyLimiter(
+        contexto.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocido",
+        _ => new ConcurrencyLimiterOptions { PermitLimit = 2, QueueLimit = 0 }));
     options.OnRejected = async (contexto, cancelacion) =>
     {
         var politica = contexto.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName;
-        var mensaje = politica == "login"
-            ? "Demasiadas peticiones de inicio de sesión. Espera un minuto e intenta de nuevo."
-            : "Hay muchas subidas al mismo tiempo. Intenta de nuevo en un momento.";
+        var mensaje = politica switch
+        {
+            "login" => "Demasiadas peticiones de inicio de sesión. Espera un minuto e intenta de nuevo.",
+            "pdf" => "Hay muchos PDF generándose al mismo tiempo. Intenta de nuevo en un momento.",
+            _ => "Hay muchas subidas al mismo tiempo. Intenta de nuevo en un momento."
+        };
         await contexto.HttpContext.Response.WriteAsJsonAsync(new { mensaje }, cancelacion);
     };
 });

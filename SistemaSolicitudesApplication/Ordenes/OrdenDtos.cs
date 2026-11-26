@@ -90,6 +90,12 @@ namespace SistemaSolicitudesApplication.Ordenes
         public List<MaterialUsadoDto> Materiales { get; set; } = new();
     }
 
+    // La firma de la conformidad: se pide la contraseña otra vez para que una sesión abierta ajena no pueda firmar
+    public class FirmarConformidadDto
+    {
+        public string Contrasena { get; set; } = string.Empty;
+    }
+
     public class MaterialUsadoDto
     {
         public int MaterialId { get; set; }

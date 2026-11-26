@@ -57,6 +57,7 @@ namespace SistemaSolicitudes.Tests.Controladores
             ["Ordenes.FotoDelDictamen"] = VenOrdenes,
             ["Ordenes.ObtenerAutorizacion"] = VenOrdenes,
             ["Ordenes.Cotizacion"] = VenOrdenes,
+            ["Ordenes.Pdf"] = VenOrdenes,
             ["Ordenes.SolicitudesDisponibles"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
             ["Ordenes.Crear"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
             ["Ordenes.IniciarDiagnostico"] = Roles(Rol.Tecnico),
@@ -71,6 +72,10 @@ namespace SistemaSolicitudes.Tests.Controladores
             ["Ordenes.RechazarAutorizacion"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.SubdirAdmin, Rol.Finanzas),
             ["Ordenes.ReabrirAutorizacion"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
             ["Ordenes.CancelarPorRechazo"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+
+            // La conformidad la firma quien levantó la solicitud (o el jefe de su área); el servicio comprueba que sea de él
+            ["Conformidad.Firmar"] = CreanSolicitudes,
+            ["Conformidad.Rechazar"] = CreanSolicitudes,
         };
 
         private static IEnumerable<MethodInfo> Acciones() =>
@@ -170,7 +175,7 @@ namespace SistemaSolicitudes.Tests.Controladores
             string[] Rutas(string rol) => Acciones().Where(a => RolesEfectivos(a) is { } r && r.Contains(rol)).Select(Nombre).OrderBy(n => n).ToArray();
 
             var consultas = new[] { "Ordenes.Listar", "Ordenes.Materiales", "Ordenes.ObtenerDictamen", "Ordenes.FotoDelDictamen",
-                "Ordenes.ObtenerAutorizacion", "Ordenes.Cotizacion" };
+                "Ordenes.ObtenerAutorizacion", "Ordenes.Cotizacion", "Ordenes.Pdf" };
 
             Assert.Equal(consultas.Concat(["Ordenes.DarVistoBueno", "Ordenes.RechazarAutorizacion"]).OrderBy(n => n).ToArray(), Rutas(Rol.SubdirAdmin));
             Assert.Equal(consultas.Concat(["Ordenes.Autorizar", "Ordenes.RechazarAutorizacion"]).OrderBy(n => n).ToArray(), Rutas(Rol.Finanzas));

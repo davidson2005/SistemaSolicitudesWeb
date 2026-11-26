@@ -7,6 +7,7 @@ using SistemaSolicitudesApplication.Common.Interfaces;
 using SistemaSolicitudesInfrastructure.Archivos;
 using SistemaSolicitudesInfrastructure.Auth;
 using SistemaSolicitudesInfrastructure.Data;
+using SistemaSolicitudesInfrastructure.Reportes;
 
 namespace SistemaSolicitudesInfrastructure
 {
@@ -23,6 +24,7 @@ namespace SistemaSolicitudesInfrastructure
             services.AddScoped<ITokenService, TokenService>();
             services.AddSingleton<IContrasenaHasher, ContrasenaHasher>();
             services.AddSingleton<IAlmacenEvidencias, AlmacenEvidenciasEnDisco>();
+            services.AddSingleton<IGeneradorPdfOrden, GeneradorPdfOrden>();
 
             // Calentamiento de la conexión y contraseñas a hash al arrancar
             services.AddHostedService<InicioBaseDatosHostedService>();
