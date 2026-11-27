@@ -35,6 +35,22 @@ builder.Services.AddInfrastructure(builder.Configuration);
 // Quién hace la petición, para limitar cada consulta a lo que le toca ver
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUsuarioActual, UsuarioActual>();
+builder.Services.AddScoped<IOrigen, Origen>();
+
+// La Web llama a la API desde su servidor, así que sin esto todas las peticiones parecerían de una sola IP y los límites por IP (login,
+// recuperación de contraseña) valdrían para todos juntos. Solo se cree en X-Forwarded-For si la petición viene de un proxy de la lista
+// ForwardedHeaders:ProxiesConocidos (la IP del servidor Web o del proxy inverso); de cualquier otro origen el encabezado se ignora
+// OJO: con las dos listas vacías ASP.NET Core confía en CUALQUIER origen, por eso el middleware solo se activa si hay al menos un proxy
+var proxiesConocidos = builder.Configuration.GetSection("ForwardedHeaders:ProxiesConocidos").Get<string[]>() ?? [];
+builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(opciones =>
+{
+    opciones.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor;
+    opciones.ForwardLimit = 1;
+    opciones.KnownIPNetworks.Clear();
+    opciones.KnownProxies.Clear();
+    foreach (var ip in proxiesConocidos)
+        opciones.KnownProxies.Add(System.Net.IPAddress.Parse(ip));
+});
 
 // Límite de peticiones al login por IP. Las peticiones de la Web llegan todas desde la IP del servidor
 // de la Web, por eso este límite es más holgado; el límite por usuario final lo pone la Web.
@@ -154,6 +170,8 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
+if (proxiesConocidos.Length > 0)
+    app.UseForwardedHeaders();
 app.UseHttpsRedirection();
 
 app.UseAuthentication();

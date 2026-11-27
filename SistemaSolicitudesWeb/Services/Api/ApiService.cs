@@ -39,6 +39,14 @@ namespace SistemaSolicitudesWeb.Services.Api
                 peticion.Content = JsonContent.Create(cuerpo, options: ApiResultado.OpcionesJson);
             }
 
+            // La API ve la IP de este servidor, no la del visitante: se la pasa para sus límites por IP (la API solo la acepta de los
+            // proxies de ForwardedHeaders:ProxiesConocidos, así que nadie puede inventarla desde fuera)
+            var ip = _httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
+            if (!string.IsNullOrEmpty(ip))
+            {
+                peticion.Headers.TryAddWithoutValidation("X-Forwarded-For", ip);
+            }
+
             // Si el usuario ya inició sesión, mandamos el JWT que guardamos en la cookie al hacer login
             var token = _httpContextAccessor.HttpContext?.User.FindFirst("JWToken")?.Value;
             if (!string.IsNullOrEmpty(token))

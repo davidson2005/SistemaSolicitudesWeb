@@ -3,6 +3,7 @@ using Microsoft.Extensions.Caching.Memory;
 using SistemaSolicitudesApplication.Auth;
 using SistemaSolicitudesApplication.Avisos;
 using SistemaSolicitudesApplication.Common;
+using SistemaSolicitudesApplication.Common.Interfaces;
 using SistemaSolicitudesApplication.Usuarios;
 using SistemaSolicitudesCore.Entidades.Auditoria;
 using SistemaSolicitudesCore.Entidades.Usuarios;
@@ -23,6 +24,11 @@ namespace SistemaSolicitudes.Tests.Application
             public void Encolar(MensajeCorreo mensaje) => Enviados.Add(mensaje);
         }
 
+        private sealed class OrigenDePrueba(string? ip = "10.0.0.1") : IOrigen
+        {
+            public string? Ip { get; set; } = ip;
+        }
+
         private sealed class HasherDePrueba : IContrasenaHasher
         {
             public string Hashear(string contrasena) => "hash:" + contrasena;
@@ -37,7 +43,7 @@ namespace SistemaSolicitudes.Tests.Application
             public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
         }
 
-        private sealed record Escenario(RecuperacionService Servicio, AplicacionDbContext Contexto, CorreoDePrueba Correo, RelojMovible Reloj, IntentosLoginService Intentos);
+        private sealed record Escenario(RecuperacionService Servicio, AplicacionDbContext Contexto, CorreoDePrueba Correo, RelojMovible Reloj, IntentosLoginService Intentos, OrigenDePrueba Origen);
 
         private static Escenario Preparar(bool correoHabilitado = true, string? url = "https://app.t.mx/Restablecer#token={token}")
         {
@@ -49,7 +55,8 @@ namespace SistemaSolicitudes.Tests.Application
             var correo = new CorreoDePrueba(correoHabilitado, url);
             var reloj = new RelojMovible();
             var intentos = new IntentosLoginService(new MemoryCache(new MemoryCacheOptions()));
-            return new Escenario(new RecuperacionService(c, reloj, new HasherDePrueba(), intentos, correo), c, correo, reloj, intentos);
+            var origen = new OrigenDePrueba();
+            return new Escenario(new RecuperacionService(c, reloj, new HasherDePrueba(), intentos, correo, origen), c, correo, reloj, intentos, origen);
         }
 
         private static Usuario Persona(int id, string correo, int rolId, bool activo = true) => new()
@@ -147,6 +154,31 @@ namespace SistemaSolicitudes.Tests.Application
             var e = Preparar();
 
             for (var i = 0; i < 8; i++) Assert.True((await e.Servicio.SolicitarAsync(Correo)).Exito);
+
+            Assert.Equal(IntentosLoginService.MaximoIntentos, e.Correo.Enviados.Count);
+        }
+
+        [Fact]
+        public async Task QuienAgotaSuLimiteDesdeSuIPNoBloqueaALaPersonaQuePideSuEnlaceDesdeOtra()
+        {
+            var e = Preparar();
+            e.Origen.Ip = "203.0.113.9";   // el atacante
+            for (var i = 0; i < 10; i++) await e.Servicio.SolicitarAsync(Correo);
+            Assert.Equal(IntentosLoginService.MaximoIntentos, e.Correo.Enviados.Count);
+
+            e.Origen.Ip = "10.0.0.1";      // la dueña de la cuenta
+            await e.Servicio.SolicitarAsync(Correo);
+
+            Assert.Equal(IntentosLoginService.MaximoIntentos + 1, e.Correo.Enviados.Count);
+        }
+
+        [Fact]
+        public async Task SinIPConocidaTodosComparteElMismoCupo()
+        {
+            var e = Preparar();
+            e.Origen.Ip = null;
+
+            for (var i = 0; i < 8; i++) await e.Servicio.SolicitarAsync(Correo);
 
             Assert.Equal(IntentosLoginService.MaximoIntentos, e.Correo.Enviados.Count);
         }
@@ -279,7 +311,7 @@ namespace SistemaSolicitudes.Tests.Application
             falla.Usuarios.Add(Persona(5, Correo, 3));
             falla.SaveChanges();
             var correo = new CorreoDePrueba();
-            var servicio = new RecuperacionService(falla, new RelojMovible(), new HasherDePrueba(), new IntentosLoginService(new MemoryCache(new MemoryCacheOptions())), correo);
+            var servicio = new RecuperacionService(falla, new RelojMovible(), new HasherDePrueba(), new IntentosLoginService(new MemoryCache(new MemoryCacheOptions())), correo, new OrigenDePrueba());
             await servicio.SolicitarAsync(Correo);
             falla.Falla = new DbUpdateConcurrencyException();   // la otra petición usó el enlace entre la lectura y el guardado
 

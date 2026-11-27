@@ -63,9 +63,11 @@ namespace SistemaSolicitudesApplication.Auth
         private readonly IContrasenaHasher _hasher;
         private readonly IIntentosLoginService _intentos;
         private readonly ICorreoSaliente _correo;
+        private readonly IOrigen _origen;
 
-        public RecuperacionService(IAplicacionDbContext context, TimeProvider reloj, IContrasenaHasher hasher, IIntentosLoginService intentos, ICorreoSaliente correo)
+        public RecuperacionService(IAplicacionDbContext context, TimeProvider reloj, IContrasenaHasher hasher, IIntentosLoginService intentos, ICorreoSaliente correo, IOrigen origen)
         {
+            _origen = origen;
             _context = context;
             _reloj = reloj;
             _hasher = hasher;
@@ -85,11 +87,13 @@ namespace SistemaSolicitudesApplication.Auth
             if (usuario is null)
                 return ResultadoServicio.Ok();
 
-            // Máximo 5 peticiones por correo en 15 minutos: nadie puede llenar el buzón de otro. Solo cuentan los correos que existen (así
-            // la memoria no crece con direcciones inventadas). Al pasarse, no se manda nada y se responde igual
-            if (_intentos.TiempoBloqueoRestante(usuario.Correo, AmbitoRecuperacion) is not null)
+            // Máximo 5 peticiones por correo desde la misma IP en 15 minutos: nadie puede llenar el buzón de otro desde un solo lugar, y quien
+            // lo intente solo se bloquea a sí mismo (la persona que pide su propio enlace desde otra IP no se ve afectada). Solo cuentan los
+            // correos que existen (así la memoria no crece con direcciones inventadas). Al pasarse, no se manda nada y se responde igual
+            var clave = ClaveDeLimite(usuario.Correo);
+            if (_intentos.TiempoBloqueoRestante(clave, AmbitoRecuperacion) is not null)
                 return ResultadoServicio.Ok();
-            _intentos.RegistrarFallo(usuario.Correo, AmbitoRecuperacion);
+            _intentos.RegistrarFallo(clave, AmbitoRecuperacion);
 
             // Los enlaces anteriores siguen sirviendo hasta que uno se use: si cada petición matara al anterior, cualquiera podría anular
             // el enlace que la persona está a punto de abrir
@@ -134,12 +138,14 @@ namespace SistemaSolicitudesApplication.Auth
             }
 
             _intentos.Reiniciar(usuario.Correo);
-            _intentos.Reiniciar(usuario.Correo, AmbitoRecuperacion);
+            _intentos.Reiniciar(ClaveDeLimite(usuario.Correo), AmbitoRecuperacion);
             // Aviso de seguridad: si no fue la persona, se entera
             _correo.Encolar(new MensajeCorreo([usuario.Correo], "[Solicitudes de mantenimiento] Tu contraseña cambió",
                 "La contraseña de tu cuenta se restableció con el enlace que pediste. Si no fuiste tú, avisa al administrador."));
             return ResultadoServicio.Ok();
         }
+
+        private string ClaveDeLimite(string correo) => $"{correo}|{_origen.Ip ?? "desconocida"}";
 
         private string Cuerpo(string token)
         {
