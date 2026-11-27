@@ -278,6 +278,9 @@ namespace SistemaSolicitudes.Tests.Controladores
             Motivo = motivo;
             return Task.FromResult(Resultado);
         }
+
+        public Task<ResultadoServicio<PaginaDto<RegistroBitacoraDto>>> ConsultarAsync(FiltroBitacora filtro) =>
+            Task.FromResult(ResultadoServicio<PaginaDto<RegistroBitacoraDto>>.Ok(new PaginaDto<RegistroBitacoraDto>()));
     }
 
     internal sealed class BusquedaServiceDePrueba : IBusquedaService

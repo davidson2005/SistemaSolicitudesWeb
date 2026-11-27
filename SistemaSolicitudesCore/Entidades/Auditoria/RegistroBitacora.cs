@@ -53,6 +53,13 @@ namespace SistemaSolicitudesCore.Entidades.Auditoria
         public const string Usuario = "Usuario";
         public const string Herramienta = "Herramienta";
         public const string Material = "Material";
+        public const string Catalogo = "Catalogo";
+    }
+
+    // Textos de detalle que otros servicios leen para decidir qué hacer (por ejemplo, a quién avisar)
+    public static class DetalleBitacora
+    {
+        public const string EsperaTecnico = "Espera que le asignen técnico.";
     }
 
     public static class AccionBitacora
@@ -84,6 +91,9 @@ namespace SistemaSolicitudesCore.Entidades.Auditoria
         public const string ContrasenaRestablecida = "Contraseña restablecida";
         public const string ContrasenaCambiada = "Contraseña cambiada";
         public const string ContrasenaRecuperada = "Contraseña recuperada";
+        public const string CatalogoCreado = "Catálogo: elemento creado";
+        public const string CatalogoActualizado = "Catálogo: elemento cambiado";
+        public const string CatalogoEliminado = "Catálogo: elemento eliminado";
         public const string HerramientaCreada = "Herramienta creada";
         public const string HerramientaActualizada = "Herramienta actualizada";
         public const string PiezasAgregadas = "Piezas agregadas";

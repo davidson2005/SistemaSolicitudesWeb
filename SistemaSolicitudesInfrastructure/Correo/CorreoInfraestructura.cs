@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SistemaSolicitudesApplication.Avisos;
 using SistemaSolicitudesCore.Entidades.Auditoria;
+using SistemaSolicitudesInfrastructure.Data;
 
 namespace SistemaSolicitudesInfrastructure.Correo
 {
@@ -88,17 +89,17 @@ namespace SistemaSolicitudesInfrastructure.Correo
             _logger = logger;
         }
 
-        public async Task EnviarAsync(MensajeCorreo mensaje, CancellationToken cancellationToken)
+        public async Task<bool> EnviarAsync(MensajeCorreo mensaje, CancellationToken cancellationToken)
         {
             if (!_opciones.Habilitado)
             {
                 _logger.LogInformation("Correos apagados: no se envió \"{Asunto}\" a {Destinatarios} destinatario(s).", mensaje.Asunto, mensaje.Destinatarios.Count);
-                return;
+                return true;
             }
             if (string.IsNullOrWhiteSpace(_opciones.Servidor) || string.IsNullOrWhiteSpace(_opciones.Remitente))
             {
                 _logger.LogError("Correo:Habilitado es true pero falta Correo:Servidor o Correo:Remitente: no se envió \"{Asunto}\".", mensaje.Asunto);
-                return;
+                return true;   // no hay nada que reintentar: falta configurar
             }
 
             try
@@ -110,7 +111,7 @@ namespace SistemaSolicitudesInfrastructure.Correo
                     if (MailAddress.TryCreate(destinatario, out var direccion)) correo.Bcc.Add(direccion);
                     else _logger.LogWarning("Se omitió un destinatario con una dirección de correo no válida en \"{Asunto}\".", mensaje.Asunto);
                 }
-                if (correo.Bcc.Count == 0) return;
+                if (correo.Bcc.Count == 0) return true;
 
                 using var cliente = new SmtpClient(_opciones.Servidor, _opciones.Puerto)
                 {
@@ -119,36 +120,45 @@ namespace SistemaSolicitudesInfrastructure.Correo
                     Credentials = string.IsNullOrEmpty(_opciones.Usuario) ? null : new NetworkCredential(_opciones.Usuario, _opciones.Contrasena)
                 };
                 await cliente.SendMailAsync(correo, cancellationToken);
+                return true;
             }
             catch (Exception ex) when (ex is SmtpException or FormatException or InvalidOperationException or OperationCanceledException)
             {
                 _logger.LogError(ex, "No se pudo enviar el correo \"{Asunto}\".", mensaje.Asunto);
+                return false;
             }
         }
     }
 
-    // Los Id de los registros de bitácora que hay que avisar. Va en memoria: si la API se reinicia, lo que no se mandó no se manda
-    // (los avisos son una ayuda; la bitácora conserva todo). Si se llena, descarta lo más viejo
+    // Correos ya armados (recuperación de contraseña) y la señal para que el servicio de avisos revise la bitácora sin esperar. Los correos armados
+    // van en memoria A PROPÓSITO: llevan el enlace con el token, y guardarlo en la base echaría a perder que solo se guarde su huella
+    // (si la API se reinicia, la persona pide otro enlace). Los avisos que salen de la bitácora sí sobreviven a un reinicio: ver ProcesadorDeAvisos
     public class ColaDeAvisos
     {
-        private readonly Channel<int> _canal = Channel.CreateBounded<int>(new BoundedChannelOptions(1000) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
-
         // DropWrite: si se llena (alguien inunda la recuperación), lo nuevo se descarta y los correos ya encolados no se pierden
-        // Correos que ya vienen armados (recuperación de contraseña): no salen de la bitácora porque llevan datos que no se guardan
         private readonly Channel<MensajeCorreo> _mensajes = Channel.CreateBounded<MensajeCorreo>(new BoundedChannelOptions(200) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
+        private readonly SemaphoreSlim _senal = new(0, 1);
 
-        public void Encolar(int registroBitacoraId) => _canal.Writer.TryWrite(registroBitacoraId);
         public void EncolarMensaje(MensajeCorreo mensaje) => _mensajes.Writer.TryWrite(mensaje);
         public ChannelReader<MensajeCorreo> Mensajes => _mensajes.Reader;
-        public ChannelReader<int> Lector => _canal.Reader;
+
+        // Hay registros nuevos en la bitácora: que el servicio los revise ya
+        public void Despertar()
+        {
+            try { _senal.Release(); }
+            catch (SemaphoreFullException) { /* ya estaba avisado */ }
+        }
+
+        // Espera la señal o, si no llega, el tiempo dado (así también se reintentan los envíos que fallaron). true = llegó la señal
+        public Task<bool> EsperarAsync(TimeSpan maximo, CancellationToken cancellationToken) => _senal.WaitAsync(maximo, cancellationToken);
     }
 
-    // Anota los registros de bitácora que se agregan en un guardado y, cuando el guardado salió bien, los pasa a la cola. Los servicios
-    // no saben de correos: todo lo que ya se registra en la bitácora puede avisar
+    // Avisa al servicio de avisos cuando se guardan registros nuevos de bitácora. Los servicios no saben de correos: todo lo que ya se
+    // registra en la bitácora puede avisar
     public class AvisosDeBitacoraInterceptor : SaveChangesInterceptor
     {
         private readonly ColaDeAvisos _cola;
-        private readonly ConditionalWeakTable<DbContext, List<RegistroBitacora>> _pendientes = new();
+        private readonly ConditionalWeakTable<DbContext, object> _pendientes = new();
 
         public AvisosDeBitacoraInterceptor(ColaDeAvisos cola)
         {
@@ -169,13 +179,13 @@ namespace SistemaSolicitudesInfrastructure.Correo
 
         public override ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default)
         {
-            Encolar(eventData.Context);
+            Despertar(eventData.Context);
             return base.SavedChangesAsync(eventData, result, cancellationToken);
         }
 
         public override int SavedChanges(SaveChangesCompletedEventData eventData, int result)
         {
-            Encolar(eventData.Context);
+            Despertar(eventData.Context);
             return base.SavedChanges(eventData, result);
         }
 
@@ -188,32 +198,135 @@ namespace SistemaSolicitudesInfrastructure.Correo
         private void Anotar(DbContext? contexto)
         {
             if (contexto is null) return;
-            var nuevos = contexto.ChangeTracker.Entries<RegistroBitacora>().Where(e => e.State == EntityState.Added).Select(e => e.Entity).ToList();
-            if (nuevos.Count > 0) _pendientes.AddOrUpdate(contexto, nuevos);
+            if (contexto.ChangeTracker.Entries<RegistroBitacora>().Any(e => e.State == EntityState.Added)) _pendientes.AddOrUpdate(contexto, new object());
             else _pendientes.Remove(contexto);
         }
 
-        private void Encolar(DbContext? contexto)
+        private void Despertar(DbContext? contexto)
         {
-            if (contexto is null || !_pendientes.TryGetValue(contexto, out var registros)) return;
+            if (contexto is null || !_pendientes.TryGetValue(contexto, out _)) return;
             _pendientes.Remove(contexto);
-            foreach (var registro in registros.Where(r => r.Id > 0)) _cola.Encolar(registro.Id);
+            _cola.Despertar();
         }
     }
 
-    // Saca de la cola, arma los correos con IAvisosService y los manda. Espera un momento antes de armar cada uno: si el guardado iba
-    // dentro de una transacción, ya se confirmó (y si no se confirmó, el registro no existe y no se avisa)
+    // Manda los avisos de los registros de bitácora que todavía no se avisan. El progreso (hasta qué registro) se guarda en la base: si la API se
+    // reinicia o el servidor SMTP está caído, nada se pierde; retoma desde ahí. Un envío que falla se reintenta hasta MaximoIntentos veces
+    // (mientras tanto los siguientes esperan, para conservar el orden); pasado el máximo se descarta y queda en el log. Solo lo ve
+    // quien lee las filas ya confirmadas: no avisa de algo que se deshizo
+    public class ProcesadorDeAvisos
+    {
+        public const int MaximoIntentos = 5;
+        private const int Lote = 100;
+
+        // Un intento fallido cuenta cada EsperaEntreIntentos como máximo: los guardados de la API despiertan al servicio a cada rato y sin esto
+        // los 5 intentos se gastarían en segundos durante un corte corto del servidor SMTP
+        public static readonly TimeSpan EsperaEntreIntentos = TimeSpan.FromSeconds(20);
+
+        // Un registro tiene que tener al menos esta edad para avisarse. Con READ_COMMITTED_SNAPSHOT (la base local lo tiene encendido) una lectura
+        // no espera a una transacción que todavía no confirma: si un registro con Id menor confirmara tarde, el progreso ya habría pasado de largo.
+        // Las transacciones de la API duran menos de un segundo; esta edad deja un margen amplio
+        public static readonly TimeSpan EdadMinima = TimeSpan.FromSeconds(10);
+
+        private readonly Dictionary<int, (int Intentos, DateTimeOffset Ultimo)> _intentos = new();
+
+        // Quedaron registros demasiado nuevos: conviene volver a revisar pronto
+        public bool QuedanRecientes { get; private set; }
+
+        // Devuelve cuántos registros dejó listos (avisados o descartados). La primera vez solo marca dónde empieza: no manda el pasado.
+        // Con SQL Server toma un candado de aplicación: si hay dos procesos de la API (por ejemplo un reciclaje de IIS que se traslapa),
+        // solo uno avisa a la vez y no salen correos repetidos
+        public async Task<int> ProcesarAsync(AplicacionDbContext contexto, IAvisosService avisos, INotificadorCorreo notificador, TimeProvider reloj, ILogger logger, CancellationToken cancellationToken)
+        {
+            if (!contexto.Database.IsRelational())
+                return await ProcesarSinCandadoAsync(contexto, avisos, notificador, reloj, logger, cancellationToken);
+
+            await using var transaccion = await contexto.Database.BeginTransactionAsync(cancellationToken);
+            var candado = (await contexto.Database.SqlQueryRaw<int>(
+                "DECLARE @r int; EXEC @r = sp_getapplock @Resource = N'AvisosCorreo', @LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = 0; SELECT @r AS Value")
+                .ToListAsync(cancellationToken)).Single();
+            if (candado < 0)
+                return 0;   // otro proceso está avisando
+            var listos = await ProcesarSinCandadoAsync(contexto, avisos, notificador, reloj, logger, cancellationToken);
+            await transaccion.CommitAsync(cancellationToken);
+            return listos;
+        }
+
+        private async Task<int> ProcesarSinCandadoAsync(AplicacionDbContext contexto, IAvisosService avisos, INotificadorCorreo notificador, TimeProvider reloj, ILogger logger, CancellationToken cancellationToken)
+        {
+            var progreso = await contexto.ProgresoAvisos.FirstOrDefaultAsync(p => p.Id == ProgresoDeAvisos.IdUnico, cancellationToken);
+            if (progreso is null)
+            {
+                var ultimo = await contexto.Bitacora.MaxAsync(b => (int?)b.Id, cancellationToken) ?? 0;
+                contexto.ProgresoAvisos.Add(ProgresoDeAvisos.Crear(ultimo));
+                await contexto.SaveChangesAsync(cancellationToken);
+                return 0;
+            }
+
+            var registros = await contexto.Bitacora.AsNoTracking().Where(b => b.Id > progreso.UltimoRegistroId).OrderBy(b => b.Id)
+                .Select(b => new { b.Id, b.Fecha }).Take(Lote).ToListAsync(cancellationToken);
+            var limite = reloj.GetLocalNow().DateTime - EdadMinima;   // la bitácora guarda la hora local del servidor
+            QuedanRecientes = false;
+            var listos = 0;
+            foreach (var registro in registros)
+            {
+                var id = registro.Id;
+                // Se avisa en orden: si uno es demasiado nuevo, los que le siguen esperan con él
+                if (registro.Fecha > limite)
+                {
+                    QuedanRecientes = true;
+                    break;
+                }
+                var enviado = true;
+                try
+                {
+                    foreach (var mensaje in await avisos.ConstruirAsync(id, cancellationToken))
+                        enviado &= await notificador.EnviarAsync(mensaje, cancellationToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    logger.LogError(ex, "No se pudo armar el aviso del registro de bitácora {Id}.", id);
+                    enviado = false;
+                }
+
+                if (!enviado)
+                {
+                    var ahora = reloj.GetUtcNow();
+                    var (intentos, ultimo) = _intentos.GetValueOrDefault(id);
+                    // Un ciclo que llegó antes de tiempo no gasta un intento
+                    if (intentos > 0 && ahora - ultimo < EsperaEntreIntentos)
+                        break;
+                    _intentos[id] = (intentos + 1, ahora);
+                    if (intentos + 1 < MaximoIntentos)
+                        break;   // se reintenta en el siguiente ciclo; los demás esperan para no mandarse fuera de orden
+                    logger.LogError("Se descartó el aviso del registro de bitácora {Id} después de {Intentos} intentos.", id, MaximoIntentos);
+                }
+
+                _intentos.Remove(id);
+                progreso.Avanzar(id);
+                await contexto.SaveChangesAsync(cancellationToken);
+                listos++;
+            }
+            return listos;
+        }
+    }
+
+    // Revisa la bitácora cuando hay registros nuevos (o cada 30 s, para reintentar) y manda los correos ya armados de la cola
     public class AvisosHostedService : BackgroundService
     {
         private static readonly TimeSpan EsperaAntesDeAvisar = TimeSpan.FromSeconds(2);
+        private static readonly TimeSpan Revision = TimeSpan.FromSeconds(30);
 
         private readonly ColaDeAvisos _cola;
         private readonly IServiceScopeFactory _alcances;
         private readonly INotificadorCorreo _notificador;
+        private readonly ProcesadorDeAvisos _procesador = new();
+        private readonly TimeProvider _reloj;
         private readonly ILogger<AvisosHostedService> _logger;
 
-        public AvisosHostedService(ColaDeAvisos cola, IServiceScopeFactory alcances, INotificadorCorreo notificador, ILogger<AvisosHostedService> logger)
+        public AvisosHostedService(ColaDeAvisos cola, IServiceScopeFactory alcances, INotificadorCorreo notificador, TimeProvider reloj, ILogger<AvisosHostedService> logger)
         {
+            _reloj = reloj;
             _cola = cola;
             _alcances = alcances;
             _notificador = notificador;
@@ -232,30 +345,31 @@ namespace SistemaSolicitudesInfrastructure.Correo
             }
         }
 
-        // Avisos que salen de la bitácora: una espera por tanda (al llegar el primero se deja pasar un momento y luego se vacía lo que haya)
         private async Task ProcesarAvisosAsync(CancellationToken stoppingToken)
         {
-            while (await _cola.Lector.WaitToReadAsync(stoppingToken))
+            var hayQueEsperar = false;
+            while (!stoppingToken.IsCancellationRequested)
             {
-                await Task.Delay(EsperaAntesDeAvisar, stoppingToken);
-                while (_cola.Lector.TryRead(out var id))
+                try
                 {
-                    try
-                    {
-                        await using var alcance = _alcances.CreateAsyncScope();
-                        var mensajes = await alcance.ServiceProvider.GetRequiredService<IAvisosService>().ConstruirAsync(id, stoppingToken);
-                        foreach (var mensaje in mensajes) await _notificador.EnviarAsync(mensaje, stoppingToken);
-                    }
-                    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-                    {
-                        return;
-                    }
-                    catch (Exception ex)
-                    {
-                        // Un aviso que falla no debe detener los demás
-                        _logger.LogError(ex, "No se pudo armar o enviar el aviso del registro de bitácora {Id}.", id);
-                    }
+                    // Un momento para que termine la transacción que escribió el registro
+                    if (hayQueEsperar) await Task.Delay(EsperaAntesDeAvisar, stoppingToken);
+                    await using var alcance = _alcances.CreateAsyncScope();
+                    await _procesador.ProcesarAsync(alcance.ServiceProvider.GetRequiredService<AplicacionDbContext>(), alcance.ServiceProvider.GetRequiredService<IAvisosService>(),
+                        _notificador, _reloj, _logger, stoppingToken);
                 }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    // Si la base no responde, se reintenta en el siguiente ciclo
+                    _logger.LogError(ex, "No se pudieron procesar los avisos pendientes.");
+                }
+
+                try { hayQueEsperar = await _cola.EsperarAsync(_procesador.QuedanRecientes ? ProcesadorDeAvisos.EdadMinima + TimeSpan.FromSeconds(1) : Revision, stoppingToken); }
+                catch (OperationCanceledException) { return; }
             }
         }
 

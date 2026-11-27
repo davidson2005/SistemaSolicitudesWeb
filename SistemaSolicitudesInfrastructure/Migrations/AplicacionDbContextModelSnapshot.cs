@@ -22,6 +22,22 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Auditoria.ProgresoDeAvisos", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UltimoRegistroId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ProgresoAvisos", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProgresoAvisos_UnaFila", "[Id] = 1");
+                        });
+                });
+
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Auditoria.RegistroBitacora", b =>
                 {
                     b.Property<int>("Id")

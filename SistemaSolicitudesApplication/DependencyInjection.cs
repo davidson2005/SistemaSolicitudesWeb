@@ -34,6 +34,7 @@ namespace SistemaSolicitudesApplication
             services.AddScoped<IOrdenPdfService, OrdenPdfService>();
             services.AddScoped<IBitacoraService, BitacoraService>();
             services.AddScoped<ICatalogoService, CatalogoService>();
+            services.AddScoped<ICatalogoAdminService, CatalogoAdminService>();
             services.AddScoped<IAreaService, AreaService>();
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IUsuarioService, UsuarioService>();

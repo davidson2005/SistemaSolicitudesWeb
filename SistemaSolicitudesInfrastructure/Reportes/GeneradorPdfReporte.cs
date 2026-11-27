@@ -35,12 +35,16 @@ namespace SistemaSolicitudesInfrastructure.Reportes
                     pagina.Margin(1.2f, Unit.Centimetre);
                     pagina.DefaultTextStyle(x => x.FontSize(8));
 
-                    pagina.Header().PaddingBottom(6).Column(c =>
+                    pagina.Header().PaddingBottom(6).Row(cabecera =>
                     {
-                        c.Item().Text(r.Titulo).FontSize(15).Bold().FontColor(ColorTitulo);
-                        c.Item().Text($"Del {r.Desde.ToString("d 'de' MMMM 'de' yyyy", es)} al {r.Hasta.ToString("d 'de' MMMM 'de' yyyy", es)}").FontColor(ColorSuave);
-                        if (r.Filtros.Count > 0)
-                            c.Item().Text("Filtros: " + string.Join(" · ", r.Filtros)).FontColor(ColorSuave);
+                        cabecera.ConstantItem(48).Image(Escudo.Bytes);
+                        cabecera.RelativeItem().PaddingLeft(10).Column(c =>
+                        {
+                            c.Item().Text(r.Titulo).FontSize(15).Bold().FontColor(ColorTitulo);
+                            c.Item().Text($"Del {r.Desde.ToString("d 'de' MMMM 'de' yyyy", es)} al {r.Hasta.ToString("d 'de' MMMM 'de' yyyy", es)}").FontColor(ColorSuave);
+                            if (r.Filtros.Count > 0)
+                                c.Item().Text("Filtros: " + string.Join(" · ", r.Filtros)).FontColor(ColorSuave);
+                        });
                     });
 
                     pagina.Content().Column(c =>

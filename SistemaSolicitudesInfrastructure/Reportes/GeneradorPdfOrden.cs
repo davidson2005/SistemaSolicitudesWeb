@@ -33,10 +33,14 @@ namespace SistemaSolicitudesInfrastructure.Reportes
                     pagina.Margin(1.5f, Unit.Centimetre);
                     pagina.DefaultTextStyle(x => x.FontSize(9));
 
-                    pagina.Header().PaddingBottom(8).Column(c =>
+                    pagina.Header().PaddingBottom(8).Row(fila =>
                     {
-                        c.Item().Text($"Orden de trabajo {e.NumControl}").FontSize(16).Bold().FontColor(ColorTitulo);
-                        c.Item().Text($"Solicitud {e.Folio} · {e.Estado}").FontColor(ColorSuave);
+                        fila.ConstantItem(48).Image(Escudo.Bytes);
+                        fila.RelativeItem().PaddingLeft(10).Column(c =>
+                        {
+                            c.Item().Text($"Orden de trabajo {e.NumControl}").FontSize(16).Bold().FontColor(ColorTitulo);
+                            c.Item().Text($"Solicitud {e.Folio} · {e.Estado}").FontColor(ColorSuave);
+                        });
                     });
 
                     pagina.Content().Column(c =>

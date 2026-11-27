@@ -141,6 +141,15 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         [Fact]
+        public async Task UnaOrdenQueNacioSinTecnicoNoAvisaAlCrearseAunqueYaTengaUnoAlRevisarElRegistro()
+        {
+            var (s, c) = Preparar();   // la orden ya tiene técnico (se le asignó después)
+
+            Assert.Null(await Avisar(c, s, EntidadBitacora.Orden, "1", AccionBitacora.Creada, Encargado, DetalleBitacora.EsperaTecnico));
+            Assert.NotNull(await Avisar(c, s, EntidadBitacora.Orden, "1", AccionBitacora.TecnicoAsignado, Encargado));
+        }
+
+        [Fact]
         public async Task UnaOrdenSinTecnicoNoAvisaHastaAsignarlo()
         {
             var (s, c) = Preparar(ordenConTecnico: false);
@@ -246,7 +255,7 @@ namespace SistemaSolicitudes.Tests.Application
         // ---------- Infraestructura ----------
 
         [Fact]
-        public async Task ElInterceptorEncolaLosRegistrosDeBitacoraSoloSiElGuardadoSalioBien()
+        public async Task ElInterceptorDespiertaAlServicioSoloCuandoSeGuardaBitacora()
         {
             var cola = new ColaDeAvisos();
             var opciones = new DbContextOptionsBuilder<AplicacionDbContext>()
@@ -258,17 +267,15 @@ namespace SistemaSolicitudes.Tests.Application
             contexto.Roles.Add(new Rol { Id = 1, RolNombre = Rol.SuperAdmin });
             contexto.Usuarios.Add(new Usuario { Id = 1, Nombre = "A", Apellido = "B", Correo = "a@t.mx", Contrasena = "x", RolId = 1, FechaCreacion = Ahora });
             await contexto.SaveChangesAsync();
-            Assert.False(cola.Lector.TryRead(out _));   // sin registros de bitácora no se encola nada
+            Assert.False(await cola.EsperarAsync(TimeSpan.Zero, CancellationToken.None));   // sin registros de bitácora no se avisa
 
-            var registro = RegistroBitacora.Crear(EntidadBitacora.Orden, "1", AccionBitacora.OrdenCerrada, 1, Ahora);
-            contexto.Bitacora.Add(registro);
+            contexto.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, "1", AccionBitacora.OrdenCerrada, 1, Ahora));
             await contexto.SaveChangesAsync();
 
-            Assert.True(cola.Lector.TryRead(out var id));
-            Assert.Equal(registro.Id, id);
-            Assert.False(cola.Lector.TryRead(out _));
+            Assert.True(await cola.EsperarAsync(TimeSpan.Zero, CancellationToken.None));
+            Assert.False(await cola.EsperarAsync(TimeSpan.Zero, CancellationToken.None));   // la señal se consume
             await contexto.SaveChangesAsync();
-            Assert.False(cola.Lector.TryRead(out _));   // un guardado sin cambios no repite el aviso
+            Assert.False(await cola.EsperarAsync(TimeSpan.Zero, CancellationToken.None));   // un guardado sin cambios no despierta
         }
 
         [Fact]

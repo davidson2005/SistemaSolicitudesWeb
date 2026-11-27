@@ -68,6 +68,14 @@ Peticiones de "olvidé mi contraseña" (RF-025). Solo guardan la huella del toke
 | `UsadoEn` | datetime2 (UTC), opcional | Cuándo se usó, o cuándo la dejó sin efecto una petición más nueva o un cambio de contraseña. Vacío = todavía sirve si no ha vencido. |
 | `Version` | rowversion | Si dos peticiones usan el mismo enlace a la vez, la segunda falla. |
 
+### ProgresoAvisos
+Una sola fila (`CK_ProgresoAvisos_UnaFila`: `Id = 1`): hasta qué registro de la bitácora ya se mandaron o descartaron los correos de RF-018. La bitácora es la cola de avisos: si la API se reinicia o el servidor SMTP estaba caído, retoma desde aquí y no pierde nada. La primera vez solo marca dónde empieza (no manda el pasado).
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Siempre 1. |
+| `UltimoRegistroId` | int | Id del último registro de `Bitacora` ya atendido. |
+
 ### Areas
 Departamentos y oficinas de la institución, organizados en árbol.
 
@@ -331,7 +339,7 @@ Registro de quién hizo qué y cuándo con una solicitud u orden. Solo se agrega
 | Columna | Tipo | Descripción |
 |---|---|---|
 | `Id` | int, PK | Identificador. |
-| `Entidad` | varchar(20) | `Solicitud` u `Orden`. |
+| `Entidad` | varchar(20) | `Solicitud`, `Orden`, `Usuario`, `Herramienta`, `Material` o `Catalogo`. |
 | `Clave` | varchar(20) | Folio de la solicitud o número de control de la orden. No es FK: apunta a una u otra según `Entidad`. |
 | `Accion` | nvarchar(40) | Creada, Aprobada por el jefe de área, Aceptada, Rechazada, Cancelada, Técnico asignado, Diagnóstico iniciado, Dictamen emitido, Reparación pausada, Reparación reanudada, Trabajo finalizado, Autorización validada, Visto bueno dado, Orden autorizada, Autorización rechazada, Autorización reabierta, Orden cancelada por rechazo. |
 | `Detalle` | nvarchar(500), opcional | Motivo del rechazo u otra nota. |

@@ -14,7 +14,9 @@ Este borrador no tiene fechas porque no se conoce la fecha límite. Las fases va
 
 **Recuperación de contraseña (2026-11-28):** "Olvidé mi contraseña" por correo (`POST api/Recuperacion/Solicitud` y `POST api/Recuperacion/Contrasena`, sin sesión): enlace de un solo uso, 30 minutos, solo se guarda su huella, 5 peticiones por correo en 15 minutos y la misma respuesta exista o no el correo. Con `Correo:Habilitado` en `true` el administrador ya no puede restablecer la contraseña del jefe ejecutor (la recupera él con su buzón); sin SMTP sigue pudiendo. Producción usa HTTPS (confirmado por David el 2026-11-28). El límite de 5 peticiones es por correo y por IP (la Web manda `X-Forwarded-For` y la API solo lo acepta de `ForwardedHeaders:ProxiesConocidos`), los enlaces vencidos se borran cada hora y `Correo:MaximoPorHora` limita los correos armados.
 
-**No existe:** pantallas web para 7 de los 8 roles, administración de catálogos (RF-004: los de herramienta, `Categorias`, edificios y tipos de servicio solo se cambian en la base), consulta de la bitácora con filtros.
+**Hecho el 2026-11-28:** administración de catálogos (`api/CatalogosAdmin/{edificios|tipos-servicio|categorias|condiciones|estados}`, RF-004: lo que ya usa algún registro no se elimina y el estado `Activa` está protegido), consulta de la bitácora con filtros (`GET api/Bitacora`, RF-027), cola de correos persistente (el progreso se guarda en `ProgresoAvisos`; los correos de recuperación van en memoria a propósito porque llevan el token), el escudo en los PDF y en `SistemaSolicitudesWeb\wwwroot\img\escudo.jpg`, y la prueba de humo `Scripts\PruebaDeHumo.py` (recorre el ciclo completo con un usuario de cada rol; solo contra una base de PRUEBA).
+
+**No existe:** pantallas web para 7 de los 8 roles.
 
 ## 2. El SRS necesita una versión 3.0
 

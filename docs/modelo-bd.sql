@@ -68,6 +68,11 @@ CREATE TABLE RestablecimientosContrasena (
     UsadoEn datetime2 NULL
 );
 
+CREATE TABLE ProgresoAvisos (
+    Id int NOT NULL PRIMARY KEY,
+    UltimoRegistroId int NOT NULL
+);
+
 CREATE TABLE Bitacora (
     Id int NOT NULL PRIMARY KEY,
     Entidad varchar(20) NOT NULL,

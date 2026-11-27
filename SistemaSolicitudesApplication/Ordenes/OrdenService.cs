@@ -235,7 +235,7 @@ namespace SistemaSolicitudesApplication.Ordenes
             await using var transaccion = await _context.Database.BeginTransactionAsync();
             _context.OrdenesDeTrabajo.Add(orden);
             await _context.SaveChangesAsync();
-            var detalleCreada = orden.Estado == EstadoOrden.PorAsignar ? "Espera que le asignen técnico."
+            var detalleCreada = orden.Estado == EstadoOrden.PorAsignar ? DetalleBitacora.EsperaTecnico
                 : ejecucion == TipoEjecucion.Externo ? "Orden externa: espera el visto bueno del subdirector." : null;
             _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, orden.Num_control.ToString(), AccionBitacora.Creada,
                 usuarioId, Ahora(), detalleCreada));

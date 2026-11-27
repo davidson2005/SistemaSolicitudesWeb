@@ -33,6 +33,11 @@ namespace SistemaSolicitudes.Tests.Controladores
             ["Recuperacion.Restablecer"] = null,
 
             ["Bitacora.Purgar"] = SA,
+            ["Bitacora.Consultar"] = SA,
+            ["CatalogosAdmin.Listar"] = SA,
+            ["CatalogosAdmin.Crear"] = SA,
+            ["CatalogosAdmin.Actualizar"] = SA,
+            ["CatalogosAdmin.Eliminar"] = SA,
             ["Busqueda.Buscar"] = SA,
 
             ["Catalogos.Areas"] = SA,

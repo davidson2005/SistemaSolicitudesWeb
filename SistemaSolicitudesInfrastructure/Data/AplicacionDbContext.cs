@@ -39,6 +39,7 @@ namespace SistemaSolicitudesInfrastructure.Data
         public DbSet<DecisionAutorizacion> DecisionesAutorizacion { get; set; }
         public DbSet<CotizacionOrden> CotizacionesOrden { get; set; }
         public DbSet<RestablecimientoContrasena> RestablecimientosContrasena { get; set; }
+        public DbSet<ProgresoDeAvisos> ProgresoAvisos { get; set; }
 
         public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
         {

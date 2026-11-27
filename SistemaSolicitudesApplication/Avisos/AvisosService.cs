@@ -13,7 +13,8 @@ namespace SistemaSolicitudesApplication.Avisos
     // Lo implementa Infrastructure (SMTP, o solo el registro cuando los correos están apagados)
     public interface INotificadorCorreo
     {
-        Task EnviarAsync(MensajeCorreo mensaje, CancellationToken cancellationToken);
+        // false si falló por un motivo que puede pasar (el servidor SMTP no respondió): se reintenta. Apagado o sin destinatarios válidos cuenta como hecho
+        Task<bool> EnviarAsync(MensajeCorreo mensaje, CancellationToken cancellationToken);
     }
 
     public interface IAvisosService
@@ -113,8 +114,10 @@ namespace SistemaSolicitudesApplication.Avisos
 
             switch (registro.Accion)
             {
-                // Creada: solo avisa cuando ya nace con técnico asignado; si no, avisa TecnicoAsignado cuando se le asigna
-                case AccionBitacora.Creada or AccionBitacora.TecnicoAsignado when orden.Tecnico is not null:
+                // Creada: solo avisa si nació con técnico (si nació sin él, avisa TecnicoAsignado cuando se le asigna; el técnico que tiene la orden
+                // al revisar este registro puede ser el que se asignó después, por eso se mira el detalle de lo que pasó al crearla)
+                case AccionBitacora.Creada when orden.Tecnico is not null && registro.Detalle != DetalleBitacora.EsperaTecnico:
+                case AccionBitacora.TecnicoAsignado when orden.Tecnico is not null:
                     return new Aviso([orden.Solicitante, orden.Tecnico], $"Orden {orden.Num_control} asignada",
                         $"Se creó y se asignó la {nombre}.");
                 case AccionBitacora.DictamenEmitido when orden.Autorizacion == AutorizacionOrden.PorValidar:

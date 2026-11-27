@@ -28,6 +28,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Reportes\Escudo.jpg" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SistemaSolicitudesApplication\SistemaSolicitudesApplication.csproj" />
     <ProjectReference Include="..\SistemaSolicitudesCore\SistemaSolicitudesCore.csproj" />
   </ItemGroup>
