@@ -14,6 +14,8 @@
         public bool Exito { get; set; }
         public string Mensaje { get; set; } = string.Empty;
         public string Token { get; set; } = string.Empty;
+        // La contraseña es temporal: el cliente debe llevar al usuario a cambiarla (la API no le deja hacer otra cosa)
+        public bool DebeCambiarContrasena { get; set; }
         public UsuarioLoginDto User { get; set; } = new();
     }
 

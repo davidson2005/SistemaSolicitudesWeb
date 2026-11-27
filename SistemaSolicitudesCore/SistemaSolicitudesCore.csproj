@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Las pruebas arman entidades con inicializador; el resto de los proyectos solo las cambia con sus métodos -->
+    <InternalsVisibleTo Include="SistemaSolicitudes.Tests" />
+  </ItemGroup>
+
 </Project>

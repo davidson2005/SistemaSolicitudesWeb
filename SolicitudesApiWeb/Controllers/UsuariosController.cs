@@ -57,11 +57,11 @@ namespace SolicitudesApiWeb.Controllers
             return (await _usuarios.ReactivarAsync(id)).ComoRespuesta();
         }
 
-        // PUT api/Usuarios/5/Contrasena   { contrasenaNueva }
+        // PUT api/Usuarios/5/Contrasena   (sin cuerpo; responde { contrasenaTemporal } una sola vez)
         [HttpPut("{id:int}/Contrasena")]
-        public async Task<IActionResult> RestablecerContrasena(int id, [FromBody] RestablecerContrasenaDto datos)
+        public async Task<IActionResult> RestablecerContrasena(int id)
         {
-            return (await _usuarios.RestablecerContrasenaAsync(id, datos.ContrasenaNueva)).ComoRespuesta();
+            return (await _usuarios.RestablecerContrasenaAsync(id)).ComoRespuesta();
         }
     }
 

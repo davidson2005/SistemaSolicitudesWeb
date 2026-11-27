@@ -81,7 +81,7 @@ namespace SistemaSolicitudes.Tests.Application
 
             Assert.Equal(TipoError.Prohibido, (await servicio.CrearAsync(Nuevo())).Error);
             Assert.Equal(TipoError.Prohibido, (await servicio.DesactivarAsync(Solicitante, "x")).Error);
-            Assert.Equal(TipoError.Prohibido, (await servicio.RestablecerContrasenaAsync(Solicitante, "Contrasena9")).Error);
+            Assert.Equal(TipoError.Prohibido, (await servicio.RestablecerContrasenaAsync(Solicitante)).Error);
             Assert.True((await contexto.Usuarios.FindAsync(Solicitante))!.activo);
         }
 
@@ -394,6 +394,31 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         [Fact]
+        public async Task NoDesactivaAUnTecnicoConPeticionesDeHerramientaPendientes()
+        {
+            var (servicio, contexto, _) = Preparar();
+            contexto.OrdenHerramientas.Add(OrdenHerramienta.Solicitar(1, 1, 1, Tecnico, RelojDePrueba.Ahora));
+            await contexto.SaveChangesAsync();
+
+            Assert.Equal(TipoError.Conflicto, (await servicio.DesactivarAsync(Tecnico, "x")).Error);
+        }
+
+        [Fact]
+        public async Task CambiarOReestablecerLaContrasenaDejaLaFechaParaInvalidarLosTokensViejos()
+        {
+            var (servicio, contexto, _) = Preparar();
+
+            await servicio.RestablecerContrasenaAsync(Solicitante);
+            Assert.NotNull((await contexto.Usuarios.AsNoTracking().SingleAsync(u => u.Id == Solicitante)).ContrasenaCambiadaEn);
+
+            var propio = new UsuarioService(contexto, new RelojDePrueba(), new UsuarioDePrueba(Tecnico, Rol.Tecnico), new HasherDePrueba(),
+                new IntentosLoginService(new MemoryCache(new MemoryCacheOptions())));
+            Assert.Null((await contexto.Usuarios.AsNoTracking().SingleAsync(u => u.Id == Tecnico)).ContrasenaCambiadaEn);
+            await propio.CambiarContrasenaPropiaAsync("Contrasena3", "OtraClave123");
+            Assert.NotNull((await contexto.Usuarios.AsNoTracking().SingleAsync(u => u.Id == Tecnico)).ContrasenaCambiadaEn);
+        }
+
+        [Fact]
         public async Task DesactivarDosVecesOUnoQueNoExisteFalla()
         {
             var (servicio, _, _) = Preparar();
@@ -423,15 +448,19 @@ namespace SistemaSolicitudes.Tests.Application
         // ---------- Contraseñas ----------
 
         [Fact]
-        public async Task RestablecerFijaLaNuevaContrasenaYDesbloqueaSinGuardarlaEnLaBitacora()
+        public async Task RestablecerGeneraUnaContrasenaTemporalQueSoloSeVeUnaVezYDesbloquea()
         {
             var (servicio, contexto, intentos) = Preparar();
             for (var i = 0; i < IntentosLoginService.MaximoIntentos; i++) intentos.RegistrarFallo("sol@t.mx");
 
-            var resultado = await servicio.RestablecerContrasenaAsync(Solicitante, "NuevaClave1");
+            var resultado = await servicio.RestablecerContrasenaAsync(Solicitante);
 
             Assert.True(resultado.Exito);
-            Assert.Equal("hash:NuevaClave1", (await contexto.Usuarios.FindAsync(Solicitante))!.Contrasena);
+            var temporal = resultado.Valor!.ContrasenaTemporal;
+            Assert.Equal(12, temporal.Length);
+            var usuario = await contexto.Usuarios.FindAsync(Solicitante);
+            Assert.Equal("hash:" + temporal, usuario!.Contrasena);
+            Assert.True(usuario.DebeCambiarContrasena);
             Assert.Null(intentos.TiempoBloqueoRestante("sol@t.mx"));
             var registro = await contexto.Bitacora.SingleAsync();
             Assert.Equal(AccionBitacora.ContrasenaRestablecida, registro.Accion);
@@ -439,14 +468,37 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         [Fact]
-        public async Task RestablecerValidaLaContrasenaYElUsuario()
+        public async Task CadaRestablecimientoGeneraUnaContrasenaDistinta()
+        {
+            var (servicio, _, _) = Preparar();
+
+            var uno = (await servicio.RestablecerContrasenaAsync(Solicitante)).Valor!.ContrasenaTemporal;
+            var dos = (await servicio.RestablecerContrasenaAsync(Solicitante)).Valor!.ContrasenaTemporal;
+
+            Assert.NotEqual(uno, dos);
+        }
+
+        [Fact]
+        public async Task RestablecerUnUsuarioQueNoExisteEsNoEncontrado()
         {
             var (servicio, contexto, _) = Preparar();
 
-            Assert.Equal(TipoError.Invalido, (await servicio.RestablecerContrasenaAsync(Solicitante, "corta")).Error);
-            Assert.Equal(TipoError.Invalido, (await servicio.RestablecerContrasenaAsync(Solicitante, null)).Error);
-            Assert.Equal(TipoError.NoEncontrado, (await servicio.RestablecerContrasenaAsync(99, "NuevaClave1")).Error);
+            Assert.Equal(TipoError.NoEncontrado, (await servicio.RestablecerContrasenaAsync(99)).Error);
             Assert.Equal("hash:Contrasena4", (await contexto.Usuarios.FindAsync(Solicitante))!.Contrasena);
+        }
+
+        [Fact]
+        public async Task UnUsuarioNuevoDebeCambiarSuContrasenaYAlCambiarlaYaNo()
+        {
+            var (servicio, contexto, _) = Preparar(Admin);
+            var creado = (await servicio.CrearAsync(Nuevo())).Valor!;
+            Assert.True((await contexto.Usuarios.FindAsync(creado.Id))!.DebeCambiarContrasena);
+
+            var propio = new UsuarioService(contexto, new RelojDePrueba(), new UsuarioDePrueba(creado.Id, Rol.Tecnico), new HasherDePrueba(),
+                new IntentosLoginService(new MemoryCache(new MemoryCacheOptions())));
+            Assert.True((await propio.CambiarContrasenaPropiaAsync("Contrasena1", "OtraClave123")).Exito);
+
+            Assert.False((await contexto.Usuarios.FindAsync(creado.Id))!.DebeCambiarContrasena);
         }
 
         [Fact]

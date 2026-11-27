@@ -62,16 +62,19 @@ BEGIN TRY
     DECLARE @TipoInstalacionId INT = (SELECT Id FROM [dbo].[TiposDeServicio] WHERE Nombre LIKE 'Instalación%');
 
     -- 5. CATÁLOGOS DE HERRAMIENTA
+    -- Los valores del SRS (RF-005). La migración InventarioPrestamosYContrasenaTemporal ya los crea; aquí solo se agrega lo que falte
     INSERT INTO [dbo].[CondicionesHerramienta] ([Nombre])
-    VALUES ('Excelente'), ('Bueno'), ('Regular'), ('Dañado');
+    SELECT v.Nombre FROM (VALUES ('Buena'), ('Regular'), (N'Dañada')) AS v (Nombre)
+    WHERE NOT EXISTS (SELECT 1 FROM [dbo].[CondicionesHerramienta] c WHERE c.Nombre = v.Nombre);
 
     INSERT INTO [dbo].[EstadosHerramienta] ([Nombre])
-    VALUES ('Disponible'), ('En Uso'), ('En Mantenimiento'), ('Baja');
+    SELECT v.Nombre FROM (VALUES ('Activa'), (N'En reparación'), ('Dada de baja')) AS v (Nombre)
+    WHERE NOT EXISTS (SELECT 1 FROM [dbo].[EstadosHerramienta] e WHERE e.Nombre = v.Nombre);
 
-    DECLARE @CondExcelenteId    INT = (SELECT Id FROM [dbo].[CondicionesHerramienta] WHERE Nombre = 'Excelente');
-    DECLARE @CondBuenaId        INT = (SELECT Id FROM [dbo].[CondicionesHerramienta] WHERE Nombre = 'Bueno');
+    DECLARE @CondExcelenteId    INT = (SELECT Id FROM [dbo].[CondicionesHerramienta] WHERE Nombre = 'Buena');
+    DECLARE @CondBuenaId        INT = (SELECT Id FROM [dbo].[CondicionesHerramienta] WHERE Nombre = 'Buena');
     DECLARE @CondRegularId      INT = (SELECT Id FROM [dbo].[CondicionesHerramienta] WHERE Nombre = 'Regular');
-    DECLARE @EstadoDisponibleId INT = (SELECT Id FROM [dbo].[EstadosHerramienta] WHERE Nombre = 'Disponible');
+    DECLARE @EstadoDisponibleId INT = (SELECT Id FROM [dbo].[EstadosHerramienta] WHERE Nombre = 'Activa');
 
     -- 6. USUARIOS (contraseñas de prueba en texto plano: la API las convierte a hash al arrancar)
     INSERT INTO [dbo].[Usuarios] ([Nombre], [Apellido], [Correo], [Contrasena], [activo], [FechaCreacion], [RolId], [AreaId])
@@ -92,13 +95,13 @@ BEGIN TRY
 
     -- 7. HERRAMIENTAS (Nombre_Herramientas es varchar(20))
     INSERT INTO [dbo].[Herramientas] 
-        ([Nombre_Herramientas], [Cantidad], [Numero_Serie], [Marca], [Fecha_Adquisicion], [CondicionId], [EstadoActualId], [AreaId])
+        ([Nombre_Herramientas], [Cantidad], [Numero_Serie], [Marca], [ValorReposicion], [Fecha_Adquisicion], [CondicionId], [EstadoActualId], [AreaId])
     VALUES
         -- Numero_Serie solo se permite con Cantidad = 1 (CK_Herramienta_NumeroSerie); aquí hay varias piezas, así que va en NULL
-        ('Ponchadora RJ45',    5, NULL, 'Steren', DATEADD(MONTH, -6, GETDATE()), @CondExcelenteId, @EstadoDisponibleId, @AreaTallerId),
-        ('Multímetro Digital', 3, NULL, 'Fluke',  DATEADD(YEAR, -1, GETDATE()),  @CondBuenaId,     @EstadoDisponibleId, @AreaTallerId),
-        ('Probador de Cable',  2, NULL, 'Klein',  DATEADD(YEAR, -2, GETDATE()),  @CondRegularId,   @EstadoDisponibleId, @AreaRedesId),
-        ('Taladro Inalámbrico',2, NULL, 'DeWalt', DATEADD(MONTH, -8, GETDATE()), @CondBuenaId,     @EstadoDisponibleId, @AreaTallerId);
+        ('Ponchadora RJ45',    5, NULL, 'Steren', 350.00,  DATEADD(MONTH, -6, GETDATE()), @CondExcelenteId, @EstadoDisponibleId, @AreaTallerId),
+        ('Multímetro Digital', 3, NULL, 'Fluke',  1800.00, DATEADD(YEAR, -1, GETDATE()),  @CondBuenaId,     @EstadoDisponibleId, @AreaTallerId),
+        ('Probador de Cable',  2, NULL, 'Klein',  650.00,  DATEADD(YEAR, -2, GETDATE()),  @CondRegularId,   @EstadoDisponibleId, @AreaRedesId),
+        ('Taladro Inalámbrico',2, NULL, 'DeWalt', 2500.00, DATEADD(MONTH, -8, GETDATE()), @CondBuenaId,     @EstadoDisponibleId, @AreaTallerId);
 
     DECLARE @HerrPonchadoraId INT = (SELECT Cod_Herramientas FROM [dbo].[Herramientas] WHERE Nombre_Herramientas = 'Ponchadora RJ45');
     DECLARE @HerrMultimetroId INT = (SELECT Cod_Herramientas FROM [dbo].[Herramientas] WHERE Nombre_Herramientas = 'Multímetro Digital');

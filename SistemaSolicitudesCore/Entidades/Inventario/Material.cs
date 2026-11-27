@@ -6,15 +6,16 @@ using SistemaSolicitudesCore.Entidades.Ordenes;
 
 namespace SistemaSolicitudesCore.Entidades.Inventario
 {
-    // Una pieza del almacén. El saldo (CantidadDisponible) solo baja con Descontar, que no lo deja en negativo:
+    // Una pieza del almacén. El saldo (CantidadDisponible) solo cambia con Descontar (baja, y no lo deja en negativo) y Recibir (sube):
     // ningún servicio puede escribirlo directo ni dejarlo descuadrado de los movimientos
     public class Material
     {
         // EF Core la usa al leer de la base; el código crea materiales con Crear
         private Material() { }
 
-        // Alta con el saldo con que arranca. Es una alta sin movimiento: sirve para la carga inicial del catálogo; el saldo solo
-        // BAJA después, con Descontar, que siempre deja su movimiento de salida. Subir el saldo (entradas) no existe todavía
+        // Alta con el saldo con que arranca. Es una alta sin movimiento (carga inicial); para que el saldo quede explicado por un
+        // movimiento, dar de alta con cantidadInicial = 0 y registrar la existencia con Recibir. Después el saldo solo cambia con
+        // Descontar y Recibir, que siempre dejan su movimiento
         public static Material Crear(string codigo, string nombre, string unidadMedida, int cantidadInicial, int cantidadMinima, int? categoriaId = null)
         {
             if (string.IsNullOrWhiteSpace(codigo)) throw new ArgumentException("El código es requerido.", nameof(codigo));
@@ -48,6 +49,9 @@ namespace SistemaSolicitudesCore.Entidades.Inventario
 
         public int CantidadMinima { get; private set; }
 
+        // Si dos peticiones cambian el saldo a la vez, la segunda falla en lugar de pisar a la primera
+        public byte[] Version { get; private set; } = [];
+
         // Opcional: los materiales anteriores a las categorías quedan sin clasificar
         public int? CategoriaId { get; private set; }
         public Categoria? Categoria { get; private set; }
@@ -63,6 +67,32 @@ namespace SistemaSolicitudesCore.Entidades.Inventario
 
         // Indica si se puede surtir la cantidad pedida sin quedar en negativo
         public bool PuedeSurtir(int cantidad) => cantidad > 0 && cantidad <= CantidadDisponible;
+
+        // Entrada de almacén (RF-024): sube el saldo y deja en el mismo acto su movimiento de entrada
+        public MovimientoInventario Recibir(int cantidad, DateTime fecha, int usuarioId)
+        {
+            if (cantidad <= 0)
+                throw new ArgumentException("La cantidad debe ser mayor a cero.", nameof(cantidad));
+
+            CantidadDisponible = checked(CantidadDisponible + cantidad);
+            var movimiento = MovimientoInventario.ParaMaterial(Id, TipoMovimiento.Entrada, cantidad, fecha, usuarioId);
+            Movimientos.Add(movimiento);
+            return movimiento;
+        }
+
+        // Los datos descriptivos (el código y el saldo no se editan por aquí)
+        public void ActualizarDatos(string nombre, string unidadMedida, int cantidadMinima, int? categoriaId)
+        {
+            if (string.IsNullOrWhiteSpace(nombre)) throw new ArgumentException("El nombre es requerido.", nameof(nombre));
+            if (string.IsNullOrWhiteSpace(unidadMedida)) throw new ArgumentException("La unidad de medida es requerida.", nameof(unidadMedida));
+            if (cantidadMinima < 0) throw new ArgumentOutOfRangeException(nameof(cantidadMinima), "La cantidad mínima no puede ser negativa.");
+
+            Nombre = nombre.Trim();
+            UnidadMedida = unidadMedida.Trim();
+            CantidadMinima = cantidadMinima;
+            if (CategoriaId != categoriaId) Categoria = null;
+            CategoriaId = categoriaId;
+        }
 
         // Descuenta del inventario y deja en el mismo acto el movimiento de salida (quién y cuándo): el saldo y su bitácora
         // no pueden descuadrarse porque no hay forma de bajar el saldo sin ella. Lanza excepción si se pide más de lo disponible

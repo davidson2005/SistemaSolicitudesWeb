@@ -51,6 +51,19 @@ namespace SistemaSolicitudes.Tests.Application
 
         private static OrdenDeTrabajo Orden(AplicacionDbContext c) => c.OrdenesDeTrabajo.AsNoTracking().Single(o => o.Num_control == NumControl);
 
+        [Fact]
+        public async Task AlCancelarLasPeticionesDeHerramientaSinEntregarSeRechazan()
+        {
+            var (servicio, contexto) = Preparar(EstadoOrden.EnProceso);
+            contexto.OrdenHerramientas.Add(OrdenHerramienta.Solicitar(NumControl, 1, 1, TecnicoId, Ahora));
+            await contexto.SaveChangesAsync();
+
+            Assert.True((await servicio.CancelarAsync(NumControl, "Ya no se necesita")).Exito);
+
+            var peticion = await contexto.OrdenHerramientas.AsNoTracking().SingleAsync();
+            Assert.Equal((EstadoPrestamo.Rechazada, "La orden se canceló antes de la entrega."), (peticion.Estado, peticion.Observaciones));
+        }
+
         [Theory]
         [InlineData(EstadoOrden.PorAsignar)]
         [InlineData(EstadoOrden.Asignada)]

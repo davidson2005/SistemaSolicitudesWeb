@@ -38,6 +38,14 @@ namespace SistemaSolicitudesCore.Entidades.Usuarios
         public const string CierranOrden = SuperAdmin + "," + JefeEjecutor;
         // Cancelar una orden que todavía no está cerrada (RF-023)
         public const string CancelanOrden = SuperAdmin + "," + JefeEjecutor;
+        // Inventario: el administrador da de alta herramientas y materiales y registra entradas, bajas y altas de piezas (RF-005, RF-006, RF-024);
+        // el Encargado entrega, recibe y cobra los préstamos (RF-013); el técnico pide herramientas y consulta (RF-012)
+        public const string AdministranInventario = SuperAdmin;
+        public const string VenInventario = SuperAdmin + "," + JefeEjecutor + "," + Tecnico;
+        public const string GestionanPrestamos = SuperAdmin + "," + JefeEjecutor;
+        public const string PidenHerramientas = SuperAdmin + "," + JefeEjecutor + "," + Tecnico;
+        // Reportes de órdenes, préstamos y consumo de materiales (RF-019)
+        public const string GeneranReportes = SuperAdmin + "," + JefeEjecutor;
         public const string AsignanTecnico =SuperAdmin + "," + JefeEjecutor + "," + JefeOficina;
         public const string RechazanSolicitudes = SuperAdmin + "," + JefeEjecutor + "," + JefeAreaSolicitante;
 

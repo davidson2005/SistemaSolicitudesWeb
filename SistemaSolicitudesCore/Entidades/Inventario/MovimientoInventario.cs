@@ -6,16 +6,23 @@ namespace SistemaSolicitudesCore.Entidades.Inventario
     // Es un registro de auditoría: solo se crea, nunca se edita (igual que la bitácora)
     public class MovimientoInventario
     {
-        // EF Core la usa al leer de la base; el código crea movimientos con ParaMaterial
+        // EF Core la usa al leer de la base; el código crea movimientos con ParaMaterial y ParaHerramienta
         private MovimientoInventario() { }
 
-        // Todavía ningún flujo mueve herramientas por aquí: cuando exista, se agrega su ParaHerramienta con la misma validación
         public static MovimientoInventario ParaMaterial(int materialId, TipoMovimiento tipo, int cantidad, DateTime fecha, int usuarioId)
         {
             if (!Enum.IsDefined(tipo)) throw new ArgumentException("El tipo de movimiento no es válido.", nameof(tipo));
             if (cantidad <= 0) throw new ArgumentOutOfRangeException(nameof(cantidad), "La cantidad debe ser mayor a cero.");
 
             return new MovimientoInventario { MaterialId = materialId, Tipo = tipo, Cantidad = cantidad, Fecha = fecha, UsuarioId = usuarioId };
+        }
+
+        public static MovimientoInventario ParaHerramienta(int codHerramientas, TipoMovimiento tipo, int cantidad, DateTime fecha, int usuarioId)
+        {
+            if (!Enum.IsDefined(tipo)) throw new ArgumentException("El tipo de movimiento no es válido.", nameof(tipo));
+            if (cantidad <= 0) throw new ArgumentOutOfRangeException(nameof(cantidad), "La cantidad debe ser mayor a cero.");
+
+            return new MovimientoInventario { Cod_Herramientas = codHerramientas, Tipo = tipo, Cantidad = cantidad, Fecha = fecha, UsuarioId = usuarioId };
         }
 
         public int Id { get; private set; }

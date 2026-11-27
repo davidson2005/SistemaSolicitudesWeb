@@ -306,6 +306,13 @@ namespace SistemaSolicitudesApplication.Ordenes
         // Cualquier OT que no esté Cerrada ni Cancelada, con el motivo en la bitácora y sin herramientas prestadas sin devolver
         public async Task<ResultadoServicio> CancelarAsync(int numControl, string? motivo)
         {
+            // Las lecturas dentro de la transacción serializable también pueden ser la víctima de un interbloqueo: se reintenta, no es un error 500
+            try { return await CancelarSinInterbloqueoAsync(numControl, motivo); }
+            catch (Exception ex) when (Interbloqueo.Es(ex)) { return ResultadoServicio.Conflicto("No se pudo cancelar la orden porque otra operación la está usando. Inténtalo de nuevo."); }
+        }
+
+        private async Task<ResultadoServicio> CancelarSinInterbloqueoAsync(int numControl, string? motivo)
+        {
             var texto = motivo?.Trim();
             if (string.IsNullOrEmpty(texto))
                 return ResultadoServicio.Invalido("Escribe el motivo de la cancelación.");
@@ -334,6 +341,8 @@ namespace SistemaSolicitudesApplication.Ordenes
             if (await _context.OrdenHerramientas.AnyAsync(oh => oh.Num_Control == numControl && oh.Estado == EstadoPrestamo.Prestada))
                 return ResultadoServicio.Conflicto("La orden tiene herramientas prestadas sin devolver. Recíbelas antes de cancelarla.");
 
+            // Las peticiones de herramienta que seguían sin entregarse ya no tienen a quién entregarse
+            await RechazarPeticionesPendientesAsync(numControl, "La orden se canceló antes de la entrega.");
             orden.Cancelar();
             _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, numControl.ToString(), AccionBitacora.OrdenCancelada,
                 usuarioId, Ahora(), texto));
@@ -346,12 +355,18 @@ namespace SistemaSolicitudesApplication.Ordenes
             {
                 return ResultadoServicio.Conflicto("La orden cambió mientras la cancelabas. Actualiza e inténtalo de nuevo.");
             }
-            catch (InterbloqueoException)
+            catch (Exception ex) when (Interbloqueo.Es(ex))
             {
                 // Un interbloqueo con otra petición sobre la misma orden: la transacción se deshace y se puede reintentar
                 return ResultadoServicio.Conflicto("No se pudo cancelar la orden porque otra operación la está usando. Inténtalo de nuevo.");
             }
             return ResultadoServicio.Ok();
+        }
+
+        private async Task RechazarPeticionesPendientesAsync(int numControl, string motivo)
+        {
+            foreach (var peticion in await _context.OrdenHerramientas.Where(oh => oh.Num_Control == numControl && oh.Estado == EstadoPrestamo.Solicitada).ToListAsync())
+                peticion.RechazarPeticion(motivo);
         }
 
         private Task<bool> EsTecnicoActivoAsync(int usuarioId) =>

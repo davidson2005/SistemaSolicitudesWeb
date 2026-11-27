@@ -17,7 +17,8 @@ namespace SistemaSolicitudesApplication.Usuarios
         Task<ResultadoServicio<UsuarioDto>> ActualizarAsync(int id, ActualizarUsuarioDto datos);
         Task<ResultadoServicio<UsuarioDto>> DesactivarAsync(int id, string? motivo);
         Task<ResultadoServicio<UsuarioDto>> ReactivarAsync(int id);
-        Task<ResultadoServicio> RestablecerContrasenaAsync(int id, string? contrasenaNueva);
+        // Genera una contraseña temporal y la devuelve una sola vez; el usuario tiene que cambiarla al entrar (RF-025)
+        Task<ResultadoServicio<ContrasenaTemporalDto>> RestablecerContrasenaAsync(int id);
 
         // Cualquier usuario con sesión cambia la suya (RF-025)
         Task<ResultadoServicio> CambiarContrasenaPropiaAsync(string? contrasenaActual, string? contrasenaNueva);
@@ -102,17 +103,8 @@ namespace SistemaSolicitudesApplication.Usuarios
             var errorContrasena = ValidarContrasena(datos.Contrasena);
             if (errorContrasena is not null) return ResultadoServicio<UsuarioDto>.DesdeError(errorContrasena);
 
-            var usuario = new Usuario
-            {
-                Nombre = nombre!,
-                Apellido = apellido!,
-                Correo = correo!,
-                Contrasena = _hasher.Hashear(datos.Contrasena),
-                activo = true,
-                FechaCreacion = Ahora(),
-                RolId = datos.RolId,
-                AreaId = datos.AreaId
-            };
+            // La contraseña que fija el administrador es temporal: Usuario.Crear exige que el usuario la cambie al entrar
+            var usuario = Usuario.Crear(nombre!, apellido!, correo!, _hasher.Hashear(datos.Contrasena), datos.RolId, datos.AreaId, Ahora());
             _context.Usuarios.Add(usuario);
             // El Id del usuario nace al guardar, y la bitácora lo necesita: dos guardados en una transacción
             await using var transaccion = await _context.Database.BeginTransactionAsync();
@@ -168,11 +160,7 @@ namespace SistemaSolicitudesApplication.Usuarios
             if (usuario.Correo != correo) detalle.Add("correo");
             if (usuario.Nombre != nombre || usuario.Apellido != apellido) detalle.Add("nombre");
 
-            usuario.Nombre = nombre!;
-            usuario.Apellido = apellido!;
-            usuario.Correo = correo!;
-            usuario.RolId = datos.RolId;
-            usuario.AreaId = datos.AreaId;
+            usuario.ActualizarDatos(nombre!, apellido!, correo!, datos.RolId, datos.AreaId);
             if (detalle.Count > 0)
                 Registrar(id, AccionBitacora.UsuarioActualizado, "Cambió: " + string.Join(", ", detalle));
             try
@@ -218,7 +206,7 @@ namespace SistemaSolicitudesApplication.Usuarios
             var errorTrabajo = await ComprobarSinTrabajoPendienteAsync(usuario, "desactivarlo");
             if (errorTrabajo is not null) return ResultadoServicio<UsuarioDto>.DesdeError(errorTrabajo);
 
-            usuario.activo = false;
+            usuario.Desactivar();
             Registrar(id, AccionBitacora.UsuarioDesactivado, texto);
             await _context.SaveChangesAsync();
             return await ObtenerAsync(id);
@@ -235,7 +223,7 @@ namespace SistemaSolicitudesApplication.Usuarios
             if (usuario.activo)
                 return ResultadoServicio<UsuarioDto>.Conflicto("El usuario ya está activo.");
 
-            usuario.activo = true;
+            usuario.Reactivar();
             Registrar(id, AccionBitacora.UsuarioReactivado, null);
             await _context.SaveChangesAsync();
             // Si estaba bloqueado por intentos fallidos antes de la baja, vuelve a entrar sin esperar
@@ -245,23 +233,22 @@ namespace SistemaSolicitudesApplication.Usuarios
 
         // ---------- Contraseñas ----------
 
-        public async Task<ResultadoServicio> RestablecerContrasenaAsync(int id, string? contrasenaNueva)
+        public async Task<ResultadoServicio<ContrasenaTemporalDto>> RestablecerContrasenaAsync(int id)
         {
             var error = await ComprobarAdministradorAsync();
-            if (error is not null) return error;
-
-            var errorContrasena = ValidarContrasena(contrasenaNueva);
-            if (errorContrasena is not null) return errorContrasena;
+            if (error is not null) return ResultadoServicio<ContrasenaTemporalDto>.DesdeError(error);
 
             var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Id == id);
             if (usuario is null)
-                return ResultadoServicio.NoEncontrado($"No existe el usuario {id}.");
+                return ResultadoServicio<ContrasenaTemporalDto>.NoEncontrado($"No existe el usuario {id}.");
 
-            usuario.Contrasena = _hasher.Hashear(contrasenaNueva!);
+            // La contraseña la genera el sistema: el administrador solo la ve esta vez y no queda en ningún registro
+            var temporal = GenerarContrasenaTemporal();
+            usuario.RestablecerContrasena(_hasher.Hashear(temporal), _reloj.GetUtcNow().UtcDateTime);
             Registrar(id, AccionBitacora.ContrasenaRestablecida, null);
             await _context.SaveChangesAsync();
             _intentos.Reiniciar(usuario.Correo);
-            return ResultadoServicio.Ok();
+            return ResultadoServicio<ContrasenaTemporalDto>.Ok(new ContrasenaTemporalDto { ContrasenaTemporal = temporal });
         }
 
         public async Task<ResultadoServicio> CambiarContrasenaPropiaAsync(string? contrasenaActual, string? contrasenaNueva)
@@ -296,7 +283,7 @@ namespace SistemaSolicitudesApplication.Usuarios
             if (_hasher.Verificar(usuario.Contrasena, contrasenaNueva!) != VerificacionContrasena.Incorrecta)
                 return ResultadoServicio.Invalido("La contraseña nueva debe ser distinta de la actual.");
 
-            usuario.Contrasena = _hasher.Hashear(contrasenaNueva!);
+            usuario.CambiarContrasena(_hasher.Hashear(contrasenaNueva!), _reloj.GetUtcNow().UtcDateTime);
             Registrar(usuarioId, AccionBitacora.ContrasenaCambiada, null);
             await _context.SaveChangesAsync();
             return ResultadoServicio.Ok();
@@ -347,6 +334,12 @@ namespace SistemaSolicitudesApplication.Usuarios
         private static bool EsCorreoValido(string correo) =>
             MailAddress.TryCreate(correo, out var direccion) && direccion.Address == correo && correo.Contains('@') && !correo.Any(char.IsWhiteSpace);
 
+        // Sin 0/O ni 1/l/I para que se pueda dictar o leer sin confundirse. 12 caracteres de un alfabeto de 54 pasan de 69 bits
+        private const string AlfabetoTemporal = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+        private static string GenerarContrasenaTemporal() =>
+            System.Security.Cryptography.RandomNumberGenerator.GetString(AlfabetoTemporal, 12);
+
         private static ResultadoServicio? ValidarContrasena(string? contrasena)
         {
             if (string.IsNullOrEmpty(contrasena))
@@ -371,8 +364,8 @@ namespace SistemaSolicitudesApplication.Usuarios
         {
             if (await _context.OrdenesDeTrabajo.AnyAsync(o => o.TecnicoIdAsignado == usuario.Id && EstadosAbiertos.Contains(o.Estado)))
                 return ResultadoServicio.Conflicto($"El usuario tiene órdenes abiertas. Reasígnalas antes de {accion}.");
-            if (await _context.OrdenHerramientas.AnyAsync(oh => oh.TecnicoId == usuario.Id && oh.Estado == EstadoPrestamo.Prestada))
-                return ResultadoServicio.Conflicto($"El usuario tiene herramientas prestadas sin devolver. Recíbelas antes de {accion}.");
+            if (await _context.OrdenHerramientas.AnyAsync(oh => oh.TecnicoId == usuario.Id && (oh.Estado == EstadoPrestamo.Prestada || oh.Estado == EstadoPrestamo.Solicitada)))
+                return ResultadoServicio.Conflicto($"El usuario tiene herramientas prestadas o pedidas sin resolver. Recíbelas o rechaza las peticiones antes de {accion}.");
             return null;
         }
 

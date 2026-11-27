@@ -9,6 +9,7 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Usuarios
         public void Configure(EntityTypeBuilder<Usuario> e)
         {
             e.Property(u => u.Nombre).HasMaxLength(25);
+            e.Property(u => u.Apellido).HasMaxLength(50);
             e.Property(u => u.Correo).HasMaxLength(50);
             e.Property(u => u.Contrasena).HasMaxLength(255);
 

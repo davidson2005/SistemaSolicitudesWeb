@@ -47,11 +47,13 @@ CREATE TABLE Areas (
 CREATE TABLE Usuarios (
     Id int NOT NULL PRIMARY KEY,
     Nombre nvarchar(25) NOT NULL,
-    Apellido nvarchar(max) NOT NULL,
+    Apellido nvarchar(50) NOT NULL,
     Correo nvarchar(50) NOT NULL,
     Contrasena nvarchar(255) NOT NULL,
     FechaCreacion datetime2 NOT NULL,
     activo bit NOT NULL,
+    DebeCambiarContrasena bit NOT NULL,
+    ContrasenaCambiadaEn datetime2 NULL,
     RolId int NOT NULL,
     AreaId int NULL
 );
@@ -131,6 +133,7 @@ CREATE TABLE Materiales (
     UnidadMedida varchar(20) NOT NULL,
     CantidadDisponible int NOT NULL,
     CantidadMinima int NOT NULL,
+    Version rowversion NOT NULL,
     CategoriaId int NULL
 );
 
@@ -140,6 +143,8 @@ CREATE TABLE Herramientas (
     Marca varchar(20) NOT NULL,
     Numero_Serie nvarchar(20) NULL,
     Cantidad int NOT NULL,
+    ValorReposicion decimal(10,2) NOT NULL,
+    Version rowversion NOT NULL,
     Fecha_Adquisicion datetime2 NOT NULL,
     AreaId int NULL,
     CategoriaId int NULL,
@@ -155,6 +160,7 @@ CREATE TABLE OrdenMateriales (
 );
 
 CREATE TABLE OrdenHerramientas (
+    Id int NOT NULL PRIMARY KEY,
     Num_Control int NOT NULL,
     Cod_Herramientas int NOT NULL,
     TecnicoId int NOT NULL,
@@ -163,7 +169,10 @@ CREATE TABLE OrdenHerramientas (
     FechaPrestamo datetime2 NOT NULL,
     FechaDevolucion datetime2 NULL,
     Observaciones nvarchar(200) NULL,
-    PRIMARY KEY (Num_Control, Cod_Herramientas)
+    ValorReposicionAlPerder decimal(10,2) NULL,
+    MontoCobrado decimal(10,2) NULL,
+    FechaCobro datetime2 NULL,
+    Version rowversion NOT NULL
 );
 
 CREATE TABLE MovimientosInventario (

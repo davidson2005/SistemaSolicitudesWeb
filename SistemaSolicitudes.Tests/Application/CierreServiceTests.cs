@@ -127,6 +127,38 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         [Fact]
+        public async Task NoSeCierraLaOrdenConHerramientasPrestadasSinDevolver()
+        {
+            var e = Preparar();
+            e.Contexto.OrdenHerramientas.Add(OrdenHerramienta.Prestar(NumControl, 1, 1, TecnicoId, RelojDePrueba.Ahora));
+            await e.Contexto.SaveChangesAsync();
+
+            var resultado = await e.Servicio.CerrarAsync(NumControl, Contrasena);
+
+            Assert.Equal(TipoError.Conflicto, resultado.Error);
+            Assert.Equal(EstadoOrden.FinalizadaTecnico, (await e.Contexto.OrdenesDeTrabajo.AsNoTracking().SingleAsync()).Estado);
+
+            // Devuelta o perdida ya no estorban: la pérdida queda pendiente de cobro por su lado
+            var prestamo = await e.Contexto.OrdenHerramientas.SingleAsync();
+            prestamo.ReportarPerdida("Se perdió", 100m);
+            await e.Contexto.SaveChangesAsync();
+            Assert.True((await e.Servicio.CerrarAsync(NumControl, Contrasena)).Exito);
+        }
+
+        [Fact]
+        public async Task AlCerrarLasPeticionesDeHerramientaSinEntregarSeRechazan()
+        {
+            var e = Preparar();
+            e.Contexto.OrdenHerramientas.Add(OrdenHerramienta.Solicitar(NumControl, 1, 1, TecnicoId, RelojDePrueba.Ahora));
+            await e.Contexto.SaveChangesAsync();
+
+            Assert.True((await e.Servicio.CerrarAsync(NumControl, Contrasena)).Exito);
+
+            var peticion = await e.Contexto.OrdenHerramientas.AsNoTracking().SingleAsync();
+            Assert.Equal((EstadoPrestamo.Rechazada, "La orden se cerró antes de la entrega."), (peticion.Estado, peticion.Observaciones));
+        }
+
+        [Fact]
         public async Task SuperAdminTambienPuedeCerrar()
         {
             var e = Preparar(usuarioId: SuperAdminId, rolDelToken: Rol.SuperAdmin);

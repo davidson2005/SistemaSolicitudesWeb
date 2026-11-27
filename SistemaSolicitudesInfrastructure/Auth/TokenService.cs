@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using SistemaSolicitudesApplication.Auth;
 using System.IdentityModel.Tokens.Jwt;
@@ -21,6 +21,8 @@ namespace SistemaSolicitudesInfrastructure.Auth
             _reloj = reloj;
         }
 
+        public const string ClaimEmitido = "emitido";
+
         public string GenerarToken(int id, string nombre, string correo, string rol)
         {
             var claims = new[]
@@ -28,7 +30,11 @@ namespace SistemaSolicitudesInfrastructure.Auth
                 new Claim(ClaimTypes.NameIdentifier, id.ToString()),
                 new Claim(ClaimTypes.Name, nombre),
                 new Claim(ClaimTypes.Email, correo),
-                new Claim(ClaimTypes.Role, rol)
+                new Claim(ClaimTypes.Role, rol),
+                // Cuándo se emitió (iat, en segundos, es el estándar). "emitido" lo repite en milisegundos: la API descarta los tokens
+                // anteriores al último cambio de contraseña y con segundos un token emitido en el mismo segundo del cambio pasaría
+                new Claim(JwtRegisteredClaimNames.Iat, _reloj.GetUtcNow().ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
+                new Claim(ClaimEmitido, _reloj.GetUtcNow().ToUnixTimeMilliseconds().ToString(), ClaimValueTypes.Integer64)
             };
 
             // Firma del token

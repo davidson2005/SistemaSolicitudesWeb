@@ -14,7 +14,7 @@ namespace SistemaSolicitudesApplication.Auth
 
             foreach (var usuario in usuarios.Where(u => !hasher.EsHash(u.Contrasena)))
             {
-                usuario.Contrasena = hasher.Hashear(usuario.Contrasena);
+                usuario.ActualizarHash(hasher.Hashear(usuario.Contrasena));
                 convertidos++;
             }
 

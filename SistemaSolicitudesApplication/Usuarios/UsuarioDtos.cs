@@ -59,11 +59,10 @@ namespace SistemaSolicitudesApplication.Usuarios
         public string? Motivo { get; set; }
     }
 
-    // El administrador fija una contraseña nueva (olvido o primer acceso)
-    public class RestablecerContrasenaDto
+    // Lo que recibe el administrador al restablecer una contraseña: se muestra una sola vez
+    public class ContrasenaTemporalDto
     {
-        [Required(ErrorMessage = "Escribe la contraseña nueva.")]
-        public string ContrasenaNueva { get; set; } = string.Empty;
+        public string ContrasenaTemporal { get; set; } = string.Empty;
     }
 
     // Cada usuario cambia la suya: tiene que conocer la actual

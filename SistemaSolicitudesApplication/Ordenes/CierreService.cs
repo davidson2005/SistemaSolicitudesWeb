@@ -48,22 +48,42 @@ namespace SistemaSolicitudesApplication.Ordenes
 
         public async Task<ResultadoServicio> CerrarAsync(int numControl, string? contrasena)
         {
+            // Revisar los préstamos y guardar el cierre van en una transacción serializable (ver CerrarSinInterbloqueoAsync); si pierde un
+            // interbloqueo contra una entrega, se reintenta, no es un error 500
+            try { return await CerrarSinInterbloqueoAsync(numControl, contrasena); }
+            catch (Exception ex) when (Interbloqueo.Es(ex)) { return ResultadoServicio.Conflicto("Otra operación está usando la orden. Inténtalo de nuevo."); }
+        }
+
+        private async Task<ResultadoServicio> CerrarSinInterbloqueoAsync(int numControl, string? contrasena)
+        {
             if (string.IsNullOrEmpty(contrasena))
                 return ResultadoServicio.Invalido("Escribe tu contraseña para cerrar la orden.");
             if (contrasena.Length > MaximoContrasena)
                 return ResultadoServicio.Invalido("La contraseña no es correcta.");
 
+            // La contraseña es lo primero que se valida y cuenta intentos: eso no necesita la transacción, pero el resto sí. Si una entrega
+            // de herramienta llega entre la revisión de los préstamos y el cierre, SQL Server hace esperar a una de las dos
+            await using var transaccion = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
             var (error, orden, cuenta) = await CargarOrdenAsync(numControl);
             if (error is not null) return error;
 
+            // Una orden no se cierra mientras un técnico tenga herramientas suyas sin devolver (RF-013): primero se reciben o se reportan perdidas
+            if (await _context.OrdenHerramientas.AnyAsync(oh => oh.Num_Control == numControl && oh.Estado == EstadoPrestamo.Prestada))
+                return ResultadoServicio.Conflicto("La orden tiene herramientas prestadas sin devolver. Recíbelas o repórtalas como perdidas antes de cerrarla.");
+
             var errorContrasena = ComprobarContrasena(cuenta!, contrasena);
             if (errorContrasena is not null) return errorContrasena;
+
+            // Las peticiones de herramienta que seguían sin entregarse ya no tienen a quién entregarse
+            foreach (var peticion in await _context.OrdenHerramientas.Where(oh => oh.Num_Control == numControl && oh.Estado == EstadoPrestamo.Solicitada).ToListAsync())
+                peticion.RechazarPeticion("La orden se cerró antes de la entrega.");
 
             var ahora = Ahora();
             orden!.Cerrar(cuenta!.Id, ahora);
             _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, orden.Num_control.ToString(),
                 AccionBitacora.OrdenCerrada, cuenta.Id, ahora));
-            return await GuardarAsync(numControl);
+            return await GuardarAsync(numControl, transaccion);
         }
 
         public async Task<ResultadoServicio> RechazarAsync(int numControl, string? motivo)
@@ -134,16 +154,21 @@ namespace SistemaSolicitudesApplication.Ordenes
         }
 
         // El estado de la orden es token de concurrencia: si otra petición ya la movió, no se pisa
-        private async Task<ResultadoServicio> GuardarAsync(int numControl)
+        private async Task<ResultadoServicio> GuardarAsync(int numControl, Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaccion = null)
         {
             try
             {
                 await _context.SaveChangesAsync();
+                if (transaccion is not null) await transaccion.CommitAsync();
                 return ResultadoServicio.Ok();
             }
             catch (DbUpdateConcurrencyException)
             {
                 return ResultadoServicio.Conflicto("La orden cambió mientras la actualizabas. Actualiza e inténtalo de nuevo.");
+            }
+            catch (Exception ex) when (Interbloqueo.Es(ex))
+            {
+                return ResultadoServicio.Conflicto("Otra operación está usando la orden. Inténtalo de nuevo.");
             }
             catch (DbUpdateException ex)
             {

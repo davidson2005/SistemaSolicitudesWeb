@@ -13,7 +13,17 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Inventario
             e.Property(h => h.Numero_Serie).HasColumnType("nvarchar(20)");
             e.Property(h => h.Marca).HasColumnType("varchar(20)");
 
-            e.ToTable(t => t.HasCheckConstraint("CK_Herramienta_NumeroSerie", "[Numero_Serie] IS NULL OR [Cantidad] = 1"));
+            e.Property(h => h.ValorReposicion).HasColumnType("decimal(10,2)");
+            // rowversion: si dos peticiones cambian el total de piezas a la vez, la segunda no pisa a la primera
+            e.Property(h => h.Version).IsRowVersion();
+
+            // Una herramienta con número de serie es una sola pieza; si se pierde (0 piezas) conserva su número
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Herramienta_NumeroSerie", "[Numero_Serie] IS NULL OR [Cantidad] <= 1");
+                t.HasCheckConstraint("CK_Herramienta_Cantidad", "[Cantidad] >= 0");
+                t.HasCheckConstraint("CK_Herramienta_ValorReposicion", "[ValorReposicion] >= 0");
+            });
         }
     }
 

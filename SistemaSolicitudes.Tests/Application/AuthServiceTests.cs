@@ -71,6 +71,32 @@ namespace SistemaSolicitudes.Tests.Application
         private static LoginRequest Pide(string correo = Correo, string contrasena = Contrasena, string rol = Rol.Tecnico) =>
             new() { Correo = correo, Contrasena = contrasena, Rol = rol };
 
+        [Theory]
+        [InlineData(null, "x")]
+        [InlineData("  ", "x")]
+        [InlineData(Correo, null)]
+        [InlineData(Correo, "")]
+        public async Task UnLoginSinCorreoOContrasenaEsInvalido(string? correo, string? contrasena)
+        {
+            var (servicio, _, _) = Preparar();
+
+            var resultado = await servicio.LoginAsync(new LoginRequest { Correo = correo!, Contrasena = contrasena! });
+
+            Assert.Equal(TipoError.Invalido, resultado.Error);
+        }
+
+        [Fact]
+        public async Task ElLoginAvisaCuandoLaContrasenaEsTemporal()
+        {
+            var (servicio, contexto, _) = Preparar();
+            Assert.False((await servicio.LoginAsync(Pide())).Valor!.DebeCambiarContrasena);
+
+            (await contexto.Usuarios.FindAsync(5))!.RestablecerContrasena("hash:" + Contrasena, RelojDePrueba.Ahora);
+            await contexto.SaveChangesAsync();
+
+            Assert.True((await servicio.LoginAsync(Pide())).Valor!.DebeCambiarContrasena);
+        }
+
         [Fact]
         public async Task ConUnCorreoQueNoExisteTambienSeVerificaUnHashParaQueElTiempoNoRevele()
         {

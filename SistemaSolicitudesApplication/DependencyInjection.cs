@@ -3,10 +3,13 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using SistemaSolicitudesApplication.Areas;
 using SistemaSolicitudesApplication.Auditoria;
 using SistemaSolicitudesApplication.Auth;
+using SistemaSolicitudesApplication.Avisos;
 using SistemaSolicitudesApplication.Busqueda;
 using SistemaSolicitudesApplication.Catalogos;
 using SistemaSolicitudesApplication.Dashboard;
+using SistemaSolicitudesApplication.Inventario;
 using SistemaSolicitudesApplication.Ordenes;
+using SistemaSolicitudesApplication.Reportes;
 using SistemaSolicitudesApplication.Solicitudes;
 using SistemaSolicitudesApplication.Usuarios;
 
@@ -34,6 +37,11 @@ namespace SistemaSolicitudesApplication
             services.AddScoped<IAreaService, AreaService>();
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IUsuarioService, UsuarioService>();
+            services.AddScoped<IHerramientaService, HerramientaService>();
+            services.AddScoped<IMaterialService, MaterialService>();
+            services.AddScoped<IPrestamoService, PrestamoService>();
+            services.AddScoped<IReporteService, ReporteService>();
+            services.AddScoped<IAvisosService, AvisosService>();
 
             // Bloqueo temporal por intentos fallidos de login (contadores en memoria, compartidos por toda la API)
             services.AddMemoryCache();

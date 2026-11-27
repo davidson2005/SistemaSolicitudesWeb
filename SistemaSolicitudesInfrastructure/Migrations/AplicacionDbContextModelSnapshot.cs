@@ -262,6 +262,15 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Property<string>("Numero_Serie")
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<decimal>("ValorReposicion")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.HasKey("Cod_Herramientas");
 
                     b.HasIndex("AreaId");
@@ -274,7 +283,11 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
                     b.ToTable("Herramientas", t =>
                         {
-                            t.HasCheckConstraint("CK_Herramienta_NumeroSerie", "[Numero_Serie] IS NULL OR [Cantidad] = 1");
+                            t.HasCheckConstraint("CK_Herramienta_Cantidad", "[Cantidad] >= 0");
+
+                            t.HasCheckConstraint("CK_Herramienta_NumeroSerie", "[Numero_Serie] IS NULL OR [Cantidad] <= 1");
+
+                            t.HasCheckConstraint("CK_Herramienta_ValorReposicion", "[ValorReposicion] >= 0");
                         });
                 });
 
@@ -287,7 +300,6 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int>("CantidadDisponible")
-                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<int>("CantidadMinima")
@@ -307,6 +319,12 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Property<string>("UnidadMedida")
                         .IsRequired()
                         .HasColumnType("varchar(20)");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.HasKey("Id");
 
@@ -684,24 +702,36 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenHerramienta", b =>
                 {
-                    b.Property<int>("Num_Control")
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Cantidad_Utilizada")
                         .HasColumnType("int");
 
                     b.Property<int>("Cod_Herramientas")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Cantidad_Utilizada")
                         .HasColumnType("int");
 
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<DateTime?>("FechaCobro")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("FechaDevolucion")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("FechaPrestamo")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("MontoCobrado")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("Num_Control")
+                        .HasColumnType("int");
 
                     b.Property<string>("Observaciones")
                         .HasMaxLength(200)
@@ -710,15 +740,28 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Property<int>("TecnicoId")
                         .HasColumnType("int");
 
-                    b.HasKey("Num_Control", "Cod_Herramientas");
+                    b.Property<decimal?>("ValorReposicionAlPerder")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
 
                     b.HasIndex("Cod_Herramientas");
 
                     b.HasIndex("TecnicoId");
 
+                    b.HasIndex("Num_Control", "Cod_Herramientas");
+
                     b.ToTable("OrdenHerramientas", t =>
                         {
                             t.HasTrigger("TR_OrdenHerramientas_NoBorrar");
+
+                            t.HasCheckConstraint("CK_OrdenHerramienta_Cantidad", "[Cantidad_Utilizada] > 0");
                         });
 
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
@@ -866,7 +909,8 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
                     b.Property<string>("Apellido")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<int?>("AreaId")
                         .HasColumnType("int");
@@ -876,10 +920,16 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<DateTime?>("ContrasenaCambiadaEn")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Correo")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("DebeCambiarContrasena")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2");

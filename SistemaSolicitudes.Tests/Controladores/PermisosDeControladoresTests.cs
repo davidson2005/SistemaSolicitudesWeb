@@ -48,6 +48,29 @@ namespace SistemaSolicitudes.Tests.Controladores
             ["Usuarios.RestablecerContrasena"] = SA,
             ["Cuenta.CambiarContrasena"] = Roles(Rol.SuperAdmin, Rol.Tecnico, Rol.JefeEjecutor, Rol.Solicitante, Rol.JefeAreaSolicitante, Rol.JefeOficina, Rol.SubdirAdmin, Rol.Finanzas),
 
+            // Inventario: el administrador lo gestiona; el Encargado y el técnico lo consultan; el Encargado maneja los préstamos
+            ["Herramientas.Listar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.Tecnico),
+            ["Herramientas.Obtener"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.Tecnico),
+            ["Herramientas.Crear"] = SA,
+            ["Herramientas.Actualizar"] = SA,
+            ["Herramientas.AjustarPiezas"] = SA,
+            ["Materiales.Listar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.Tecnico),
+            ["Materiales.Obtener"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.Tecnico),
+            ["Materiales.Crear"] = SA,
+            ["Materiales.Actualizar"] = SA,
+            ["Materiales.RegistrarEntrada"] = SA,
+            ["Prestamos.Listar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.Tecnico),
+            ["Prestamos.Pedir"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.Tecnico),
+            ["Prestamos.Entregar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+            ["Prestamos.Rechazar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+            ["Prestamos.Devolver"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+            ["Prestamos.ReportarPerdida"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+            ["Prestamos.Cobrar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+
+            ["Reportes.Ordenes"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+            ["Reportes.Prestamos"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+            ["Reportes.Materiales"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+
             ["Dashboard.Resumen"] = SA,
             ["Dashboard.SolicitudesRecientes"] = SA,
 

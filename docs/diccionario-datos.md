@@ -45,11 +45,13 @@ Personas que entran al sistema: solicitantes, técnicos, jefes y administradores
 |---|---|---|
 | `Id` | int, PK | Identificador. |
 | `Nombre` | nvarchar(25) | Nombre. |
-| `Apellido` | nvarchar(max) | Apellido. |
+| `Apellido` | nvarchar(50) | Apellido. |
 | `Correo` | nvarchar(50), único | Correo; se usa para iniciar sesión. |
 | `Contrasena` | nvarchar(255) | Hash de la contraseña, nunca el texto plano. |
 | `FechaCreacion` | datetime2 | Alta del usuario. |
-| `activo` | bit | Si puede iniciar sesión. |
+| `activo` | bit | Si puede iniciar sesión. Un usuario nunca se borra (tiene historial): se desactiva. |
+| `DebeCambiarContrasena` | bit | La contraseña es temporal (alta o restablecida por el administrador): hasta que la cambie, la API solo le deja cambiarla (RF-025). |
+| `ContrasenaCambiadaEn` | datetime2 (UTC), opcional | Cuándo se fijó la contraseña actual. Los tokens emitidos antes de esa fecha dejan de servir. |
 | `RolId` | int, FK | Rol (`Roles`). |
 | `AreaId` | int, FK, opcional | Área a la que pertenece (`Areas`). Decide qué jefe aprueba sus solicitudes. |
 
@@ -226,6 +228,7 @@ Insumos consumibles del almacén. Se gastan al usarse.
 | `UnidadMedida` | varchar(20) | Pieza, litro, metro, etc. |
 | `CantidadDisponible` | int | Existencia actual. No puede ser negativa. |
 | `CantidadMinima` | int | Umbral para alertar de bajo inventario. No puede ser negativa. |
+| `Version` | rowversion | Token de concurrencia: si dos peticiones cambian la existencia a la vez, la segunda falla. La existencia solo sube con una entrada (`Material.Recibir`) y solo baja con el consumo de una orden (`Material.Descontar`); cada cambio deja su movimiento. |
 | `CategoriaId` | int, FK, opcional | Categoría (`Categorias`). |
 
 ### Herramientas
@@ -236,8 +239,10 @@ Equipo reutilizable que se presta a los técnicos y debe volver.
 | `Cod_Herramientas` | int, PK | Código. |
 | `Nombre_Herramientas` | varchar(20) | Nombre. |
 | `Marca` | varchar(20) | Marca. |
-| `Numero_Serie` | nvarchar(20), opcional | Solo se permite si `Cantidad = 1` (`CK_Herramienta_NumeroSerie`). |
-| `Cantidad` | int | Piezas totales de este registro. |
+| `Numero_Serie` | nvarchar(20), opcional | Solo se permite con una pieza o ninguna, si se perdieron todas (`CK_Herramienta_NumeroSerie`: `Cantidad <= 1`). |
+| `Cantidad` | int | Piezas totales de este registro (las prestadas cuentan; las perdidas y dadas de baja ya no). No puede ser negativa (`CK_Herramienta_Cantidad`). |
+| `ValorReposicion` | decimal(10,2) | Cuánto cuesta reponer una pieza; con él se cobran las que se pierden (RF-013). |
+| `Version` | rowversion | Token de concurrencia del total de piezas. |
 | `Fecha_Adquisicion` | datetime2 | Cuándo se compró. |
 | `AreaId` | int, FK, opcional | Área que la tiene. Vacío significa que está en el almacén (Recursos Materiales). |
 | `CategoriaId` | int, FK, opcional | Categoría (`Categorias`). |
@@ -245,7 +250,7 @@ Equipo reutilizable que se presta a los técnicos y debe volver.
 | `EstadoActualId` | int, FK | Disponibilidad (`EstadosHerramienta`). |
 
 ### CondicionesHerramienta
-Catálogo del estado físico de una herramienta. Valores: Excelente, Bueno, Regular, Dañado.
+Catálogo del estado físico de una herramienta. Valores del SRS (RF-005): Buena, Regular, Dañada. Las bases creadas con los datos de ejemplo antiguos conservan además Excelente.
 
 | Columna | Tipo | Descripción |
 |---|---|---|
@@ -253,7 +258,7 @@ Catálogo del estado físico de una herramienta. Valores: Excelente, Bueno, Regu
 | `Nombre` | varchar(20) | Nombre. |
 
 ### EstadosHerramienta
-Catálogo de disponibilidad de una herramienta. Valores: Disponible, En Uso, En Mantenimiento, Baja.
+Catálogo de disponibilidad de una herramienta. Valores del SRS (RF-005): Activa, En reparación, Dada de baja. Solo una herramienta `Activa` se presta (RF-012). Las bases antiguas conservan además En Uso.
 
 | Columna | Tipo | Descripción |
 |---|---|---|
@@ -274,14 +279,19 @@ Préstamo de una herramienta a un técnico para una orden. Tabla puente con dato
 
 | Columna | Tipo | Descripción |
 |---|---|---|
-| `Num_Control` | int, PK y FK | Orden (`OrdenesDeTrabajo`). Se borra en cascada con la orden. |
-| `Cod_Herramientas` | int, PK y FK | Herramienta (`Herramientas`). |
-| `TecnicoId` | int, FK | Técnico que la recibió (`Usuarios`). |
-| `Cantidad_Utilizada` | int | Piezas prestadas. |
-| `Estado` | nvarchar(20) | `Prestada`, `Devuelta`, `Perdida` o `Cobrada`. |
-| `FechaPrestamo` | datetime2 | Cuándo salió. |
+| `Id` | int, PK | Identificador. Una misma orden puede pedir la misma herramienta más de una vez (cada petición es una fila). |
+| `Num_Control` | int, FK | Orden (`OrdenesDeTrabajo`). Se borra en cascada con la orden, pero el trigger `TR_OrdenHerramientas_NoBorrar` impide borrar préstamos. |
+| `Cod_Herramientas` | int, FK | Herramienta (`Herramientas`). |
+| `TecnicoId` | int, FK | Técnico responsable (el de la orden) (`Usuarios`). |
+| `Cantidad_Utilizada` | int | Piezas pedidas o prestadas. Mayor que 0. |
+| `Estado` | nvarchar(20) | `Solicitada` (el técnico la pidió) → `Prestada` (el Encargado la entregó) → `Devuelta`, o `Perdida` → `Cobrada`; una petición también puede quedar `Rechazada` (también cuando la orden se cierra o cancela antes de la entrega). |
+| `FechaPrestamo` | datetime2 | Cuándo se pidió; al entregarse, cuándo salió del almacén. |
 | `FechaDevolucion` | datetime2, opcional | Cuándo regresó. |
-| `Observaciones` | nvarchar(200), opcional | Notas. |
+| `Observaciones` | nvarchar(200), opcional | Notas o motivo del rechazo, de la pérdida o del cobro. |
+| `ValorReposicionAlPerder` | decimal(10,2), opcional | Valor de reposición de la pieza cuando se reportó la pérdida: el cobro usa este valor aunque el precio cambie después. |
+| `MontoCobrado` | decimal(10,2), opcional | Valor de reposición × piezas perdidas (RF-013). |
+| `FechaCobro` | datetime2, opcional | Cuándo se cobró. |
+| `Version` | rowversion | Token de concurrencia: entregar y rechazar, o devolver y perder, no se pisan. |
 
 ### MovimientosInventario
 Historial de entradas y salidas del almacén. Sirve de rastro de quién movió qué.

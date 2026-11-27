@@ -40,6 +40,10 @@ namespace SistemaSolicitudesApplication.Auth
 
         public async Task<ResultadoServicio<LoginRespuestaDto>> LoginAsync(LoginRequest request)
         {
+            // Un JSON con correo o contraseña null no llega a la lógica de bloqueo ni al hash
+            if (string.IsNullOrWhiteSpace(request.Correo) || string.IsNullOrEmpty(request.Contrasena))
+                return ResultadoServicio<LoginRespuestaDto>.Invalido("Escribe tu correo y tu contraseña.");
+
             // Si el correo está bloqueado ni siquiera se consulta la base de datos
             var restante = _intentos.TiempoBloqueoRestante(request.Correo);
             if (restante is not null)
@@ -74,6 +78,7 @@ namespace SistemaSolicitudesApplication.Auth
                 Exito = true,
                 Mensaje = "Inicio de sesión exitoso.",
                 Token = _tokenService.GenerarToken(user.Id, user.Nombre, user.Correo, rol),
+                DebeCambiarContrasena = user.DebeCambiarContrasena,
                 User = new UsuarioLoginDto
                 {
                     Id = user.Id,
@@ -112,7 +117,7 @@ namespace SistemaSolicitudesApplication.Auth
             // El algoritmo de hash cambió desde que se guardó: se actualiza al vuelo
             if (verificacion == VerificacionContrasena.CorrectaRequiereRehash)
             {
-                user.Contrasena = _hasher.Hashear(contrasena);
+                user.ActualizarHash(_hasher.Hashear(contrasena));
                 await _context.SaveChangesAsync();
             }
             return true;

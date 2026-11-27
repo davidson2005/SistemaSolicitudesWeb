@@ -7,6 +7,8 @@ using SistemaSolicitudesApplication;
 using SistemaSolicitudesApplication.Common;
 using SistemaSolicitudesApplication.Common.Interfaces;
 using SistemaSolicitudesInfrastructure;
+using SistemaSolicitudesInfrastructure.Auth;
+using SolicitudesApiWeb;
 using SolicitudesApiWeb.Services;
 using System.Security.Claims;
 using System.Text;
@@ -103,8 +105,26 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 }
 
                 var db = contexto.HttpContext.RequestServices.GetRequiredService<IAplicacionDbContext>();
-                if (!await CuentaVigente.EsVigenteAsync(db, usuarioId, rol, contexto.HttpContext.RequestAborted))
+                var cuenta = await CuentaVigente.EstadoAsync(db, usuarioId, rol, contexto.HttpContext.RequestAborted);
+                if (cuenta is null)
+                {
                     contexto.Fail("La cuenta cambió o ya no está activa.");
+                    return;
+                }
+
+                // Un token emitido antes del último cambio de contraseña ya no sirve (quien lo robó pierde el acceso); uno sin la fecha, tampoco
+                if (cuenta.ContrasenaCambiadaEn is { } cambio)
+                {
+                    var emitido = long.TryParse(principal?.FindFirstValue(TokenService.ClaimEmitido), out var ms) ? ms : 0;
+                    if (emitido < new DateTimeOffset(DateTime.SpecifyKind(cambio, DateTimeKind.Utc)).ToUnixTimeMilliseconds())
+                    {
+                        contexto.Fail("La contraseña cambió después de iniciar esta sesión.");
+                        return;
+                    }
+                }
+
+                if (cuenta.DebeCambiarContrasena)
+                    contexto.HttpContext.Items[ContrasenaTemporal.ClaveEnLaPeticion] = true;
             }
         };
     });
@@ -136,6 +156,9 @@ app.UseAuthentication();
 app.UseRateLimiter();
 
 app.UseAuthorization();
+
+// Con una contraseña temporal (alta o restablecida por el administrador) lo único que se puede hacer es cambiarla (RF-025)
+app.UseMiddleware<ContrasenaTemporal>();
 
 app.MapControllers();
 

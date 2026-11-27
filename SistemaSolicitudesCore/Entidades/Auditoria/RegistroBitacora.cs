@@ -51,6 +51,8 @@ namespace SistemaSolicitudesCore.Entidades.Auditoria
         public const string Solicitud = "Solicitud";
         public const string Orden = "Orden";
         public const string Usuario = "Usuario";
+        public const string Herramienta = "Herramienta";
+        public const string Material = "Material";
     }
 
     public static class AccionBitacora
@@ -81,5 +83,18 @@ namespace SistemaSolicitudesCore.Entidades.Auditoria
         public const string UsuarioReactivado = "Usuario reactivado";
         public const string ContrasenaRestablecida = "Contraseña restablecida";
         public const string ContrasenaCambiada = "Contraseña cambiada";
+        public const string HerramientaCreada = "Herramienta creada";
+        public const string HerramientaActualizada = "Herramienta actualizada";
+        public const string PiezasAgregadas = "Piezas agregadas";
+        public const string PiezasDadasDeBaja = "Piezas dadas de baja";
+        public const string MaterialCreado = "Material creado";
+        public const string MaterialActualizado = "Material actualizado";
+        public const string EntradaDeMaterial = "Entrada de material";
+        public const string HerramientaSolicitada = "Herramienta solicitada";
+        public const string HerramientaPrestada = "Herramienta prestada";
+        public const string PeticionDeHerramientaRechazada = "Petición de herramienta rechazada";
+        public const string HerramientaDevuelta = "Herramienta devuelta";
+        public const string HerramientaPerdida = "Herramienta perdida";
+        public const string HerramientaCobrada = "Herramienta cobrada";
     }
 }
