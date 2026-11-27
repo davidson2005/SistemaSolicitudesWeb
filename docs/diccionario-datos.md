@@ -116,6 +116,7 @@ El trabajo concreto que se hace para atender una solicitud. Una solicitud puede 
 | `MontoAutorizado` | decimal(18,2), opcional | Monto que autorizó Finanzas, mayor que 0 (`CK_Orden_MontoAutorizado`). |
 | `Ejecucion` | nvarchar(10) | `Interno` o `Externo`. |
 | `ProveedorExterno` | nvarchar(100), opcional | Proveedor, si es externo. |
+| `ContactoProveedor` | nvarchar(100), opcional | Teléfono o correo del proveedor; obligatorio al crear una orden externa (las anteriores a esta columna quedan en NULL). |
 | `Prioridad` | nvarchar(10) | `Normal` o `Urgente`. |
 | `TipoGestion` | nvarchar(20) | `Preventivo`, `Correctivo`, `Solicitud` o `Programada`. |
 | `Programa` | nvarchar(20), opcional | `Anual`, `Trimestral`, `Extraordinario` o `Infraestructura`. Solo si `TipoGestion = Programada`. |

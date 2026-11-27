@@ -94,6 +94,7 @@ CREATE TABLE OrdenesDeTrabajo (
     TipoGestion nvarchar(20) NOT NULL,
     Programa nvarchar(20) NULL,
     ProveedorExterno nvarchar(100) NULL,
+    ContactoProveedor nvarchar(100) NULL,
     TrabajoARealizar nvarchar(200) NOT NULL,
     TrabajoRealizado nvarchar(1000) NULL,
     DiasEstimados int NULL,

@@ -28,7 +28,7 @@ El SRS v2.1 describe un sistema de 4 roles y un flujo más corto. Antes de usarl
 | Sesión (RF-001) | JWT 3 h y sesión web igual | JWT 3 h y cookie 8 h | Igualar a 3 h o añadir renovación |
 | Estudiantes | No contemplados | Sin cuenta por ahora | Dejar anotado como supuesto |
 
-Entregable: `SRS v3.0` con la tabla de trazabilidad actualizada. Se hace en paralelo con la fase 0 y se termina antes de la fase 5.
+Entregable: `SRS v3.0` con la tabla de trazabilidad actualizada. HECHO el 2026-11-26: `docs\SRS_SistemaSolicitudesWeb_ISO29148_v3.0.docx` (parte de la v2.1 y reconcilia las diferencias de esta tabla; agrega RF-029 a RF-033, BR-10, RNF-013 y RNF-014, retira RF-020, nueva Figura 1, tablas de estados y TC-041 a TC-047). Quedan supuestos S-01 a S-14 por validar con el Encargado. El 2026-11-26 se cerraron en el código los huecos que el SRS exigía: usuario desactivado sin acceso (login y JWT revisado en cada petición), cierre y autorización con cuenta y rol revisados en la base, cookie Secure y sesión de 3 h sin renovación, alertas con días hábiles y de herramientas perdidas, días estimados para el solicitante, contacto del proveedor (migración `ContactoDelProveedor`) y cancelación de una OT (`PUT api/Ordenes/{n}/Cancelacion`). Siguen sin código el login que obtiene el rol sin pedirlo (RF-001), los triggers contra borrar solicitudes y OT (RNF-010) y todo lo de herramientas, usuarios, reportes y correos.
 
 ## 3. Fases
 
