@@ -13,6 +13,10 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Inventario
             e.Property(h => h.Numero_Serie).HasColumnType("nvarchar(20)");
             e.Property(h => h.Marca).HasColumnType("varchar(20)");
 
+            // Una condición o un estado en uso no se borra (antes la llave era en cascada: borrarlos habría arrastrado las herramientas)
+            e.HasOne(h => h.Condicion).WithMany(c => c.Herramientas).HasForeignKey(h => h.CondicionId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(h => h.EstadoActual).WithMany(x => x.Herramientas).HasForeignKey(h => h.EstadoActualId).OnDelete(DeleteBehavior.Restrict);
+
             e.Property(h => h.ValorReposicion).HasColumnType("decimal(10,2)");
             // rowversion: si dos peticiones cambian el total de piezas a la vez, la segunda no pisa a la primera
             e.Property(h => h.Version).IsRowVersion();

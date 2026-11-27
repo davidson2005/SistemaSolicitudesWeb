@@ -223,14 +223,15 @@ namespace SistemaSolicitudesInfrastructure.Correo
         // los 5 intentos se gastarían en segundos durante un corte corto del servidor SMTP
         public static readonly TimeSpan EsperaEntreIntentos = TimeSpan.FromSeconds(20);
 
-        // Un registro tiene que tener al menos esta edad para avisarse. Con READ_COMMITTED_SNAPSHOT (la base local lo tiene encendido) una lectura
-        // no espera a una transacción que todavía no confirma: si un registro con Id menor confirmara tarde, el progreso ya habría pasado de largo.
-        // Las transacciones de la API duran menos de un segundo; esta edad deja un margen amplio
-        public static readonly TimeSpan EdadMinima = TimeSpan.FromSeconds(10);
+        // Un hueco en los Id (falta el 10 y ya existe el 11) puede ser una transacción que todavía no confirma (con READ_COMMITTED_SNAPSHOT, que la
+        // base local tiene encendido, una lectura no la espera) o un Id gastado por un guardado que se deshizo (también pasa cuando SQL Server
+        // se reinicia). El progreso no pasa de un hueco hasta que el registro que le sigue tenga esta edad: más que el tiempo máximo de una
+        // instrucción (30 s), así que una transacción viva ya habría confirmado o fallado. Sin huecos no hay espera
+        public static readonly TimeSpan EsperaPorHueco = TimeSpan.FromMinutes(2);
 
         private readonly Dictionary<int, (int Intentos, DateTimeOffset Ultimo)> _intentos = new();
 
-        // Quedaron registros demasiado nuevos: conviene volver a revisar pronto
+        // Se detuvo en un hueco de Id: conviene volver a revisar cuando se cumpla la espera
         public bool QuedanRecientes { get; private set; }
 
         // Devuelve cuántos registros dejó listos (avisados o descartados). La primera vez solo marca dónde empieza: no manda el pasado.
@@ -265,18 +266,20 @@ namespace SistemaSolicitudesInfrastructure.Correo
 
             var registros = await contexto.Bitacora.AsNoTracking().Where(b => b.Id > progreso.UltimoRegistroId).OrderBy(b => b.Id)
                 .Select(b => new { b.Id, b.Fecha }).Take(Lote).ToListAsync(cancellationToken);
-            var limite = reloj.GetLocalNow().DateTime - EdadMinima;   // la bitácora guarda la hora local del servidor
+            var limite = reloj.GetLocalNow().DateTime - EsperaPorHueco;   // la bitácora guarda la hora local del servidor
             QuedanRecientes = false;
             var listos = 0;
+            var esperado = progreso.UltimoRegistroId + 1;
             foreach (var registro in registros)
             {
                 var id = registro.Id;
-                // Se avisa en orden: si uno es demasiado nuevo, los que le siguen esperan con él
-                if (registro.Fecha > limite)
+                // Un hueco solo se cruza cuando el registro que le sigue ya tiene la edad de espera; los demás esperan en orden
+                if (id != esperado && registro.Fecha > limite)
                 {
                     QuedanRecientes = true;
                     break;
                 }
+                esperado = id + 1;
                 var enviado = true;
                 try
                 {
@@ -368,7 +371,7 @@ namespace SistemaSolicitudesInfrastructure.Correo
                     _logger.LogError(ex, "No se pudieron procesar los avisos pendientes.");
                 }
 
-                try { hayQueEsperar = await _cola.EsperarAsync(_procesador.QuedanRecientes ? ProcesadorDeAvisos.EdadMinima + TimeSpan.FromSeconds(1) : Revision, stoppingToken); }
+                try { hayQueEsperar = await _cola.EsperarAsync(Revision, stoppingToken); }
                 catch (OperationCanceledException) { return; }
             }
         }

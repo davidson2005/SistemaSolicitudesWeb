@@ -92,7 +92,9 @@ namespace SistemaSolicitudesApplication.Catalogos
                 "condiciones" => await _context.CondicionesHerramienta.AsNoTracking().OrderBy(c => c.Nombre).Select(c => new CatalogoItemDto { Id = c.Id, Nombre = c.Nombre }).ToListAsync(),
                 _ => await _context.EstadosHerramienta.AsNoTracking().OrderBy(e => e.Nombre).Select(e => new CatalogoItemDto { Id = e.Id, Nombre = e.Nombre }).ToListAsync()
             };
-            foreach (var item in items) item.EnUso = await EnUsoAsync(def, item.Id);
+            // Un solo conteo agrupado por catálogo, no una consulta por fila
+            var usos = await EnUsoPorIdAsync(def);
+            foreach (var item in items) item.EnUso = usos.GetValueOrDefault(item.Id);
             return ResultadoServicio<List<CatalogoItemDto>>.Ok(items);
         }
 
@@ -288,9 +290,25 @@ namespace SistemaSolicitudesApplication.Catalogos
             _ => await _context.Herramientas.CountAsync(h => h.EstadoActualId == id)
         };
 
+        // Cuántos registros usan cada elemento del catálogo (Id -> cantidad), contados con una consulta agrupada por tabla que lo usa
+        private async Task<Dictionary<int, int>> EnUsoPorIdAsync(Definicion def)
+        {
+            var conteos = def.Clave switch
+            {
+                "edificios" => (await _context.Areas.Where(a => a.EdificioId != null).GroupBy(a => a.EdificioId!.Value).Select(g => new { Id = g.Key, N = g.Count() }).ToListAsync())
+                    .Concat(await _context.Solicitudes.Where(s => s.EdificioId != null).GroupBy(s => s.EdificioId!.Value).Select(g => new { Id = g.Key, N = g.Count() }).ToListAsync()),
+                "tipos-servicio" => await _context.OrdenesDeTrabajo.GroupBy(o => o.TipoServicioId).Select(g => new { Id = g.Key, N = g.Count() }).ToListAsync(),
+                "categorias" => (await _context.Materiales.Where(m => m.CategoriaId != null).GroupBy(m => m.CategoriaId!.Value).Select(g => new { Id = g.Key, N = g.Count() }).ToListAsync())
+                    .Concat(await _context.Herramientas.Where(h => h.CategoriaId != null).GroupBy(h => h.CategoriaId!.Value).Select(g => new { Id = g.Key, N = g.Count() }).ToListAsync()),
+                "condiciones" => await _context.Herramientas.GroupBy(h => h.CondicionId).Select(g => new { Id = g.Key, N = g.Count() }).ToListAsync(),
+                _ => await _context.Herramientas.GroupBy(h => h.EstadoActualId).Select(g => new { Id = g.Key, N = g.Count() }).ToListAsync()
+            };
+            return conteos.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.Sum(c => c.N));
+        }
+
         private async Task<ResultadoServicio<CatalogoItemDto>> LeerAsync(Definicion def, int id)
         {
-            var lista = await ListarAsync(def.Clave);
+            var lista = await ListarAsync(def.Clave);   // son catálogos de decenas de filas: con los conteos agrupados es una sola pasada
             var item = lista.Valor?.FirstOrDefault(i => i.Id == id);
             return item is null ? ResultadoServicio<CatalogoItemDto>.NoEncontrado($"No existe el elemento {id}.") : ResultadoServicio<CatalogoItemDto>.Ok(item);
         }

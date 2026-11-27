@@ -165,26 +165,46 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         [Fact]
-        public async Task UnRegistroDemasiadoNuevoEsperaConLosQueLeSiguen()
+        public async Task LosRegistrosSinHuecosSeAvisanAunqueSeanRecienGuardados()
         {
             var c = Preparar();
             var p = new ProcesadorDeAvisos();
             var n = new NotificadorDePrueba();
             await Procesar(p, c, n);
             var ahoraLocal = Reloj.GetLocalNow().DateTime;
-            c.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, "1", AccionBitacora.OrdenCerrada, 1, ahoraLocal.AddMinutes(-5)));
-            c.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, "1", AccionBitacora.OrdenCerrada, 1, ahoraLocal));                 // recién guardado
-            c.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, "1", AccionBitacora.OrdenCerrada, 1, ahoraLocal.AddMinutes(-5)));  // viejo pero va detrás del nuevo
+            for (var i = 0; i < 3; i++) c.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, "1", AccionBitacora.OrdenCerrada, 1, ahoraLocal));
             await c.SaveChangesAsync();
 
-            // Sin avanzar el reloj: sale el primero; el segundo es muy nuevo y el tercero lo espera para conservar el orden
+            Assert.Equal(3, await p.ProcesarAsync(c, new AvisosService(c), n, Reloj, NullLogger.Instance, CancellationToken.None));
+            Assert.False(p.QuedanRecientes);
+        }
+
+        [Fact]
+        public async Task UnHuecoEnLosIdEsperaAQueElRegistroSiguienteTengaLaEdadDeEspera()
+        {
+            var c = Preparar();
+            var p = new ProcesadorDeAvisos();
+            var n = new NotificadorDePrueba();
+            await Procesar(p, c, n);                         // el progreso queda en el último Id (0 o el que haya)
+            var ahoraLocal = Reloj.GetLocalNow().DateTime;
+            // Dos registros guardados y luego uno más tras un hueco (el Id intermedio lo gastó una transacción que no se ve todavía)
+            c.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, "1", AccionBitacora.OrdenCerrada, 1, ahoraLocal));
+            await c.SaveChangesAsync();
+            var siguiente = RegistroBitacora.Crear(EntidadBitacora.Orden, "1", AccionBitacora.OrdenCerrada, 1, ahoraLocal);
+            typeof(RegistroBitacora).GetProperty(nameof(RegistroBitacora.Id))!.GetSetMethod(true)!.Invoke(siguiente, [(await c.Bitacora.MaxAsync(b => b.Id)) + 2]);
+            c.Bitacora.Add(siguiente);
+            await c.SaveChangesAsync();
+
+            // El primero (sin hueco) sale; el segundo queda detrás del hueco y espera
             Assert.Equal(1, await p.ProcesarAsync(c, new AvisosService(c), n, Reloj, NullLogger.Instance, CancellationToken.None));
             Assert.True(p.QuedanRecientes);
+            Assert.Equal(0, await p.ProcesarAsync(c, new AvisosService(c), n, Reloj, NullLogger.Instance, CancellationToken.None));
 
-            Reloj.Ahora = Reloj.Ahora.Add(ProcesadorDeAvisos.EdadMinima).AddSeconds(1);
-            Assert.Equal(2, await p.ProcesarAsync(c, new AvisosService(c), n, Reloj, NullLogger.Instance, CancellationToken.None));
+            // Pasada la espera, el hueco se cruza: era un Id gastado por un guardado que se deshizo
+            Reloj.Ahora = Reloj.Ahora.Add(ProcesadorDeAvisos.EsperaPorHueco).AddSeconds(1);
+            Assert.Equal(1, await p.ProcesarAsync(c, new AvisosService(c), n, Reloj, NullLogger.Instance, CancellationToken.None));
             Assert.False(p.QuedanRecientes);
-            Assert.Equal(3, n.Enviados.Count);
+            Assert.Equal(2, n.Enviados.Count);
         }
 
         [Fact]

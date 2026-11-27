@@ -47,6 +47,12 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Ordenes
                 .HasForeignKey(o => o.Folio_Solicitud)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // Un tipo de servicio en uso no se borra (antes la llave era en cascada: borrarlo habría arrastrado las órdenes)
+            e.HasOne(o => o.TipoServicio)
+                .WithMany(t => t.OrdenesDeTrabajo)
+                .HasForeignKey(o => o.TipoServicioId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             // Usuarios relacionados con la orden
             e.HasOne(o => o.TecnicoAsignado)
                 .WithMany(u => u.OrdenesComoTecnico)

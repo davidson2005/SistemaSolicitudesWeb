@@ -1061,13 +1061,13 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.HasOne("SistemaSolicitudesCore.Entidades.Inventario.CondicionHerramienta", "Condicion")
                         .WithMany("Herramientas")
                         .HasForeignKey("CondicionId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("SistemaSolicitudesCore.Entidades.Inventario.EstadoHerramienta", "EstadoActual")
                         .WithMany("Herramientas")
                         .HasForeignKey("EstadoActualId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Area");
@@ -1203,7 +1203,7 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.TipoServicio", "TipoServicio")
                         .WithMany("OrdenesDeTrabajo")
                         .HasForeignKey("TipoServicioId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Usuario_Verificador")
