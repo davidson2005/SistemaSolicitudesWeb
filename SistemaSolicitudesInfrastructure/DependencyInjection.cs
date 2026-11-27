@@ -25,6 +25,7 @@ namespace SistemaSolicitudesInfrastructure
             services.AddSingleton<INotificadorCorreo, NotificadorCorreo>();
             services.AddSingleton<ICorreoSaliente, CorreoSaliente>();
             services.AddHostedService<AvisosHostedService>();
+            services.AddHostedService<PurgaDeRecuperacionesHostedService>();
 
             services.AddDbContext<AplicacionDbContext>((proveedor, options) =>
                 options.UseSqlServer(configuration.GetConnectionString("DefaultConnection"))

@@ -28,23 +28,50 @@ namespace SistemaSolicitudesInfrastructure.Correo
         // Plantilla del enlace de "olvidé mi contraseña", con {token}. Va en el fragmento (#) para que el token no llegue al servidor web ni a sus logs.
         // Ejemplo: https://solicitudes.itcampeche.edu.mx/Login/Restablecer#token={token}
         public string UrlRestablecer { get; set; } = string.Empty;
+
+        // Tope global de correos "armados" (recuperación de contraseña y avisos de seguridad) por hora, vengan de quien vengan: aunque alguien
+        // pida enlaces para muchas cuentas desde muchas IPs, el servidor SMTP no se satura ni la institución queda marcada como spam.
+        // Al pasarse, los correos se descartan (y se anota en el log) hasta que pase la hora
+        public int MaximoPorHora { get; set; } = 100;
     }
 
     // La cola de correos salientes y los datos de configuración que Application necesita: ver ICorreoSaliente
     public class CorreoSaliente : SistemaSolicitudesApplication.Auth.ICorreoSaliente
     {
+        private static readonly TimeSpan Ventana = TimeSpan.FromHours(1);
+
         private readonly ColaDeAvisos _cola;
         private readonly OpcionesCorreo _opciones;
+        private readonly TimeProvider _reloj;
+        private readonly ILogger<CorreoSaliente> _logger;
+        private readonly object _candado = new();
+        private readonly Queue<DateTimeOffset> _recientes = new();
 
-        public CorreoSaliente(ColaDeAvisos cola, IOptions<OpcionesCorreo> opciones)
+        public CorreoSaliente(ColaDeAvisos cola, IOptions<OpcionesCorreo> opciones, TimeProvider reloj, ILogger<CorreoSaliente> logger)
         {
             _cola = cola;
             _opciones = opciones.Value;
+            _reloj = reloj;
+            _logger = logger;
         }
 
         public bool Habilitado => _opciones.Habilitado;
         public string? UrlRestablecer => string.IsNullOrWhiteSpace(_opciones.UrlRestablecer) ? null : _opciones.UrlRestablecer;
-        public void Encolar(MensajeCorreo mensaje) => _cola.EncolarMensaje(mensaje);
+        public void Encolar(MensajeCorreo mensaje)
+        {
+            lock (_candado)
+            {
+                var ahora = _reloj.GetUtcNow();
+                while (_recientes.Count > 0 && ahora - _recientes.Peek() >= Ventana) _recientes.Dequeue();
+                if (_opciones.MaximoPorHora > 0 && _recientes.Count >= _opciones.MaximoPorHora)
+                {
+                    _logger.LogWarning("Se llegó al tope de {Maximo} correos por hora: se descartó \"{Asunto}\".", _opciones.MaximoPorHora, mensaje.Asunto);
+                    return;
+                }
+                _recientes.Enqueue(ahora);
+            }
+            _cola.EncolarMensaje(mensaje);
+        }
     }
 
     // Envío por SMTP. Un fallo se registra y no se reintenta: el aviso es una ayuda, la fuente de verdad es la bitácora
