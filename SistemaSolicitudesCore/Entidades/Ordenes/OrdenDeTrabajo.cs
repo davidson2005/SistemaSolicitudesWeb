@@ -14,6 +14,7 @@ namespace SistemaSolicitudesCore.Entidades.Ordenes
     {
         public const int MaximoTrabajoARealizar = 200;
         public const int MaximoTrabajoRealizado = 1000;
+        public const int MaximoProveedor = 100;
 
         // EF Core la usa al leer de la base; el código crea órdenes con Crear
         private OrdenDeTrabajo() { }
@@ -21,7 +22,7 @@ namespace SistemaSolicitudesCore.Entidades.Ordenes
         // Una orden interna nace PorAsignar (sin técnico) o Asignada; una externa siempre nace Asignada y con el gasto en
         // visto bueno del subdirector: quien la crea (el jefe ejecutor) ya la validó. La interna no lleva gasto hasta el dictamen
         public static OrdenDeTrabajo Crear(string folioSolicitud, int tipoServicioId, int? tecnicoId, DateTime fechaRealizacion,
-            string trabajoARealizar, TipoEjecucion ejecucion, string? proveedorExterno, GestionMantenimiento tipoGestion,
+            string trabajoARealizar, TipoEjecucion ejecucion, string? proveedorExterno, string? contactoProveedor, GestionMantenimiento tipoGestion,
             ProgramaMantenimiento? programa, PrioridadOrden prioridad)
         {
             if (string.IsNullOrWhiteSpace(folioSolicitud))
@@ -31,6 +32,11 @@ namespace SistemaSolicitudesCore.Entidades.Ordenes
             if (!Enum.IsDefined(ejecucion)) throw new ArgumentException("La ejecución no es válida.", nameof(ejecucion));
             if (ejecucion == TipoEjecucion.Externo && tecnicoId is not null)
                 throw new ArgumentException("Una orden externa no lleva técnico.", nameof(tecnicoId));
+            // Una orden externa registra quién hace el trabajo y cómo localizarlo (RF-010)
+            if (ejecucion == TipoEjecucion.Externo
+                && (string.IsNullOrWhiteSpace(proveedorExterno) || proveedorExterno.Length > MaximoProveedor
+                    || string.IsNullOrWhiteSpace(contactoProveedor) || contactoProveedor.Length > MaximoProveedor))
+                throw new ArgumentException($"Una orden externa lleva el nombre del proveedor y un contacto, de hasta {MaximoProveedor} caracteres cada uno.", nameof(proveedorExterno));
 
             return new OrdenDeTrabajo
             {
@@ -41,6 +47,7 @@ namespace SistemaSolicitudesCore.Entidades.Ordenes
                 TrabajoARealizar = trabajoARealizar,
                 Ejecucion = ejecucion,
                 ProveedorExterno = proveedorExterno,
+                ContactoProveedor = contactoProveedor,
                 TipoGestion = tipoGestion,
                 Programa = programa,
                 Prioridad = prioridad,
@@ -81,6 +88,9 @@ namespace SistemaSolicitudesCore.Entidades.Ordenes
 
         // Solo se llena si la orden es externa (en ese caso TecnicoIdAsignado puede quedar en NULL)
         public string? ProveedorExterno { get; private set; }
+
+        // Teléfono o correo para localizar al proveedor; solo en las órdenes externas (en las anteriores a este campo queda en NULL)
+        public string? ContactoProveedor { get; private set; }
 
         // Relación con Usuario (quien aprueba la orden)
         public int? AprobadoPorId { get; private set; }
@@ -269,6 +279,17 @@ namespace SistemaSolicitudesCore.Entidades.Ordenes
             ExigirGastoEnTramite();
             if (Autorizacion != AutorizacionOrden.Rechazada)
                 throw new InvalidOperationException($"La autorización de la orden {Num_control} no está rechazada ({Autorizacion}).");
+
+            Estado = EstadoOrden.Cancelada;
+        }
+
+        // ---------- Cancelación ----------
+
+        // Una OT que no está Cerrada ni Cancelada se puede cancelar (RF-023); el servicio exige el motivo y que no haya préstamos abiertos
+        public void Cancelar()
+        {
+            if (Estado is EstadoOrden.Cerrada or EstadoOrden.Cancelada)
+                throw new InvalidOperationException($"La orden {Num_control} ya está {Estado} y no se puede cancelar.");
 
             Estado = EstadoOrden.Cancelada;
         }

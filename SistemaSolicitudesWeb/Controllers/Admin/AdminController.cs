@@ -141,7 +141,8 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
                 prioridad = peticion?.Prioridad,
                 ejecucion = peticion?.Ejecucion,
                 tecnicoId = peticion?.TecnicoId,
-                proveedorExterno = peticion?.ProveedorExterno
+                proveedorExterno = peticion?.ProveedorExterno,
+                contactoProveedor = peticion?.ContactoProveedor
             }, HttpContext.RequestAborted));
         }
 
@@ -212,7 +213,7 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
 
             if (resultado.SinConexion)
             {
-                return StatusCode(StatusCodes.Status503ServiceUnavailable, new { mensaje = "No se pudo conectar con la API." });
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new { mensaje = "Sin conexión con el servidor, intenta más tarde." });
             }
 
             if (resultado.NoAutorizado)

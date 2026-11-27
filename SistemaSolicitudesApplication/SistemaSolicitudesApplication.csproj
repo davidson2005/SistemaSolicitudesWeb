@@ -9,6 +9,7 @@
   <ItemGroup>
     <!-- Solo el núcleo de EF (DbSet, consultas async); el proveedor de SQL Server vive en Infrastructure -->
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.13" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.13" />
   </ItemGroup>
 
   <ItemGroup>

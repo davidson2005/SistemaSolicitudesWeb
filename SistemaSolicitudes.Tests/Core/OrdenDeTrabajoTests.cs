@@ -9,11 +9,11 @@ namespace SistemaSolicitudes.Tests.Core
         private static readonly DateTime Ahora = new(2026, 11, 26, 10, 0, 0);
 
         private static OrdenDeTrabajo Interna(int? tecnico = null) =>
-            OrdenDeTrabajo.Crear("SOL-26-001", 1, tecnico, Ahora, "Cambiar la lámpara", TipoEjecucion.Interno, null,
+            OrdenDeTrabajo.Crear("SOL-26-001", 1, tecnico, Ahora, "Cambiar la lámpara", TipoEjecucion.Interno, null, null,
                 GestionMantenimiento.Correctivo, null, PrioridadOrden.Normal);
 
         private static OrdenDeTrabajo Externa() =>
-            OrdenDeTrabajo.Crear("SOL-26-001", 1, null, Ahora, "Reparar el transformador", TipoEjecucion.Externo, "Proveedor SA",
+            OrdenDeTrabajo.Crear("SOL-26-001", 1, null, Ahora, "Reparar el transformador", TipoEjecucion.Externo, "Proveedor SA", "981 555 0100",
                 GestionMantenimiento.Correctivo, null, PrioridadOrden.Urgente);
 
         // Una orden en el estado y la autorización pedidos, sin pasar por todos los métodos (solo para preparar la prueba)
@@ -61,26 +61,56 @@ namespace SistemaSolicitudes.Tests.Core
         [InlineData("   ")]
         public void CrearSinFolioOSinTrabajoLanza(string? texto)
         {
-            Assert.Throws<ArgumentException>(() => OrdenDeTrabajo.Crear(texto!, 1, null, Ahora, "Trabajo", TipoEjecucion.Interno, null,
+            Assert.Throws<ArgumentException>(() => OrdenDeTrabajo.Crear(texto!, 1, null, Ahora, "Trabajo", TipoEjecucion.Interno, null, null,
                 GestionMantenimiento.Correctivo, null, PrioridadOrden.Normal));
-            Assert.Throws<ArgumentException>(() => OrdenDeTrabajo.Crear("SOL-26-001", 1, null, Ahora, texto!, TipoEjecucion.Interno, null,
+            Assert.Throws<ArgumentException>(() => OrdenDeTrabajo.Crear("SOL-26-001", 1, null, Ahora, texto!, TipoEjecucion.Interno, null, null,
                 GestionMantenimiento.Correctivo, null, PrioridadOrden.Normal));
         }
 
         [Fact]
         public void ElTrabajoARealizarAceptaHasta200CaracteresPeroNoMas()
         {
-            OrdenDeTrabajo.Crear("SOL-26-001", 1, null, Ahora, new string('a', 200), TipoEjecucion.Interno, null,
+            OrdenDeTrabajo.Crear("SOL-26-001", 1, null, Ahora, new string('a', 200), TipoEjecucion.Interno, null, null,
                 GestionMantenimiento.Correctivo, null, PrioridadOrden.Normal);
 
-            Assert.Throws<ArgumentException>(() => OrdenDeTrabajo.Crear("SOL-26-001", 1, null, Ahora, new string('a', 201), TipoEjecucion.Interno, null,
+            Assert.Throws<ArgumentException>(() => OrdenDeTrabajo.Crear("SOL-26-001", 1, null, Ahora, new string('a', 201), TipoEjecucion.Interno, null, null,
                 GestionMantenimiento.Correctivo, null, PrioridadOrden.Normal));
         }
 
         [Fact]
         public void UnaExternaConTecnicoNoSeCrea()
         {
-            Assert.Throws<ArgumentException>(() => OrdenDeTrabajo.Crear("SOL-26-001", 1, 5, Ahora, "Trabajo", TipoEjecucion.Externo, "Proveedor",
+            Assert.Throws<ArgumentException>(() => OrdenDeTrabajo.Crear("SOL-26-001", 1, 5, Ahora, "Trabajo", TipoEjecucion.Externo, "Proveedor", "981 555 0100",
+                GestionMantenimiento.Correctivo, null, PrioridadOrden.Normal));
+        }
+
+        [Fact]
+        public void UnaExternaGuardaElContactoDelProveedor()
+        {
+            Assert.Equal("981 555 0100", Externa().ContactoProveedor);
+            Assert.Null(Interna().ContactoProveedor);
+        }
+
+        [Theory]
+        [InlineData(null, "981 555 0100")]
+        [InlineData("Proveedor SA", null)]
+        [InlineData("Proveedor SA", "   ")]
+        [InlineData("  ", "981 555 0100")]
+        public void UnaExternaSinNombreOSinContactoDelProveedorNoSeCrea(string? proveedor, string? contacto)
+        {
+            Assert.Throws<ArgumentException>(() => OrdenDeTrabajo.Crear("SOL-26-001", 1, null, Ahora, "Trabajo", TipoEjecucion.Externo, proveedor, contacto,
+                GestionMantenimiento.Correctivo, null, PrioridadOrden.Normal));
+        }
+
+        [Fact]
+        public void ElProveedorYSuContactoAceptanHasta100CaracteresPeroNoMas()
+        {
+            OrdenDeTrabajo.Crear("SOL-26-001", 1, null, Ahora, "Trabajo", TipoEjecucion.Externo, new string('a', 100), new string('b', 100),
+                GestionMantenimiento.Correctivo, null, PrioridadOrden.Normal);
+
+            Assert.Throws<ArgumentException>(() => OrdenDeTrabajo.Crear("SOL-26-001", 1, null, Ahora, "Trabajo", TipoEjecucion.Externo, new string('a', 101), "x",
+                GestionMantenimiento.Correctivo, null, PrioridadOrden.Normal));
+            Assert.Throws<ArgumentException>(() => OrdenDeTrabajo.Crear("SOL-26-001", 1, null, Ahora, "Trabajo", TipoEjecucion.Externo, "x", new string('b', 101),
                 GestionMantenimiento.Correctivo, null, PrioridadOrden.Normal));
         }
 
@@ -463,6 +493,35 @@ namespace SistemaSolicitudes.Tests.Core
                 nameof(OrdenDeTrabajo.MontoAutorizado), nameof(OrdenDeTrabajo.TecnicoIdAsignado), nameof(OrdenDeTrabajo.TrabajoRealizado),
                 nameof(OrdenDeTrabajo.FechaVerificacion), nameof(OrdenDeTrabajo.UsuarioId_Verificador), nameof(OrdenDeTrabajo.DiasEstimados) })
                 Assert.False(typeof(OrdenDeTrabajo).GetProperty(nombre)!.GetSetMethod(nonPublic: false) is not null, nombre);
+        }
+
+        // ---------- Cancelación ----------
+
+        [Theory]
+        [InlineData(EstadoOrden.PorAsignar)]
+        [InlineData(EstadoOrden.Asignada)]
+        [InlineData(EstadoOrden.EnDiagnostico)]
+        [InlineData(EstadoOrden.EnProceso)]
+        [InlineData(EstadoOrden.EnPausa)]
+        [InlineData(EstadoOrden.FinalizadaTecnico)]
+        public void UnaOrdenAbiertaSePuedeCancelar(EstadoOrden origen)
+        {
+            var o = En(origen);
+
+            o.Cancelar();
+
+            Assert.Equal(EstadoOrden.Cancelada, o.Estado);
+        }
+
+        [Theory]
+        [InlineData(EstadoOrden.Cerrada)]
+        [InlineData(EstadoOrden.Cancelada)]
+        public void UnaOrdenCerradaOYaCanceladaNoSePuedeCancelar(EstadoOrden origen)
+        {
+            var o = En(origen);
+
+            Assert.Throws<InvalidOperationException>(() => o.Cancelar());
+            Assert.Equal(origen, o.Estado);
         }
     }
 }

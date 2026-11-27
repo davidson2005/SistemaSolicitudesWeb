@@ -50,6 +50,7 @@ namespace SistemaSolicitudesCore.Entidades.Auditoria
     {
         public const string Solicitud = "Solicitud";
         public const string Orden = "Orden";
+        public const string Usuario = "Usuario";
     }
 
     public static class AccionBitacora
@@ -72,6 +73,13 @@ namespace SistemaSolicitudesCore.Entidades.Auditoria
         public const string AutorizacionReabierta = "Autorización reabierta";
         public const string OrdenCanceladaPorRechazo = "Orden cancelada por rechazo";
         public const string OrdenCerrada = "Orden cerrada";
+        public const string OrdenCancelada = "Orden cancelada";
         public const string CierreRechazado = "Cierre rechazado";
+        public const string UsuarioCreado = "Usuario creado";
+        public const string UsuarioActualizado = "Usuario actualizado";
+        public const string UsuarioDesactivado = "Usuario desactivado";
+        public const string UsuarioReactivado = "Usuario reactivado";
+        public const string ContrasenaRestablecida = "Contraseña restablecida";
+        public const string ContrasenaCambiada = "Contraseña cambiada";
     }
 }

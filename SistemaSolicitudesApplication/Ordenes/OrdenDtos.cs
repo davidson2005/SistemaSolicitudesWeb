@@ -67,6 +67,9 @@ namespace SistemaSolicitudesApplication.Ordenes
 
         [StringLength(100, ErrorMessage = "El proveedor no puede pasar de 100 caracteres.")]
         public string? ProveedorExterno { get; set; }                // obligatorio si es externa
+
+        [StringLength(100, ErrorMessage = "El contacto del proveedor no puede pasar de 100 caracteres.")]
+        public string? ContactoProveedor { get; set; }               // teléfono o correo; obligatorio si es externa
     }
 
     public class AsignarTecnicoDto

@@ -12,6 +12,7 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Ordenes
             e.Property(o => o.Folio_Solicitud).HasColumnType("nvarchar(10)");
             e.Property(o => o.TrabajoARealizar).HasColumnType("nvarchar(200)");
             e.Property(o => o.TrabajoRealizado).HasColumnType("nvarchar(1000)");
+            e.Property(o => o.ContactoProveedor).HasMaxLength(100);
             e.Property(o => o.ProveedorExterno).HasMaxLength(100).HasColumnType("nvarchar(100)");
 
             // Enums guardados como texto
@@ -33,6 +34,8 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Ordenes
             e.Property(o => o.MontoAutorizado).HasColumnType("decimal(18,2)");
             e.ToTable(t =>
             {
+                // Una OT no se borra (RNF-010): solo se cancela. El trigger lo impide en la base
+                t.HasTrigger("TR_OrdenesDeTrabajo_NoBorrar");
                 t.HasCheckConstraint("CK_Orden_DiasEstimados", "[DiasEstimados] IS NULL OR [DiasEstimados] BETWEEN 1 AND 365");
                 t.HasCheckConstraint("CK_Orden_Partida", "[Partida] IS NULL OR [Partida] LIKE '[0-9][0-9][0-9][0-9][0-9]'");
                 t.HasCheckConstraint("CK_Orden_MontoAutorizado", "[MontoAutorizado] IS NULL OR [MontoAutorizado] > 0");

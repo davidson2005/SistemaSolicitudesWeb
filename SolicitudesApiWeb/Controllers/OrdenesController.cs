@@ -298,6 +298,14 @@ namespace SolicitudesApiWeb.Controllers
             return await flujo.ReadAsync(new byte[1]) == 0 ? contenido : null;
         }
 
+        // PUT api/Ordenes/12/Cancelacion   { motivo }   (jefe ejecutor; cualquier orden que no esté cerrada ni cancelada y sin préstamos abiertos)
+        [HttpPut("{numControl:int}/Cancelacion")]
+        [Authorize(Roles = Rol.CancelanOrden)]
+        public async Task<IActionResult> Cancelar(int numControl, [FromBody] MotivoDto datos)
+        {
+            return (await _ordenService.CancelarAsync(numControl, datos?.Motivo)).ComoRespuesta();
+        }
+
         // PUT api/Ordenes/12/Tecnico   { tecnicoId }   (jefe de oficina; el jefe ejecutor como respaldo)
         [HttpPut("{numControl:int}/Tecnico")]
         [Authorize(Roles = Rol.AsignanTecnico)]

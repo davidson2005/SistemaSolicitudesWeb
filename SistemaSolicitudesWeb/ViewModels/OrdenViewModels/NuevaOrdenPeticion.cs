@@ -12,5 +12,6 @@ namespace SistemaSolicitudesWeb.ViewModels.OrdenViewModels
         public string? Ejecucion { get; set; }
         public int? TecnicoId { get; set; }
         public string? ProveedorExterno { get; set; }
+        public string? ContactoProveedor { get; set; }
     }
 }

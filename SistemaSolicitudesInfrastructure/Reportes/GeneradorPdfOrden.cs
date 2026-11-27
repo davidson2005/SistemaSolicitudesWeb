@@ -80,6 +80,7 @@ namespace SistemaSolicitudesInfrastructure.Reportes
                 ("Ejecución", e.Ejecucion),
                 ("Técnico asignado", e.Tecnico),
                 ("Proveedor externo", e.ProveedorExterno),
+                ("Contacto del proveedor", e.ContactoProveedor),
                 ("Fecha de la orden", Fecha(e.FechaRealizacion)),
                 ("Trabajo a realizar", e.TrabajoARealizar),
                 ("Trabajo realizado", e.TrabajoRealizado)));

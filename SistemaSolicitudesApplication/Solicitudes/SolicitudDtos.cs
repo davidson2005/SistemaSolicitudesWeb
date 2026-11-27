@@ -31,6 +31,7 @@ namespace SistemaSolicitudesApplication.Solicitudes
         public DateTime Fecha { get; set; }
         public string TrabajoARealizar { get; set; } = string.Empty;
         public string? TrabajoRealizado { get; set; }
+        public int? DiasEstimados { get; set; }                   // lo fija el dictamen: cuánto estará fuera de servicio el equipo
     }
 
     // Tarjetas de la vista Solicitudes

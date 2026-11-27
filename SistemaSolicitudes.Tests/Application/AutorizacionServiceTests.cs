@@ -32,11 +32,29 @@ namespace SistemaSolicitudes.Tests.Application
         // como el rol dado
         private static (AutorizacionService Servicio, ContextoQueFalla Contexto, AlmacenDePrueba Almacen) Preparar(
             AutorizacionOrden autorizacion, string? rol = Rol.JefeEjecutor, EstadoOrden estado = EstadoOrden.EnDiagnostico,
-            TipoEjecucion ejecucion = TipoEjecucion.Interno, decimal? costoEstimado = 1500.50m, bool sinSesion = false)
+            TipoEjecucion ejecucion = TipoEjecucion.Interno, decimal? costoEstimado = 1500.50m, bool sinSesion = false,
+            bool cuentaActiva = true, string? rolEnLaBase = null)
         {
             var contexto = new ContextoQueFalla(BaseDePrueba.Opciones());
-            foreach (var (id, nombre) in new[] { (AdminId, "Admin"), (JefeId, "Jefe"), (SubdirId, "Subdir"), (FinanzasId, "Finanzas"), (TecnicoId, "Tecnico"), (SolicitanteId, "Soli") })
-                contexto.Usuarios.Add(new Usuario { Id = id, Nombre = nombre, Apellido = "Prueba", FechaCreacion = Ahora });
+            // Cada usuario con su rol en la base: el servicio revisa que la cuenta siga activa y con el rol de su token.
+            // Quien actúa puede estar dado de baja o tener otro rol en la base (cuentaActiva, rolEnLaBase)
+            var roles = new Dictionary<string, Rol>();
+            foreach (var nombreRol in new[] { Rol.SuperAdmin, Rol.JefeEjecutor, Rol.SubdirAdmin, Rol.Finanzas, Rol.Tecnico, Rol.Solicitante })
+            {
+                roles[nombreRol] = new Rol { Id = roles.Count + 1, RolNombre = nombreRol };
+                contexto.Roles.Add(roles[nombreRol]);
+            }
+            var actua = sinSesion ? (int?)null : IdDe(rol);
+            foreach (var (id, nombre, nombreRol) in new[] { (AdminId, "Admin", Rol.SuperAdmin), (JefeId, "Jefe", Rol.JefeEjecutor), (SubdirId, "Subdir", Rol.SubdirAdmin),
+                (FinanzasId, "Finanzas", Rol.Finanzas), (TecnicoId, "Tecnico", Rol.Tecnico), (SolicitanteId, "Soli", Rol.Solicitante) })
+            {
+                var rolDelUsuario = roles[id == actua && rolEnLaBase is not null ? rolEnLaBase : nombreRol];
+                contexto.Usuarios.Add(new Usuario
+                {
+                    Id = id, Nombre = nombre, Apellido = "Prueba", FechaCreacion = Ahora, Rol = rolDelUsuario, RolId = rolDelUsuario.Id,
+                    activo = id != actua || cuentaActiva
+                });
+            }
 
             contexto.OrdenesDeTrabajo.Add(new OrdenDePrueba
             {
@@ -933,6 +951,73 @@ namespace SistemaSolicitudes.Tests.Application
             var (servicio, _, _) = Preparar(AutorizacionOrden.PorValidar, Rol.SubdirAdmin);
 
             Assert.Equal(TipoError.NoEncontrado, (await servicio.AbrirCotizacionAsync(NumControl)).Error);
+        }
+
+        // ---------- La cuenta se revisa en la base, no solo en el token ----------
+
+        [Theory]
+        [InlineData(AutorizacionOrden.PorValidar, Rol.JefeEjecutor)]
+        [InlineData(AutorizacionOrden.PorVoBo, Rol.SubdirAdmin)]
+        [InlineData(AutorizacionOrden.PorPresupuesto, Rol.Finanzas)]
+        public async Task UnaCuentaDadaDeBajaNoPuedeDarSuPasoConUnTokenVigente(AutorizacionOrden paso, string rol)
+        {
+            var (servicio, contexto, _) = Preparar(paso, rol, cuentaActiva: false);
+
+            var resultado = paso switch
+            {
+                AutorizacionOrden.PorValidar => await servicio.ValidarAsync(NumControl),
+                AutorizacionOrden.PorVoBo => await servicio.DarVistoBuenoAsync(NumControl),
+                _ => await servicio.AutorizarAsync(NumControl, Datos(), ArchivosDePrueba.Pdf())
+            };
+
+            Assert.Equal(TipoError.NoAutorizado, resultado.Error);
+            Assert.Equal(paso, Orden(contexto).Autorizacion);
+            Assert.Empty(Decisiones(contexto));
+            Assert.Empty(contexto.Bitacora);
+        }
+
+        [Theory]
+        [InlineData(AutorizacionOrden.PorValidar, Rol.JefeEjecutor)]
+        [InlineData(AutorizacionOrden.PorVoBo, Rol.SubdirAdmin)]
+        [InlineData(AutorizacionOrden.PorPresupuesto, Rol.Finanzas)]
+        public async Task SiLeCambiaronElRolEnLaBaseSuTokenViejoNoSirve(AutorizacionOrden paso, string rol)
+        {
+            var (servicio, contexto, _) = Preparar(paso, rol, rolEnLaBase: Rol.Solicitante);
+
+            var resultado = paso switch
+            {
+                AutorizacionOrden.PorValidar => await servicio.ValidarAsync(NumControl),
+                AutorizacionOrden.PorVoBo => await servicio.DarVistoBuenoAsync(NumControl),
+                _ => await servicio.AutorizarAsync(NumControl, Datos(), ArchivosDePrueba.Pdf())
+            };
+
+            Assert.Equal(TipoError.NoAutorizado, resultado.Error);
+            Assert.Equal(paso, Orden(contexto).Autorizacion);
+            Assert.Empty(Decisiones(contexto));
+        }
+
+        [Fact]
+        public async Task RechazarReabrirYCancelarTambienRevisanLaCuentaEnLaBase()
+        {
+            var (rechazo, contextoRechazo, _) = Preparar(AutorizacionOrden.PorValidar, Rol.JefeEjecutor, cuentaActiva: false);
+            Assert.Equal(TipoError.NoAutorizado, (await rechazo.RechazarAsync(NumControl, "No")).Error);
+            Assert.Equal(AutorizacionOrden.PorValidar, Orden(contextoRechazo).Autorizacion);
+
+            var (reabre, contextoReabre, _) = Preparar(AutorizacionOrden.Rechazada, Rol.JefeEjecutor, cuentaActiva: false);
+            Assert.Equal(TipoError.NoAutorizado, (await reabre.ReabrirAsync(NumControl, "Nota")).Error);
+            Assert.Equal(AutorizacionOrden.Rechazada, Orden(contextoReabre).Autorizacion);
+
+            var (cancela, contextoCancela, _) = Preparar(AutorizacionOrden.Rechazada, Rol.JefeEjecutor, cuentaActiva: false);
+            Assert.Equal(TipoError.NoAutorizado, (await cancela.CancelarAsync(NumControl, "Ya no")).Error);
+            Assert.NotEqual(EstadoOrden.Cancelada, Orden(contextoCancela).Estado);
+        }
+
+        [Fact]
+        public async Task PuedeAutorizarTambienRechazaUnaCuentaDadaDeBaja()
+        {
+            var (servicio, _, _) = Preparar(AutorizacionOrden.PorPresupuesto, Rol.Finanzas, cuentaActiva: false);
+
+            Assert.Equal(TipoError.NoAutorizado, (await servicio.PuedeAutorizarAsync(NumControl)).Error);
         }
     }
 }

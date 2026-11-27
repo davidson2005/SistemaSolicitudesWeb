@@ -360,10 +360,14 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
                     b.ToTable("MovimientosInventario", null, t =>
                         {
+                            t.HasTrigger("TR_MovimientosInventario_Inmutable");
+
                             t.HasCheckConstraint("CK_MovimientoInventario_Articulo", "([MaterialId] IS NULL AND [Cod_Herramientas] IS NOT NULL) OR ([MaterialId] IS NOT NULL AND [Cod_Herramientas] IS NULL)");
 
                             t.HasCheckConstraint("CK_MovimientoInventario_Cantidad", "[Cantidad] > 0");
                         });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.CotizacionOrden", b =>
@@ -585,6 +589,10 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .HasColumnType("nvarchar(20)")
                         .HasDefaultValue("NoRequiere");
 
+                    b.Property<string>("ContactoProveedor")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<int?>("DiasEstimados")
                         .HasColumnType("int");
 
@@ -662,12 +670,16 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
                     b.ToTable("OrdenesDeTrabajo", t =>
                         {
+                            t.HasTrigger("TR_OrdenesDeTrabajo_NoBorrar");
+
                             t.HasCheckConstraint("CK_Orden_DiasEstimados", "[DiasEstimados] IS NULL OR [DiasEstimados] BETWEEN 1 AND 365");
 
                             t.HasCheckConstraint("CK_Orden_MontoAutorizado", "[MontoAutorizado] IS NULL OR [MontoAutorizado] > 0");
 
                             t.HasCheckConstraint("CK_Orden_Partida", "[Partida] IS NULL OR [Partida] LIKE '[0-9][0-9][0-9][0-9][0-9]'");
                         });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenHerramienta", b =>
@@ -704,7 +716,12 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
                     b.HasIndex("TecnicoId");
 
-                    b.ToTable("OrdenHerramientas");
+                    b.ToTable("OrdenHerramientas", t =>
+                        {
+                            t.HasTrigger("TR_OrdenHerramientas_NoBorrar");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Ordenes.OrdenMaterial", b =>
@@ -771,7 +788,12 @@ namespace SistemaSolicitudesInfrastructure.Migrations
 
                     b.HasIndex("UsuarioId_Solicitante");
 
-                    b.ToTable("Solicitudes");
+                    b.ToTable("Solicitudes", t =>
+                        {
+                            t.HasTrigger("TR_Solicitudes_NoBorrar");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Rol", b =>

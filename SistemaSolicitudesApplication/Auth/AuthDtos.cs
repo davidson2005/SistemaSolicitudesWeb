@@ -4,8 +4,8 @@
     {
         public string Correo { get; set; } = string.Empty;
         public string Contrasena { get; set; } = string.Empty;
-        public string Rol { get; set; } = string.Empty;
-
+        // Opcional: el rol de cada usuario es único y lo da la base de datos. Si se manda, debe coincidir con el registrado
+        public string? Rol { get; set; }
     }
 
     // Respuesta de api/Authenthi/Login (la Web la lee con su propio LoginRespuestaDto)

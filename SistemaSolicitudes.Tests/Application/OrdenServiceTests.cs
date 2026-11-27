@@ -387,7 +387,8 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         private static CrearOrdenDto Datos(string ejecucion = "Interno", int? tecnico = null, string? proveedor = null, string gestion = "Correctivo",
-            string? programa = null, string? prioridad = null, string trabajo = "Cambiar el compresor", int tipoServicio = 1, string folio = "SOL-26-100") => new()
+            string? programa = null, string? prioridad = null, string trabajo = "Cambiar el compresor", int tipoServicio = 1, string folio = "SOL-26-100",
+            string? contacto = "981 555 0100") => new()
             {
                 FolioSolicitud = folio,
                 TipoServicioId = tipoServicio,
@@ -397,7 +398,8 @@ namespace SistemaSolicitudes.Tests.Application
                 Prioridad = prioridad,
                 Ejecucion = ejecucion,
                 TecnicoId = tecnico,
-                ProveedorExterno = proveedor
+                ProveedorExterno = proveedor,
+                ContactoProveedor = contacto
             };
 
         [Fact]
@@ -532,6 +534,54 @@ namespace SistemaSolicitudes.Tests.Application
             var orden = contexto.OrdenesDeTrabajo.AsNoTracking().Single();
             Assert.Null(orden.TecnicoIdAsignado);
             Assert.Equal("ACME", orden.ProveedorExterno);
+            Assert.Equal("981 555 0100", orden.ContactoProveedor);
+        }
+
+        [Fact]
+        public async Task UnaExternaGuardaElContactoSinEspacios()
+        {
+            var (servicio, contexto) = PrepararCrear();
+
+            Assert.True((await servicio.CrearAsync(Datos("Externo", proveedor: "ACME", contacto: "  compras@acme.mx  "))).Exito);
+
+            Assert.Equal("compras@acme.mx", contexto.OrdenesDeTrabajo.AsNoTracking().Single().ContactoProveedor);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("     ")]
+        public async Task UnaExternaSinContactoDelProveedorEsInvalidaYNoCreaNada(string? contacto)
+        {
+            var (servicio, contexto) = PrepararCrear();
+
+            var resultado = await servicio.CrearAsync(Datos("Externo", proveedor: "ACME", contacto: contacto));
+
+            Assert.Equal(TipoError.Invalido, resultado.Error);
+            Assert.Contains("contacto", resultado.Mensaje);
+            Assert.Empty(contexto.OrdenesDeTrabajo.Where(o => o.Folio_Solicitud == "SOL-26-100"));
+        }
+
+        [Fact]
+        public async Task ElProveedorYSuContactoAceptan100CaracteresPeroNo101()
+        {
+            var (servicio, contexto) = PrepararCrear();
+
+            Assert.Equal(TipoError.Invalido, (await servicio.CrearAsync(Datos("Externo", proveedor: new string('a', 101)))).Error);
+            Assert.Equal(TipoError.Invalido, (await servicio.CrearAsync(Datos("Externo", proveedor: "ACME", contacto: new string('b', 101)))).Error);
+            Assert.True((await servicio.CrearAsync(Datos("Externo", proveedor: new string('a', 100), contacto: new string('b', 100)))).Exito);
+        }
+
+        [Fact]
+        public async Task UnaInternaIgnoraElContactoDelProveedor()
+        {
+            var (servicio, contexto) = PrepararCrear();
+
+            Assert.True((await servicio.CrearAsync(Datos(tecnico: Tecnico5, proveedor: "ACME", contacto: "981 555 0100"))).Exito);
+
+            var orden = contexto.OrdenesDeTrabajo.AsNoTracking().Single(o => o.Folio_Solicitud == "SOL-26-100");
+            Assert.Null(orden.ProveedorExterno);
+            Assert.Null(orden.ContactoProveedor);
         }
 
         [Fact]

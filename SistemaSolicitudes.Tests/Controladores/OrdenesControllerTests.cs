@@ -570,5 +570,26 @@ namespace SistemaSolicitudes.Tests.Controladores
         {
             Assert.Equal("pdf", Atributo<EnableRateLimitingAttribute>(nameof(OrdenesController.Pdf))!.PolicyName);
         }
+
+        [Fact]
+        public async Task CancelarReenviaElMotivoDelCuerpoYUnCuerpoVacioLlegaComoNulo()
+        {
+            var e = new Escenario();
+
+            Assert.IsType<NoContentResult>(await e.Controlador.Cancelar(7, new MotivoDto { Motivo = "Ya no se necesita" }));
+            Assert.Equal((7, "Ya no se necesita"), e.Ordenes.Cancelada);
+
+            await e.Controlador.Cancelar(8, null!);
+            Assert.Null(e.Ordenes.Cancelada!.Value.Motivo);
+        }
+
+        [Fact]
+        public async Task LosConflictosAlCancelarLleganComo409()
+        {
+            var e = new Escenario();
+            e.Ordenes.ResultadoCancelar = ResultadoServicio.Conflicto("La orden ya está cerrada o cancelada.");
+
+            Assert.IsType<ConflictObjectResult>(await e.Controlador.Cancelar(7, new MotivoDto { Motivo = "x" }));
+        }
     }
 }

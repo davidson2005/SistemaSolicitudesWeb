@@ -18,7 +18,15 @@ namespace SistemaSolicitudes.Tests.Application
         {
             public string Hashear(string contrasena) => "hash:" + contrasena;
 
-            public VerificacionContrasena Verificar(string hash, string contrasena) =>
+            public int Verificaciones { get; private set; }
+
+            public VerificacionContrasena Verificar(string hash, string contrasena)
+            {
+                Verificaciones++;
+                return Comparar(hash, contrasena);
+            }
+
+            private static VerificacionContrasena Comparar(string hash, string contrasena) =>
                 hash == "hash:" + contrasena ? VerificacionContrasena.Correcta
                 : hash == "viejo:" + contrasena ? VerificacionContrasena.CorrectaRequiereRehash
                 : VerificacionContrasena.Incorrecta;
@@ -62,6 +70,19 @@ namespace SistemaSolicitudes.Tests.Application
 
         private static LoginRequest Pide(string correo = Correo, string contrasena = Contrasena, string rol = Rol.Tecnico) =>
             new() { Correo = correo, Contrasena = contrasena, Rol = rol };
+
+        [Fact]
+        public async Task ConUnCorreoQueNoExisteTambienSeVerificaUnHashParaQueElTiempoNoRevele()
+        {
+            var contexto = BaseDePrueba.Nueva();
+            var hasher = new HasherDePrueba();
+            var servicio = new AuthService(contexto, new TokenDePrueba(), hasher, new IntentosLoginService(new MemoryCache(new MemoryCacheOptions())), NullLogger<AuthService>.Instance);
+
+            var resultado = await servicio.LoginAsync(Pide(correo: "nadie@t.mx"));
+
+            Assert.Equal(TipoError.NoAutorizado, resultado.Error);
+            Assert.Equal(1, hasher.Verificaciones);
+        }
 
         [Fact]
         public async Task ConCredencialesCorrectasDevuelveElTokenYLosDatosDelUsuario()
@@ -194,6 +215,91 @@ namespace SistemaSolicitudes.Tests.Application
 
             Assert.Equal(TipoError.NoAutorizado, (await servicio.LoginAsync(Pide(contrasena: "mal"))).Error);
             Assert.Equal("viejo:" + Contrasena, contexto.Usuarios.AsEnumerable().Single().Contrasena);
+        }
+
+        [Fact]
+        public async Task UnUsuarioDesactivadoNoEntraYRecibeLaMismaRespuestaQueUnoQueNoExiste()
+        {
+            var (servicio, contexto, token) = Preparar();
+            contexto.Usuarios.Single().activo = false;
+            contexto.SaveChanges();
+
+            var resultado = await servicio.LoginAsync(Pide());
+
+            Assert.Equal(TipoError.NoAutorizado, resultado.Error);
+            Assert.Equal(MensajeCredenciales, resultado.Mensaje);
+            Assert.Equal(0, token.Generados);
+            // Con la contraseña correcta o con otra, la respuesta no distingue una cuenta desactivada de una inexistente
+            var inexistente = await servicio.LoginAsync(Pide(correo: "nadie@t.mx"));
+            Assert.Equal(inexistente.Mensaje, resultado.Mensaje);
+        }
+
+        [Fact]
+        public async Task SiSeReactivaElUsuarioVuelveAEntrar()
+        {
+            var (servicio, contexto, _) = Preparar();
+            var usuario = contexto.Usuarios.Single();
+            usuario.activo = false;
+            contexto.SaveChanges();
+            Assert.False((await servicio.LoginAsync(Pide())).Exito);
+
+            usuario.activo = true;
+            contexto.SaveChanges();
+
+            Assert.True((await servicio.LoginAsync(Pide())).Exito);
+        }
+
+        // ---------- El rol sale del usuario (RF-001) ----------
+
+        [Fact]
+        public async Task SinMandarRolEntraConElRolRegistradoDelUsuario()
+        {
+            var (servicio, _, token) = Preparar();
+
+            var resultado = await servicio.LoginAsync(new LoginRequest { Correo = Correo, Contrasena = Contrasena });
+
+            Assert.True(resultado.Exito);
+            Assert.Equal(Rol.Tecnico, resultado.Valor!.User.Rol);
+            Assert.Equal("token|5|Ana|ana@t.mx|TECNICO", resultado.Valor.Token);
+            Assert.Equal(1, token.Generados);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task UnRolVacioSeTrataComoNoEnviado(string? rol)
+        {
+            var (servicio, _, _) = Preparar();
+
+            var resultado = await servicio.LoginAsync(new LoginRequest { Correo = Correo, Contrasena = Contrasena, Rol = rol });
+
+            Assert.True(resultado.Exito);
+            Assert.Equal(Rol.Tecnico, resultado.Valor!.User.Rol);
+        }
+
+        [Fact]
+        public async Task UnRolQueNoEsElRegistradoSigueRechazandoElLogin()
+        {
+            var (servicio, _, token) = Preparar();
+
+            var resultado = await servicio.LoginAsync(new LoginRequest { Correo = Correo, Contrasena = Contrasena, Rol = Rol.SuperAdmin });
+
+            Assert.Equal(TipoError.NoAutorizado, resultado.Error);
+            Assert.Equal(MensajeCredenciales, resultado.Mensaje);
+            Assert.Equal(0, token.Generados);
+        }
+
+        [Fact]
+        public async Task SinRolUnaContrasenaIncorrectaSigueRechazandoYContandoElIntento()
+        {
+            var (servicio, _, token) = Preparar();
+
+            for (var i = 1; i < IntentosLoginService.MaximoIntentos; i++)
+                Assert.Equal(TipoError.NoAutorizado, (await servicio.LoginAsync(new LoginRequest { Correo = Correo, Contrasena = "mala" })).Error);
+            Assert.Equal(TipoError.DemasiadosIntentos, (await servicio.LoginAsync(new LoginRequest { Correo = Correo, Contrasena = "mala" })).Error);
+
+            Assert.Equal(0, token.Generados);
         }
     }
 }

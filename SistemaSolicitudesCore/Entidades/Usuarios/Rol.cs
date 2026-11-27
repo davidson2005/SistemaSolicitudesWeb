@@ -16,6 +16,9 @@ namespace SistemaSolicitudesCore.Entidades.Usuarios
         public const string SubdirAdmin = "SUBDIR_ADMIN";
         public const string Finanzas = "FINANZAS";
 
+        // Cualquier usuario con sesión: lo que es de cada quien (cambiar su propia contraseña)
+        public const string Todos = SuperAdmin + "," + Tecnico + "," + JefeEjecutor + "," + Solicitante + "," + JefeAreaSolicitante + "," + JefeOficina + "," + SubdirAdmin + "," + Finanzas;
+
         // Grupos para [Authorize(Roles = ...)]. Qué ve cada uno lo decide el servicio con IUsuarioActual
         public const string VenSolicitudes = SuperAdmin + "," + JefeEjecutor + "," + Solicitante + "," + Tecnico + "," + JefeAreaSolicitante;
         public const string CreanSolicitudes = SuperAdmin + "," + Solicitante + "," + Tecnico + "," + JefeAreaSolicitante;
@@ -33,6 +36,8 @@ namespace SistemaSolicitudesCore.Entidades.Usuarios
         public const string EjecutanOrden = SuperAdmin + "," + JefeEjecutor + "," + Tecnico;
         // Cierre de la orden (David, 2026-11-26): lo hace el jefe ejecutor (el Encargado); el solicitante no cierra
         public const string CierranOrden = SuperAdmin + "," + JefeEjecutor;
+        // Cancelar una orden que todavía no está cerrada (RF-023)
+        public const string CancelanOrden = SuperAdmin + "," + JefeEjecutor;
         public const string AsignanTecnico =SuperAdmin + "," + JefeEjecutor + "," + JefeOficina;
         public const string RechazanSolicitudes = SuperAdmin + "," + JefeEjecutor + "," + JefeAreaSolicitante;
 

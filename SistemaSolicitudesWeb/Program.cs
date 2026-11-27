@@ -29,8 +29,13 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         options.LoginPath = "/Login/Index";
         options.AccessDeniedPath = "/Login/Index";
-        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        // Igual que la vigencia del JWT de la API (RF-001): la sesión web no sobrevive a su token
+        options.ExpireTimeSpan = LoginService.DuracionSesion;
+        // Sin renovarse con la actividad: la sesión no puede pasar de la vigencia del JWT que guarda
+        options.SlidingExpiration = false;
         options.Cookie.HttpOnly = true;
+        // RNF-001: solo viaja por HTTPS. En desarrollo se permite el perfil http de launchSettings
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
         options.Cookie.Name = "SistemaSolicitudesAuthCookie";
     });
 

@@ -85,7 +85,7 @@
             zonaScroll.scrollTop = 0;
         } catch (e) {
             if (e.name === 'AbortError') return; // el usuario ya pidió otra vista
-            mostrarError('No se pudo conectar con el servidor.');
+            mostrarError('Sin conexión con el servidor, intenta más tarde.');
             console.error(e);
         } finally {
             if (peticionActual === controlador) {

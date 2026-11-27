@@ -616,7 +616,7 @@ namespace SistemaSolicitudes.Tests.Application
                 {
                     Num_control = 2, Folio_Solicitud = "SOL-26-004", TipoServicioId = 1, TecnicoIdAsignado = null,
                     FechaRealizacion = Ahora, TrabajoARealizar = "Nueva", Ejecucion = TipoEjecucion.Externo,
-                    ProveedorExterno = "ACME", Estado = EstadoOrden.EnProceso
+                    ProveedorExterno = "ACME", Estado = EstadoOrden.EnProceso, DiasEstimados = 5
                 });
             contexto.SaveChanges();
 
@@ -626,6 +626,7 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Equal(2, detalle.Orden!.NumControl);
             Assert.Equal("ACME", detalle.Orden.Tecnico);
             Assert.Equal("EnProceso", detalle.Orden.Estado);
+            Assert.Equal(5, detalle.Orden.DiasEstimados);      // cuánto estará fuera de servicio lo que reportó
         }
 
         [Fact]

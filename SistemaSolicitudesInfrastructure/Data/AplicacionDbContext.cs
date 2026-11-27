@@ -50,6 +50,10 @@ namespace SistemaSolicitudesInfrastructure.Data
             {
                 throw new LlaveDuplicadaException(ex.Message, ex);
             }
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 1205 })
+            {
+                throw new InterbloqueoException(ex.Message, ex);
+            }
         }
 
         // El procedimiento (migración PurgaBitacora) quita solo lo de más de 2 años y deja constancia en PurgasBitacora.

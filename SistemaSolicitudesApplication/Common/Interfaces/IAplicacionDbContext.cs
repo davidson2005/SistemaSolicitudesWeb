@@ -45,4 +45,10 @@ namespace SistemaSolicitudesApplication.Common.Interfaces
     {
         public LlaveDuplicadaException(string mensaje, Exception interna) : base(mensaje, interna) { }
     }
+
+    // SQL Server eligió esta petición como víctima de un interbloqueo (error 1205): se deshizo entera y se puede reintentar
+    public class InterbloqueoException : DbUpdateException
+    {
+        public InterbloqueoException(string mensaje, Exception interna) : base(mensaje, interna) { }
+    }
 }

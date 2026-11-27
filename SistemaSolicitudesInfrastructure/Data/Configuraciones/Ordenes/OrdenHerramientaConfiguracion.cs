@@ -9,6 +9,8 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Ordenes
     {
         public void Configure(EntityTypeBuilder<OrdenHerramienta> e)
         {
+            // Un préstamo no se borra (RNF-010): se devuelve, se pierde o se cobra. El trigger lo impide en la base
+            e.ToTable(t => t.HasTrigger("TR_OrdenHerramientas_NoBorrar"));
             e.HasKey(oh => new { oh.Num_Control, oh.Cod_Herramientas });
             e.Property(oh => oh.Observaciones).HasMaxLength(200).HasColumnType("nvarchar(200)");
             e.Property(oh => oh.Estado).HasConversion<string>().HasColumnType("nvarchar(20)");

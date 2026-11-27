@@ -9,6 +9,9 @@ namespace SistemaSolicitudesWeb.Services.Login
 {
     public class LoginService : ILoginService
     {
+        // Vigencia de la sesión web: la misma del JWT que emite la API (RF-001)
+        public static readonly TimeSpan DuracionSesion = TimeSpan.FromHours(3);
+
         private const string MensajeCredencialesIncorrectas = "Correo, contraseña o rol incorrectos.";
 
         private readonly IApiService _apiService;
@@ -33,7 +36,7 @@ namespace SistemaSolicitudesWeb.Services.Login
             var resultado = await _apiService.PostAsync("api/Authenthi/Login", loginData, cancellationToken);
 
             if (resultado.SinConexion)
-                return ResultadoLogin.Fallido("No se pudo conectar con el servidor. Intenta de nuevo más tarde.");
+                return ResultadoLogin.Fallido("Sin conexión con el servidor, intenta más tarde.");
 
             // 429: correo bloqueado por intentos fallidos o demasiadas peticiones; la API manda el mensaje
             if ((int?)resultado.CodigoEstado == StatusCodes.Status429TooManyRequests)
@@ -81,7 +84,7 @@ namespace SistemaSolicitudesWeb.Services.Login
             var propiedades = new AuthenticationProperties
             {
                 IsPersistent = true,
-                ExpiresUtc = DateTimeOffset.UtcNow.AddHours(8)
+                ExpiresUtc = DateTimeOffset.UtcNow.Add(DuracionSesion)
             };
 
             // Crea la cookie de autenticación cifrada

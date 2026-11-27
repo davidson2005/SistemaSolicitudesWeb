@@ -185,7 +185,8 @@ namespace SistemaSolicitudesApplication.Solicitudes
                                 : o.ProveedorExterno,
                             Fecha = o.FechaRealizacion,
                             TrabajoARealizar = o.TrabajoARealizar,
-                            TrabajoRealizado = o.TrabajoRealizado
+                            TrabajoRealizado = o.TrabajoRealizado,
+                            DiasEstimados = o.DiasEstimados
                         })
                         .FirstOrDefault()
                 })

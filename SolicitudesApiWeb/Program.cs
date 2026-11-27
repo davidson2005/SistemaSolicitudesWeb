@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using SistemaSolicitudesApplication;
+using SistemaSolicitudesApplication.Common;
 using SistemaSolicitudesApplication.Common.Interfaces;
 using SistemaSolicitudesInfrastructure;
 using SolicitudesApiWeb.Services;
@@ -86,6 +87,26 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 Encoding.UTF8.GetBytes(builder.Configuration["jwt:key"]!))
         };
         // El token llega en el encabezado Authorization: Bearer (lo agrega ApiService de la Web)
+
+        // El token dura 3 horas: en cada petición se revisa en la base que la cuenta siga activa y con el rol del token (RF-026,
+        // RNF-002). Una cuenta dada de baja o con otro rol pierde el acceso de inmediato, no cuando venza su token
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async contexto =>
+            {
+                var principal = contexto.Principal;
+                var rol = principal?.FindFirstValue(ClaimTypes.Role);
+                if (!int.TryParse(principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var usuarioId) || rol is null)
+                {
+                    contexto.Fail("El token no trae usuario o rol.");
+                    return;
+                }
+
+                var db = contexto.HttpContext.RequestServices.GetRequiredService<IAplicacionDbContext>();
+                if (!await CuentaVigente.EsVigenteAsync(db, usuarioId, rol, contexto.HttpContext.RequestAborted))
+                    contexto.Fail("La cuenta cambió o ya no está activa.");
+            }
+        };
     });
 
 var app = builder.Build();

@@ -30,7 +30,7 @@
             resp = await fetch(construirUrl(url, parametros), opciones);
         } catch (e) {
             if (e.name === 'AbortError') throw e; // la petición se canceló a propósito
-            throw new Error('No se pudo conectar con el servidor.');
+            throw new Error('Sin conexión con el servidor, intenta más tarde.');
         }
 
         // Si la sesión expiró, el controlador responde 401 o la cookie redirige al login

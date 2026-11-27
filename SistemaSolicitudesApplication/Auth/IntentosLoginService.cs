@@ -8,6 +8,7 @@ namespace SistemaSolicitudesApplication.Auth
         // (ni al revés, aunque alguien escriba en el login un "correo" que imite la clave de otro ámbito)
         public const string AmbitoLogin = "login";
         public const string AmbitoCierre = "cierre";
+        public const string AmbitoContrasena = "contrasena";
 
         // Tiempo que le falta al bloqueo del correo, o null si puede intentar
         TimeSpan? TiempoBloqueoRestante(string correo, string ambito = AmbitoLogin);

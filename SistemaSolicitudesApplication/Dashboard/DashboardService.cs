@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SistemaSolicitudesCore.Entidades.Ordenes;
 using SistemaSolicitudesCore.Entidades.Solicitudes;
 using SistemaSolicitudesCore.Entidades.Usuarios;
+using SistemaSolicitudesApplication.Common;
 using SistemaSolicitudesApplication.Common.Interfaces;
 
 namespace SistemaSolicitudesApplication.Dashboard
@@ -28,7 +29,8 @@ namespace SistemaSolicitudesApplication.Dashboard
 
         public async Task<DashboardResumenDto> ObtenerResumenAsync()
         {
-            var hoy = _reloj.GetLocalNow().Date;
+            var ahora = _reloj.GetLocalNow().DateTime;
+            var hoy = ahora.Date;
             var inicioMes = new DateTime(hoy.Year, hoy.Month, 1);
 
             // Solicitudes
@@ -97,11 +99,11 @@ namespace SistemaSolicitudesApplication.Dashboard
                 OrdenesPorCerrar = ordenesPorCerrar,
                 EficienciaMes = totalMes == 0 ? 0 : (int)Math.Round(terminadasMes * 100.0 / totalMes),
                 ObjetivoEficiencia = ObjetivoEficiencia,
-                Alertas = await ObtenerAlertas(hoy)
+                Alertas = await ObtenerAlertas(hoy, ahora)
             };
         }
 
-        private async Task<List<AlertaDto>> ObtenerAlertas(DateTime hoy)
+        private async Task<List<AlertaDto>> ObtenerAlertas(DateTime hoy, DateTime ahora)
         {
             var alertas = new List<AlertaDto>();
 
@@ -125,13 +127,13 @@ namespace SistemaSolicitudesApplication.Dashboard
             if (ordenesEnPausa > 0)
                 alertas.Add(new AlertaDto { Severidad = SeveridadAlerta.Media, Mensaje = $"{ordenesEnPausa} orden(es) de trabajo en pausa." });
 
-            // Solicitudes sin atender con más de 3 días: pendientes del departamento ejecutor o por aprobar del jefe de área
+            // Solicitudes sin atender con más de 3 días hábiles: pendientes del departamento ejecutor o por aprobar del jefe de área
             // (una por aprobar atorada suele ser un área sin jefe o con el jefe inactivo; solo SUPER_ADMIN puede resolverla)
-            var limite = hoy.AddDays(-3);
+            var limite = DiasHabiles.HaceDiasHabiles(ahora, 3);
             var solicitudesAtrasadas = await _context.Solicitudes
                 .CountAsync(s => (s.Estado == EstadoSolicitud.Pendiente || s.Estado == EstadoSolicitud.PorAprobar) && s.Fecha_Elaboracion < limite);
             if (solicitudesAtrasadas > 0)
-                alertas.Add(new AlertaDto { Severidad = SeveridadAlerta.Alta, Mensaje = $"{solicitudesAtrasadas} solicitud(es) pendiente(s) o por aprobar con más de 3 días sin atender." });
+                alertas.Add(new AlertaDto { Severidad = SeveridadAlerta.Alta, Mensaje = $"{solicitudesAtrasadas} solicitud(es) pendiente(s) o por aprobar con más de 3 días hábiles sin atender." });
 
             // Herramientas prestadas con más de 7 días sin devolver
             var limitePrestamo = hoy.AddDays(-7);
@@ -140,6 +142,11 @@ namespace SistemaSolicitudesApplication.Dashboard
                 .CountAsync(oh => oh.FechaPrestamo < limitePrestamo);
             if (prestamosAtrasados > 0)
                 alertas.Add(new AlertaDto { Severidad = SeveridadAlerta.Media, Mensaje = $"{prestamosAtrasados} préstamo(s) de herramienta con más de 7 días sin devolver." });
+
+            // Herramientas perdidas que todavía no se cobran al responsable
+            var perdidasSinCobrar = await _context.OrdenHerramientas.CountAsync(oh => oh.Estado == EstadoPrestamo.Perdida);
+            if (perdidasSinCobrar > 0)
+                alertas.Add(new AlertaDto { Severidad = SeveridadAlerta.Media, Mensaje = $"{perdidasSinCobrar} préstamo(s) de herramienta perdido(s) pendiente(s) de cobro." });
 
             return alertas;
         }

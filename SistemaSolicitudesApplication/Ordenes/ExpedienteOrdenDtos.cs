@@ -14,6 +14,7 @@ namespace SistemaSolicitudesApplication.Ordenes
         public string Ejecucion { get; set; } = string.Empty;
         public string TipoServicio { get; set; } = string.Empty;
         public string? ProveedorExterno { get; set; }
+        public string? ContactoProveedor { get; set; }
         public string? Tecnico { get; set; }
         public DateTime FechaRealizacion { get; set; }
         public string TrabajoARealizar { get; set; } = string.Empty;

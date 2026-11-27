@@ -67,7 +67,7 @@ namespace SistemaSolicitudesApplication.Ordenes
         private async Task<ResultadoServicio> AvanzarAsync(int numControl, string rolesPermitidos, string mensajeRol,
             AutorizacionOrden desde, AutorizacionOrden hacia, string accion)
         {
-            var permiso = ComprobarPermiso(rolesPermitidos, mensajeRol, out var usuarioId);
+            var (permiso, usuarioId) = await ComprobarPermisoAsync(rolesPermitidos, mensajeRol);
             if (permiso is not null) return permiso;
 
             var (error, orden) = await CargarOrdenAsync(numControl, desde);
@@ -83,7 +83,7 @@ namespace SistemaSolicitudesApplication.Ordenes
 
         public async Task<ResultadoServicio> PuedeAutorizarAsync(int numControl)
         {
-            var permiso = ComprobarPermiso(Rol.AutorizanGasto, "Solo Finanzas puede autorizar el gasto.", out _);
+            var (permiso, _) = await ComprobarPermisoAsync(Rol.AutorizanGasto, "Solo Finanzas puede autorizar el gasto.");
             if (permiso is not null) return permiso;
 
             var (error, _) = await CargarOrdenAsync(numControl, AutorizacionOrden.PorPresupuesto);
@@ -93,7 +93,7 @@ namespace SistemaSolicitudesApplication.Ordenes
         // PorPresupuesto -> Autorizada, y la orden pasa a EnProceso (la interna desde EnDiagnostico, la externa desde Asignada)
         public async Task<ResultadoServicio> AutorizarAsync(int numControl, AutorizarOrdenDto datos, byte[] cotizacion)
         {
-            var permiso = ComprobarPermiso(Rol.AutorizanGasto, "Solo Finanzas puede autorizar el gasto.", out var usuarioId);
+            var (permiso, usuarioId) = await ComprobarPermisoAsync(Rol.AutorizanGasto, "Solo Finanzas puede autorizar el gasto.");
             if (permiso is not null) return permiso;
 
             var (error, orden) = await CargarOrdenAsync(numControl, AutorizacionOrden.PorPresupuesto);
@@ -173,7 +173,7 @@ namespace SistemaSolicitudesApplication.Ordenes
         // La orden no cambia de Estado: sigue en EnDiagnostico (interna) o Asignada (externa)
         public async Task<ResultadoServicio> RechazarAsync(int numControl, string? motivo)
         {
-            var permiso = ComprobarPermiso(Rol.RechazanAutorizacion, "Tu rol no puede rechazar la autorización.", out var usuarioId);
+            var (permiso, usuarioId) = await ComprobarPermisoAsync(Rol.RechazanAutorizacion, "Tu rol no puede rechazar la autorización.");
             if (permiso is not null) return permiso;
             if (ValidarMotivo(motivo, "Escribe el motivo del rechazo.", out var texto) is { } invalido) return invalido;
 
@@ -195,7 +195,7 @@ namespace SistemaSolicitudesApplication.Ordenes
         // Rechazada -> otra vez al principio: PorValidar si es interna, PorVoBo si es externa (nace ahí). Con una nota
         public async Task<ResultadoServicio> ReabrirAsync(int numControl, string? motivo)
         {
-            var permiso = ComprobarPermiso(Rol.ResuelvenRechazo, "Solo el jefe ejecutor puede reabrir la autorización.", out var usuarioId);
+            var (permiso, usuarioId) = await ComprobarPermisoAsync(Rol.ResuelvenRechazo, "Solo el jefe ejecutor puede reabrir la autorización.");
             if (permiso is not null) return permiso;
             if (ValidarMotivo(motivo, "Escribe la nota para reabrir la autorización.", out var texto) is { } invalido) return invalido;
 
@@ -213,7 +213,7 @@ namespace SistemaSolicitudesApplication.Ordenes
         // Rechazada -> la orden se cancela. La autorización queda Rechazada
         public async Task<ResultadoServicio> CancelarAsync(int numControl, string? motivo)
         {
-            var permiso = ComprobarPermiso(Rol.ResuelvenRechazo, "Solo el jefe ejecutor puede cancelar la orden.", out var usuarioId);
+            var (permiso, usuarioId) = await ComprobarPermisoAsync(Rol.ResuelvenRechazo, "Solo el jefe ejecutor puede cancelar la orden.");
             if (permiso is not null) return permiso;
             if (ValidarMotivo(motivo, "Escribe el motivo de la cancelación.", out var texto) is { } invalido) return invalido;
 
@@ -318,14 +318,17 @@ namespace SistemaSolicitudesApplication.Ordenes
         private Task<bool> PuedeVerOrdenAsync(int numControl) =>
             OrdenesVisibles.Para(_context, _usuario).AnyAsync(o => o.Num_control == numControl);
 
-        // Sesión y rol, sin consultar la base: un rol sin permiso no descubre qué órdenes existen
-        private ResultadoServicio? ComprobarPermiso(string rolesPermitidos, string mensajeRol, out int usuarioId)
+        // Sesión y rol del token primero, sin consultar la base: un rol sin permiso no descubre qué órdenes existen. Después se revisa
+        // en la base que la cuenta siga activa y con el mismo rol: el token dura horas y autorizar un gasto no puede depender de él
+        private async Task<(ResultadoServicio? Error, int UsuarioId)> ComprobarPermisoAsync(string rolesPermitidos, string mensajeRol)
         {
-            usuarioId = 0;
-            if (_usuario.Id is not { } id) return ResultadoServicio.NoAutorizado(MensajeSesionAnterior);
-            if (_usuario.Rol is not { } rol || !rolesPermitidos.Split(',').Contains(rol)) return ResultadoServicio.Prohibido(mensajeRol);
-            usuarioId = id;
-            return null;
+            if (_usuario.Id is not { } id) return (ResultadoServicio.NoAutorizado(MensajeSesionAnterior), 0);
+            if (_usuario.Rol is not { } rol || !rolesPermitidos.Split(',').Contains(rol)) return (ResultadoServicio.Prohibido(mensajeRol), 0);
+
+            var vigente = await CuentaVigente.EsVigenteAsync(_context, id, rol);
+            if (!vigente)
+                return (ResultadoServicio.NoAutorizado("Tu cuenta cambió o ya no está activa. Vuelve a iniciar sesión."), 0);
+            return (null, id);
         }
 
         // La orden (solo si la puede ver el usuario) y que su autorización esté en uno de los pasos esperados

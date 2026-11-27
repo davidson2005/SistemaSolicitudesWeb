@@ -23,6 +23,7 @@ namespace SistemaSolicitudesApplication.Ordenes
         Task<List<SolicitudParaOrdenDto>> ListarSolicitudesSinOrdenAsync();
         Task<ResultadoServicio<OrdenCreadaDto>> CrearAsync(CrearOrdenDto datos);
         Task<ResultadoServicio> AsignarTecnicoAsync(int numControl, int tecnicoId);
+        Task<ResultadoServicio> CancelarAsync(int numControl, string? motivo);
     }
 
     public class OrdenService : IOrdenService
@@ -185,6 +186,7 @@ namespace SistemaSolicitudesApplication.Ordenes
 
             int? tecnicoId = null;
             string? proveedor = null;
+            string? contacto = null;
             if (ejecucion == TipoEjecucion.Interno)
             {
                 // El técnico es opcional: si no lo mandan, la orden queda por asignar
@@ -200,6 +202,13 @@ namespace SistemaSolicitudesApplication.Ordenes
                 proveedor = datos.ProveedorExterno?.Trim();
                 if (string.IsNullOrEmpty(proveedor))
                     return Invalido("Escribe el nombre del proveedor externo.");
+                if (proveedor.Length > OrdenDeTrabajo.MaximoProveedor)
+                    return Invalido($"El nombre del proveedor no puede pasar de {OrdenDeTrabajo.MaximoProveedor} caracteres.");
+                contacto = datos.ContactoProveedor?.Trim();
+                if (string.IsNullOrEmpty(contacto))
+                    return Invalido("Escribe un teléfono o correo de contacto del proveedor.");
+                if (contacto.Length > OrdenDeTrabajo.MaximoProveedor)
+                    return Invalido($"El contacto del proveedor no puede pasar de {OrdenDeTrabajo.MaximoProveedor} caracteres.");
             }
 
             if (!await _context.TiposDeServicio.AnyAsync(t => t.Id == datos.TipoServicioId && t.Activo))
@@ -219,7 +228,7 @@ namespace SistemaSolicitudesApplication.Ordenes
             // El estado y la autorización con que nace (por asignar o asignada; una externa ya validada por el jefe ejecutor y
             // lista para el visto bueno del subdirector) los decide la propia entidad
             var orden = OrdenDeTrabajo.Crear(datos.FolioSolicitud, datos.TipoServicioId, tecnicoId, Ahora(), trabajo, ejecucion,
-                proveedor, gestion, programa, prioridad);
+                proveedor, contacto, gestion, programa, prioridad);
 
             // El número de control lo da la base al guardar, por eso la bitácora va en un segundo guardado; la transacción
             // hace que se guarden los dos o ninguno (si falla el registro, la orden no queda sin su historial)
@@ -290,6 +299,57 @@ namespace SistemaSolicitudesApplication.Ordenes
             catch (DbUpdateConcurrencyException)
             {
                 return ResultadoServicio.Conflicto("La orden cambió mientras la asignabas. Actualiza la lista e inténtalo de nuevo.");
+            }
+            return ResultadoServicio.Ok();
+        }
+
+        // Cualquier OT que no esté Cerrada ni Cancelada, con el motivo en la bitácora y sin herramientas prestadas sin devolver
+        public async Task<ResultadoServicio> CancelarAsync(int numControl, string? motivo)
+        {
+            var texto = motivo?.Trim();
+            if (string.IsNullOrEmpty(texto))
+                return ResultadoServicio.Invalido("Escribe el motivo de la cancelación.");
+            if (texto.Length > 500)
+                return ResultadoServicio.Invalido("El motivo no puede pasar de 500 caracteres.");
+
+            if (_usuario.Id is not { } usuarioId)
+                return ResultadoServicio.NoAutorizado("Tu sesión es anterior a este cambio. Vuelve a iniciar sesión.");
+            if (!Rol.CancelanOrden.Split(',').Contains(_usuario.Rol))
+                return ResultadoServicio.Prohibido("Solo el jefe ejecutor puede cancelar la orden.");
+
+            // La revisión de los préstamos abiertos y el guardado van en una transacción serializable: si otra petición presta una herramienta
+            // de esta orden entre los dos pasos, SQL Server la hace esperar (o una de las dos falla); nunca queda una orden cancelada con
+            // una herramienta prestada sin devolver
+            await using var transaccion = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
+            // El token dura horas: se revisa en la base (dentro de la transacción, hasta el COMMIT) que la cuenta siga activa y con el mismo rol
+            if (!await CuentaVigente.EsVigenteAsync(_context, usuarioId, _usuario.Rol!))
+                return ResultadoServicio.NoAutorizado("Tu cuenta cambió o ya no está activa. Vuelve a iniciar sesión.");
+
+            var orden = await Visibles().FirstOrDefaultAsync(o => o.Num_control == numControl);
+            if (orden is null)
+                return ResultadoServicio.NoEncontrado($"No existe la orden {numControl}.");
+            if (orden.Estado is EstadoOrden.Cerrada or EstadoOrden.Cancelada)
+                return ResultadoServicio.Conflicto("La orden ya está cerrada o cancelada.");
+            if (await _context.OrdenHerramientas.AnyAsync(oh => oh.Num_Control == numControl && oh.Estado == EstadoPrestamo.Prestada))
+                return ResultadoServicio.Conflicto("La orden tiene herramientas prestadas sin devolver. Recíbelas antes de cancelarla.");
+
+            orden.Cancelar();
+            _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Orden, numControl.ToString(), AccionBitacora.OrdenCancelada,
+                usuarioId, Ahora(), texto));
+            try
+            {
+                await _context.SaveChangesAsync();
+                await transaccion.CommitAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return ResultadoServicio.Conflicto("La orden cambió mientras la cancelabas. Actualiza e inténtalo de nuevo.");
+            }
+            catch (InterbloqueoException)
+            {
+                // Un interbloqueo con otra petición sobre la misma orden: la transacción se deshace y se puede reintentar
+                return ResultadoServicio.Conflicto("No se pudo cancelar la orden porque otra operación la está usando. Inténtalo de nuevo.");
             }
             return ResultadoServicio.Ok();
         }

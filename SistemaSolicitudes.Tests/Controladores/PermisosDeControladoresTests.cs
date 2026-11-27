@@ -39,6 +39,15 @@ namespace SistemaSolicitudes.Tests.Controladores
             ["Catalogos.Categorias"] = SA,
             ["Catalogos.Tecnicos"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.JefeOficina),
 
+            ["Usuarios.Listar"] = SA,
+            ["Usuarios.Obtener"] = SA,
+            ["Usuarios.Crear"] = SA,
+            ["Usuarios.Actualizar"] = SA,
+            ["Usuarios.Desactivar"] = SA,
+            ["Usuarios.Reactivar"] = SA,
+            ["Usuarios.RestablecerContrasena"] = SA,
+            ["Cuenta.CambiarContrasena"] = Roles(Rol.SuperAdmin, Rol.Tecnico, Rol.JefeEjecutor, Rol.Solicitante, Rol.JefeAreaSolicitante, Rol.JefeOficina, Rol.SubdirAdmin, Rol.Finanzas),
+
             ["Dashboard.Resumen"] = SA,
             ["Dashboard.SolicitudesRecientes"] = SA,
 
@@ -58,6 +67,7 @@ namespace SistemaSolicitudes.Tests.Controladores
             ["Ordenes.ObtenerAutorizacion"] = VenOrdenes,
             ["Ordenes.Cotizacion"] = VenOrdenes,
             ["Ordenes.Pdf"] = VenOrdenes,
+            ["Ordenes.Cancelar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
             ["Ordenes.SolicitudesDisponibles"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
             ["Ordenes.Crear"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
             ["Ordenes.IniciarDiagnostico"] = Roles(Rol.Tecnico),
@@ -172,7 +182,8 @@ namespace SistemaSolicitudes.Tests.Controladores
         [Fact]
         public void ElSubdirectorYFinanzasSoloEntranAAutorizacionYALoQueNecesitanParaDecidir()
         {
-            string[] Rutas(string rol) => Acciones().Where(a => RolesEfectivos(a) is { } r && r.Contains(rol)).Select(Nombre).OrderBy(n => n).ToArray();
+            // Cambiar la propia contraseña es de todos los roles y no cuenta como acceso a órdenes
+            string[] Rutas(string rol) => Acciones().Where(a => RolesEfectivos(a) is { } r && r.Contains(rol) && a.DeclaringType != typeof(CuentaController)).Select(Nombre).OrderBy(n => n).ToArray();
 
             var consultas = new[] { "Ordenes.Listar", "Ordenes.Materiales", "Ordenes.ObtenerDictamen", "Ordenes.FotoDelDictamen",
                 "Ordenes.ObtenerAutorizacion", "Ordenes.Cotizacion", "Ordenes.Pdf" };
