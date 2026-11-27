@@ -24,6 +24,27 @@ namespace SistemaSolicitudesInfrastructure.Correo
         public string Contrasena { get; set; } = string.Empty;
         public string Remitente { get; set; } = string.Empty;
         public string NombreRemitente { get; set; } = "Sistema de solicitudes";
+
+        // Plantilla del enlace de "olvidé mi contraseña", con {token}. Va en el fragmento (#) para que el token no llegue al servidor web ni a sus logs.
+        // Ejemplo: https://solicitudes.itcampeche.edu.mx/Login/Restablecer#token={token}
+        public string UrlRestablecer { get; set; } = string.Empty;
+    }
+
+    // La cola de correos salientes y los datos de configuración que Application necesita: ver ICorreoSaliente
+    public class CorreoSaliente : SistemaSolicitudesApplication.Auth.ICorreoSaliente
+    {
+        private readonly ColaDeAvisos _cola;
+        private readonly OpcionesCorreo _opciones;
+
+        public CorreoSaliente(ColaDeAvisos cola, IOptions<OpcionesCorreo> opciones)
+        {
+            _cola = cola;
+            _opciones = opciones.Value;
+        }
+
+        public bool Habilitado => _opciones.Habilitado;
+        public string? UrlRestablecer => string.IsNullOrWhiteSpace(_opciones.UrlRestablecer) ? null : _opciones.UrlRestablecer;
+        public void Encolar(MensajeCorreo mensaje) => _cola.EncolarMensaje(mensaje);
     }
 
     // Envío por SMTP. Un fallo se registra y no se reintenta: el aviso es una ayuda, la fuente de verdad es la bitácora
@@ -85,7 +106,13 @@ namespace SistemaSolicitudesInfrastructure.Correo
     {
         private readonly Channel<int> _canal = Channel.CreateBounded<int>(new BoundedChannelOptions(1000) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
 
+        // DropWrite: si se llena (alguien inunda la recuperación), lo nuevo se descarta y los correos ya encolados no se pierden
+        // Correos que ya vienen armados (recuperación de contraseña): no salen de la bitácora porque llevan datos que no se guardan
+        private readonly Channel<MensajeCorreo> _mensajes = Channel.CreateBounded<MensajeCorreo>(new BoundedChannelOptions(200) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
+
         public void Encolar(int registroBitacoraId) => _canal.Writer.TryWrite(registroBitacoraId);
+        public void EncolarMensaje(MensajeCorreo mensaje) => _mensajes.Writer.TryWrite(mensaje);
+        public ChannelReader<MensajeCorreo> Mensajes => _mensajes.Reader;
         public ChannelReader<int> Lector => _canal.Reader;
     }
 
@@ -170,12 +197,22 @@ namespace SistemaSolicitudesInfrastructure.Correo
         {
             try
             {
-                // Una espera por tanda (no por aviso): al llegar el primero se deja pasar un momento y luego se vacía lo que haya
-                while (await _cola.Lector.WaitToReadAsync(stoppingToken))
+                await Task.WhenAll(ProcesarAvisosAsync(stoppingToken), ProcesarMensajesAsync(stoppingToken));
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                // La API se está apagando
+            }
+        }
+
+        // Avisos que salen de la bitácora: una espera por tanda (al llegar el primero se deja pasar un momento y luego se vacía lo que haya)
+        private async Task ProcesarAvisosAsync(CancellationToken stoppingToken)
+        {
+            while (await _cola.Lector.WaitToReadAsync(stoppingToken))
+            {
+                await Task.Delay(EsperaAntesDeAvisar, stoppingToken);
+                while (_cola.Lector.TryRead(out var id))
                 {
-                    await Task.Delay(EsperaAntesDeAvisar, stoppingToken);
-                    while (_cola.Lector.TryRead(out var id))
-                    {
                     try
                     {
                         await using var alcance = _alcances.CreateAsyncScope();
@@ -184,19 +221,34 @@ namespace SistemaSolicitudesInfrastructure.Correo
                     }
                     catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                     {
-                        break;
+                        return;
                     }
                     catch (Exception ex)
                     {
                         // Un aviso que falla no debe detener los demás
                         _logger.LogError(ex, "No se pudo armar o enviar el aviso del registro de bitácora {Id}.", id);
                     }
-                    }
                 }
             }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        }
+
+        // Correos ya armados (recuperación de contraseña): salen enseguida
+        private async Task ProcesarMensajesAsync(CancellationToken stoppingToken)
+        {
+            await foreach (var mensaje in _cola.Mensajes.ReadAllAsync(stoppingToken))
             {
-                // La API se está apagando
+                try
+                {
+                    await _notificador.EnviarAsync(mensaje, stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "No se pudo enviar un correo.");
+                }
             }
         }
     }

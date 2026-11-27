@@ -29,6 +29,8 @@ namespace SistemaSolicitudes.Tests.Controladores
             ["Areas.AsignarJefe"] = SA,
 
             ["Authenthi.Login"] = null,
+            ["Recuperacion.Solicitar"] = null,
+            ["Recuperacion.Restablecer"] = null,
 
             ["Bitacora.Purgar"] = SA,
             ["Busqueda.Buscar"] = SA,
@@ -163,14 +165,14 @@ namespace SistemaSolicitudes.Tests.Controladores
         {
             var abiertas = Acciones().Where(a => RolesEfectivos(a) is null).Select(Nombre).ToArray();
 
-            Assert.Equal(["Authenthi.Login"], abiertas);
+            Assert.Equal(["Authenthi.Login", "Recuperacion.Restablecer", "Recuperacion.Solicitar"], abiertas.OrderBy(n => n));
         }
 
         [Fact]
         public void TodoControladorQueNoSeaElDeLoginExigeUnRolEnLaClase()
         {
             var controladores = typeof(OrdenesController).Assembly.GetTypes()
-                .Where(t => typeof(ControllerBase).IsAssignableFrom(t) && !t.IsAbstract && t != typeof(AuthenthiController));
+                .Where(t => typeof(ControllerBase).IsAssignableFrom(t) && !t.IsAbstract && t != typeof(AuthenthiController) && t != typeof(RecuperacionController));
 
             foreach (var controlador in controladores)
                 Assert.Contains(controlador.GetCustomAttributes<AuthorizeAttribute>(true), a => !string.IsNullOrWhiteSpace(a.Roles));

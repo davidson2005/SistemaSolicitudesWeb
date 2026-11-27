@@ -58,6 +58,16 @@ CREATE TABLE Usuarios (
     AreaId int NULL
 );
 
+CREATE TABLE RestablecimientosContrasena (
+    Id int NOT NULL PRIMARY KEY,
+    UsuarioId int NOT NULL,
+    HuellaToken char(64) NOT NULL,
+    Version rowversion NOT NULL,
+    CreadoEn datetime2 NOT NULL,
+    VenceEn datetime2 NOT NULL,
+    UsadoEn datetime2 NULL
+);
+
 CREATE TABLE Bitacora (
     Id int NOT NULL PRIMARY KEY,
     Entidad varchar(20) NOT NULL,

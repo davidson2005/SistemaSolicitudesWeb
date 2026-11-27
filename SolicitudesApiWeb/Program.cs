@@ -49,6 +49,11 @@ builder.Services.AddRateLimiter(options =>
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0
         }));
+    // La recuperación de contraseña tiene su propio cupo por IP: la Web manda a todos los usuarios desde una IP, y si compartiera el del
+    // login, inundar la recuperación dejaría a todos sin poder entrar
+    options.AddPolicy("recuperacion", contexto => RateLimitPartition.GetFixedWindowLimiter(
+        contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     // Subir un dictamen carga hasta 30 MB en memoria: se limitan las subidas simultáneas por usuario (así el técnico con
     // mala conexión no bloquea a los demás). El limitador corre después de la autenticación, para conocer al usuario
     options.AddPolicy("dictamen", contexto => RateLimitPartition.GetConcurrencyLimiter(
@@ -64,6 +69,7 @@ builder.Services.AddRateLimiter(options =>
         var mensaje = politica switch
         {
             "login" => "Demasiadas peticiones de inicio de sesión. Espera un minuto e intenta de nuevo.",
+            "recuperacion" => "Demasiadas peticiones de recuperación de contraseña. Espera un minuto e intenta de nuevo.",
             "pdf" => "Hay muchos PDF generándose al mismo tiempo. Intenta de nuevo en un momento.",
             _ => "Hay muchas subidas al mismo tiempo. Intenta de nuevo en un momento."
         };

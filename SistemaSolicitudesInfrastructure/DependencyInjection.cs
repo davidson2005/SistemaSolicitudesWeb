@@ -23,6 +23,7 @@ namespace SistemaSolicitudesInfrastructure
             services.AddSingleton<AvisosDeBitacoraInterceptor>();
             services.Configure<OpcionesCorreo>(configuration.GetSection("Correo"));
             services.AddSingleton<INotificadorCorreo, NotificadorCorreo>();
+            services.AddSingleton<ICorreoSaliente, CorreoSaliente>();
             services.AddHostedService<AvisosHostedService>();
 
             services.AddDbContext<AplicacionDbContext>((proveedor, options) =>

@@ -12,6 +12,8 @@ Este borrador no tiene fechas porque no se conoce la fecha límite. Las fases va
 
 **Hecho el 2026-11-27 (API, sin pantallas):** gestión de usuarios (alta, edición, baja y reactivación, contraseña temporal y cambio de la propia, `api/Usuarios` y `api/Cuenta/Contrasena`); herramientas con valor de reposición, altas y bajas de piezas con motivo (`api/Herramientas`); materiales con entradas de almacén (`api/Materiales`); préstamos: el técnico pide, el Encargado entrega, recibe, reporta pérdida y cobra (`api/Prestamos`); reportes de órdenes, préstamos y consumo de materiales por rango de fechas con filtros y PDF (`api/Reportes`); avisos por correo con la lista de RF-018, apagados hasta tener una cuenta SMTP (sección `Correo` de `appsettings`); el login ya no pide el rol; triggers contra el borrado de solicitudes, órdenes, préstamos y movimientos. Entidades `Usuario`, `Herramienta` y `OrdenHerramienta` encapsuladas.
 
+**Recuperación de contraseña (2026-11-28):** "Olvidé mi contraseña" por correo (`POST api/Recuperacion/Solicitud` y `POST api/Recuperacion/Contrasena`, sin sesión): enlace de un solo uso, 30 minutos, solo se guarda su huella, 5 peticiones por correo en 15 minutos y la misma respuesta exista o no el correo. Con `Correo:Habilitado` en `true` el administrador ya no puede restablecer la contraseña del jefe ejecutor (la recupera él con su buzón); sin SMTP sigue pudiendo. Producción usa HTTPS (confirmado por David el 2026-11-28).
+
 **No existe:** pantallas web para 7 de los 8 roles, administración de catálogos (RF-004: los de herramienta, `Categorias`, edificios y tipos de servicio solo se cambian en la base), consulta de la bitácora con filtros.
 
 ## 2. El SRS necesita una versión 3.0

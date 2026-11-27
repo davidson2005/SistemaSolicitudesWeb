@@ -46,7 +46,7 @@ namespace SistemaSolicitudes.Tests.Application
             contexto.SaveChanges();
 
             var intentos = new IntentosLoginService(new MemoryCache(new MemoryCacheOptions()));
-            var servicio = new UsuarioService(contexto, new RelojDePrueba(), new UsuarioDePrueba(actualId, rol), new HasherDePrueba(), intentos);
+            var servicio = new UsuarioService(contexto, new RelojDePrueba(), new UsuarioDePrueba(actualId, rol), new HasherDePrueba(), intentos, null);
             return (servicio, contexto, intentos);
         }
 
@@ -206,7 +206,7 @@ namespace SistemaSolicitudes.Tests.Application
             contexto.Usuarios.Add(Persona(Admin, "admin@t.mx", RolAdmin));
             contexto.SaveChanges();
             var servicio = new UsuarioService(contexto, new RelojDePrueba(), new UsuarioDePrueba(Admin, Rol.SuperAdmin), new HasherDePrueba(),
-                new IntentosLoginService(new MemoryCache(new MemoryCacheOptions())));
+                new IntentosLoginService(new MemoryCache(new MemoryCacheOptions())), null);
             contexto.Falla = new LlaveDuplicadaException("dup", new Exception());
             var datos = Nuevo(rolId: RolAdmin);
             datos.AreaId = null;
@@ -358,7 +358,7 @@ namespace SistemaSolicitudes.Tests.Application
             (await contexto.Usuarios.FindAsync(Admin))!.activo = false;
             await contexto.SaveChangesAsync();
             var (otro, _, _) = (new UsuarioService(contexto, new RelojDePrueba(), new UsuarioDePrueba(OtroAdmin, Rol.SuperAdmin), new HasherDePrueba(),
-                new IntentosLoginService(new MemoryCache(new MemoryCacheOptions()))), 0, 0);
+                new IntentosLoginService(new MemoryCache(new MemoryCacheOptions())), null), 0, 0);
 
             // OtroAdmin es el único activo: otro administrador (ya inactivo) no puede ser desactivado de nuevo, y él no puede desactivarse
             Assert.Equal(TipoError.Conflicto, (await otro.DesactivarAsync(OtroAdmin, "x")).Error);
@@ -412,7 +412,7 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.NotNull((await contexto.Usuarios.AsNoTracking().SingleAsync(u => u.Id == Solicitante)).ContrasenaCambiadaEn);
 
             var propio = new UsuarioService(contexto, new RelojDePrueba(), new UsuarioDePrueba(Tecnico, Rol.Tecnico), new HasherDePrueba(),
-                new IntentosLoginService(new MemoryCache(new MemoryCacheOptions())));
+                new IntentosLoginService(new MemoryCache(new MemoryCacheOptions())), null);
             Assert.Null((await contexto.Usuarios.AsNoTracking().SingleAsync(u => u.Id == Tecnico)).ContrasenaCambiadaEn);
             await propio.CambiarContrasenaPropiaAsync("Contrasena3", "OtraClave123");
             Assert.NotNull((await contexto.Usuarios.AsNoTracking().SingleAsync(u => u.Id == Tecnico)).ContrasenaCambiadaEn);
@@ -495,7 +495,7 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.True((await contexto.Usuarios.FindAsync(creado.Id))!.DebeCambiarContrasena);
 
             var propio = new UsuarioService(contexto, new RelojDePrueba(), new UsuarioDePrueba(creado.Id, Rol.Tecnico), new HasherDePrueba(),
-                new IntentosLoginService(new MemoryCache(new MemoryCacheOptions())));
+                new IntentosLoginService(new MemoryCache(new MemoryCacheOptions())), null);
             Assert.True((await propio.CambiarContrasenaPropiaAsync("Contrasena1", "OtraClave123")).Exito);
 
             Assert.False((await contexto.Usuarios.FindAsync(creado.Id))!.DebeCambiarContrasena);

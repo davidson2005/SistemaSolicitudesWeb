@@ -42,6 +42,7 @@ namespace SistemaSolicitudesApplication
             services.AddScoped<IPrestamoService, PrestamoService>();
             services.AddScoped<IReporteService, ReporteService>();
             services.AddScoped<IAvisosService, AvisosService>();
+            services.AddScoped<IRecuperacionService, RecuperacionService>();
 
             // Bloqueo temporal por intentos fallidos de login (contadores en memoria, compartidos por toda la API)
             services.AddMemoryCache();

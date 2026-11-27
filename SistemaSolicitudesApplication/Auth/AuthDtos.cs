@@ -26,4 +26,15 @@
         public string Correo { get; set; } = string.Empty;
         public string Rol { get; set; } = string.Empty;
     }
+
+    public class SolicitarRecuperacionDto
+    {
+        public string? Correo { get; set; }
+    }
+
+    public class RestablecerConTokenDto
+    {
+        public string? Token { get; set; }
+        public string? ContrasenaNueva { get; set; }
+    }
 }

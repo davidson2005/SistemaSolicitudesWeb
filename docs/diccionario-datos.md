@@ -55,6 +55,19 @@ Personas que entran al sistema: solicitantes, técnicos, jefes y administradores
 | `RolId` | int, FK | Rol (`Roles`). |
 | `AreaId` | int, FK, opcional | Área a la que pertenece (`Areas`). Decide qué jefe aprueba sus solicitudes. |
 
+### RestablecimientosContrasena
+Peticiones de "olvidé mi contraseña" (RF-025). Solo guardan la huella del token que viajó por correo: quien lea la base no puede usar un enlace pendiente.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `UsuarioId` | int, FK | Usuario que la pidió (`Usuarios`). |
+| `HuellaToken` | char(64), único | SHA-256 en hexadecimal del token. |
+| `CreadoEn` | datetime2 (UTC) | Cuándo se pidió. |
+| `VenceEn` | datetime2 (UTC) | 30 minutos después de pedirla. |
+| `UsadoEn` | datetime2 (UTC), opcional | Cuándo se usó, o cuándo la dejó sin efecto una petición más nueva o un cambio de contraseña. Vacío = todavía sirve si no ha vencido. |
+| `Version` | rowversion | Si dos peticiones usan el mismo enlace a la vez, la segunda falla. |
+
 ### Areas
 Departamentos y oficinas de la institución, organizados en árbol.
 

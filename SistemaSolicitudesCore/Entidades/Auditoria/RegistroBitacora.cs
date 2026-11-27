@@ -1,4 +1,4 @@
-using SistemaSolicitudesCore.Entidades.Usuarios;
+﻿using SistemaSolicitudesCore.Entidades.Usuarios;
 
 namespace SistemaSolicitudesCore.Entidades.Auditoria
 {
@@ -83,6 +83,7 @@ namespace SistemaSolicitudesCore.Entidades.Auditoria
         public const string UsuarioReactivado = "Usuario reactivado";
         public const string ContrasenaRestablecida = "Contraseña restablecida";
         public const string ContrasenaCambiada = "Contraseña cambiada";
+        public const string ContrasenaRecuperada = "Contraseña recuperada";
         public const string HerramientaCreada = "Herramienta creada";
         public const string HerramientaActualizada = "Herramienta actualizada";
         public const string PiezasAgregadas = "Piezas agregadas";

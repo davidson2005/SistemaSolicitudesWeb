@@ -839,6 +839,46 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.RestablecimientoContrasena", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HuellaToken")
+                        .IsRequired()
+                        .HasColumnType("char(64)");
+
+                    b.Property<DateTime?>("UsadoEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("VenceEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HuellaToken")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("RestablecimientosContrasena", (string)null);
+                });
+
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Rol", b =>
                 {
                     b.Property<int>("Id")
@@ -1236,6 +1276,17 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Navigation("Edificio");
 
                     b.Navigation("Usuario_Solicitante");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.RestablecimientoContrasena", b =>
+                {
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", b =>

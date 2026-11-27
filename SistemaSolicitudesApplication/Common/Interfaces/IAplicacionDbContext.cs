@@ -32,6 +32,7 @@ namespace SistemaSolicitudesApplication.Common.Interfaces
         DbSet<EvidenciaDictamen> EvidenciasDictamen { get; }
         DbSet<DecisionAutorizacion> DecisionesAutorizacion { get; }
         DbSet<CotizacionOrden> CotizacionesOrden { get; }
+        DbSet<RestablecimientoContrasena> RestablecimientosContrasena { get; }
 
         // Para guardar varios cambios juntos o ninguno (por ejemplo una orden y su registro en la bitácora)
         DatabaseFacade Database { get; }

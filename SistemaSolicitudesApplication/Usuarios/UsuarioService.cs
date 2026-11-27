@@ -1,6 +1,7 @@
 using System.Net.Mail;
 using Microsoft.EntityFrameworkCore;
 using SistemaSolicitudesApplication.Auth;
+using SistemaSolicitudesApplication.Avisos;
 using SistemaSolicitudesApplication.Common;
 using SistemaSolicitudesApplication.Common.Interfaces;
 using SistemaSolicitudesCore.Entidades.Auditoria;
@@ -28,8 +29,7 @@ namespace SistemaSolicitudesApplication.Usuarios
     // (tiene historial en la bitácora y en las órdenes): se desactiva, y la API deja de aceptar su token en la siguiente petición
     public class UsuarioService : IUsuarioService
     {
-        public const int MinimoContrasena = 8;
-        public const int MaximoContrasena = 256;
+        public const int MaximoContrasena = PoliticaContrasena.Maximo;
         private const int MaximoNombre = 25;
         private const int MaximoApellido = 50;
         private const int MaximoCorreo = 50;
@@ -48,9 +48,14 @@ namespace SistemaSolicitudesApplication.Usuarios
         private readonly IContrasenaHasher _hasher;
         private readonly IIntentosLoginService _intentos;
 
+        private readonly ICorreoSaliente? _correo;
+
+        // correo puede ser null (pruebas): sin él no se avisa por correo y el administrador puede restablecer a cualquiera. Es un parámetro
+        // obligatorio a propósito: si dejara de registrarse en la inyección de dependencias, el arranque fallaría en lugar de abrir el control
         public UsuarioService(IAplicacionDbContext context, TimeProvider reloj, IUsuarioActual usuario,
-            IContrasenaHasher hasher, IIntentosLoginService intentos)
+            IContrasenaHasher hasher, IIntentosLoginService intentos, ICorreoSaliente? correo)
         {
+            _correo = correo;
             _context = context;
             _reloj = reloj;
             _usuario = usuario;
@@ -100,7 +105,7 @@ namespace SistemaSolicitudesApplication.Usuarios
 
             var (errorDatos, nombre, apellido, correo) = await ValidarDatosAsync(datos.Nombre, datos.Apellido, datos.Correo, datos.RolId, datos.AreaId, usuarioId: null);
             if (errorDatos is not null) return ResultadoServicio<UsuarioDto>.DesdeError(errorDatos);
-            var errorContrasena = ValidarContrasena(datos.Contrasena);
+            var errorContrasena = PoliticaContrasena.Validar(datos.Contrasena);
             if (errorContrasena is not null) return ResultadoServicio<UsuarioDto>.DesdeError(errorContrasena);
 
             // La contraseña que fija el administrador es temporal: Usuario.Crear exige que el usuario la cambie al entrar
@@ -140,6 +145,11 @@ namespace SistemaSolicitudesApplication.Usuarios
 
             if (cambiaRol)
             {
+                // Con el correo funcionando, el jefe ejecutor recupera su contraseña solo con "olvidé mi contraseña". Si el administrador pudiera
+                // cambiarle el rol, restablecerle la contraseña y devolvérselo, esa regla no valdría nada
+                if (usuario.Rol!.RolNombre == Rol.JefeEjecutor && _correo is { Habilitado: true })
+                    return ResultadoServicio<UsuarioDto>.Prohibido("Con el correo activo no se le quita el rol de jefe ejecutor desde aquí. Desactiva la cuenta si ya no debe entrar.");
+
                 // Un administrador no puede quitarse el rol (se quedaría sin forma de volver) ni dejar al sistema sin ninguno
                 if (usuario.Rol!.RolNombre == Rol.SuperAdmin && usuario.activo)
                 {
@@ -238,16 +248,25 @@ namespace SistemaSolicitudesApplication.Usuarios
             var error = await ComprobarAdministradorAsync();
             if (error is not null) return ResultadoServicio<ContrasenaTemporalDto>.DesdeError(error);
 
-            var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Id == id);
+            var usuario = await _context.Usuarios.Include(u => u.Rol).FirstOrDefaultAsync(u => u.Id == id);
             if (usuario is null)
                 return ResultadoServicio<ContrasenaTemporalDto>.NoEncontrado($"No existe el usuario {id}.");
+
+            // Con el correo funcionando, quien firma los cierres recupera su contraseña solo con "olvidé mi contraseña": así el administrador
+            // no puede entrar con su cuenta y cerrar órdenes a su nombre. Sin correo (todavía no hay SMTP) no habría otra forma de ayudarle
+            if (usuario.Rol!.RolNombre == Rol.JefeEjecutor && _correo is { Habilitado: true })
+                return ResultadoServicio<ContrasenaTemporalDto>.Prohibido("La contraseña del jefe ejecutor la recupera él mismo con \"Olvidé mi contraseña\".");
 
             // La contraseña la genera el sistema: el administrador solo la ve esta vez y no queda en ningún registro
             var temporal = GenerarContrasenaTemporal();
             usuario.RestablecerContrasena(_hasher.Hashear(temporal), _reloj.GetUtcNow().UtcDateTime);
+            await InvalidarEnlacesPendientesAsync(usuario.Id);
             Registrar(id, AccionBitacora.ContrasenaRestablecida, null);
             await _context.SaveChangesAsync();
             _intentos.Reiniciar(usuario.Correo);
+            // El dueño de la cuenta se entera de que se la restablecieron (el administrador ve la contraseña temporal, él no)
+            _correo?.Encolar(new MensajeCorreo([usuario.Correo], "[Solicitudes de mantenimiento] Restablecieron tu contraseña",
+                "El administrador restableció la contraseña de tu cuenta con una contraseña temporal. Si no lo esperabas, avísale."));
             return ResultadoServicio<ContrasenaTemporalDto>.Ok(new ContrasenaTemporalDto { ContrasenaTemporal = temporal });
         }
 
@@ -259,7 +278,7 @@ namespace SistemaSolicitudesApplication.Usuarios
                 return ResultadoServicio.Invalido("Escribe tu contraseña actual.");
             if (contrasenaActual.Length > MaximoContrasena)
                 return ResultadoServicio.Invalido("La contraseña actual no es correcta.");
-            var errorContrasena = ValidarContrasena(contrasenaNueva);
+            var errorContrasena = PoliticaContrasena.Validar(contrasenaNueva);
             if (errorContrasena is not null) return errorContrasena;
 
             // El token dura horas: la cuenta debe seguir activa y con el mismo rol
@@ -284,6 +303,7 @@ namespace SistemaSolicitudesApplication.Usuarios
                 return ResultadoServicio.Invalido("La contraseña nueva debe ser distinta de la actual.");
 
             usuario.CambiarContrasena(_hasher.Hashear(contrasenaNueva!), _reloj.GetUtcNow().UtcDateTime);
+            await InvalidarEnlacesPendientesAsync(usuario.Id);
             Registrar(usuarioId, AccionBitacora.ContrasenaCambiada, null);
             await _context.SaveChangesAsync();
             return ResultadoServicio.Ok();
@@ -340,17 +360,12 @@ namespace SistemaSolicitudesApplication.Usuarios
         private static string GenerarContrasenaTemporal() =>
             System.Security.Cryptography.RandomNumberGenerator.GetString(AlfabetoTemporal, 12);
 
-        private static ResultadoServicio? ValidarContrasena(string? contrasena)
+        // Una contraseña nueva deja sin efecto los enlaces de "olvidé mi contraseña" que seguían en el buzón
+        private async Task InvalidarEnlacesPendientesAsync(int usuarioId)
         {
-            if (string.IsNullOrEmpty(contrasena))
-                return ResultadoServicio.Invalido("Escribe la contraseña nueva.");
-            if (contrasena.Length < MinimoContrasena)
-                return ResultadoServicio.Invalido($"La contraseña debe tener al menos {MinimoContrasena} caracteres.");
-            if (contrasena.Length > MaximoContrasena)
-                return ResultadoServicio.Invalido($"La contraseña no puede pasar de {MaximoContrasena} caracteres.");
-            if (contrasena.All(char.IsWhiteSpace))
-                return ResultadoServicio.Invalido("La contraseña no puede ser solo espacios.");
-            return null;
+            var ahora = _reloj.GetUtcNow().UtcDateTime;
+            foreach (var enlace in await _context.RestablecimientosContrasena.Where(r => r.UsuarioId == usuarioId && r.UsadoEn == null).ToListAsync())
+                enlace.Invalidar(ahora);
         }
 
         private async Task<ResultadoServicio?> ComprobarQueQuedaOtroAdministradorAsync(int excluirId)
