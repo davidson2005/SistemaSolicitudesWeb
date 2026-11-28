@@ -56,13 +56,16 @@ Personas que entran al sistema: solicitantes, técnicos, jefes y administradores
 | `AreaId` | int, FK, opcional | Área a la que pertenece (`Areas`). Decide qué jefe aprueba sus solicitudes. |
 
 ### RestablecimientosContrasena
-Peticiones de "olvidé mi contraseña" (RF-025). Solo guardan la huella del token que viajó por correo: quien lea la base no puede usar un enlace pendiente.
+Peticiones de "olvidé mi contraseña" (RF-025). La fila es también la cola de envío del correo: guarda la huella del token y un `Nonce` del que el servidor calcula el token (HMAC con una clave derivada de `Jwt:Key`) en el momento de mandarlo. Quien lea la base no puede usar un enlace pendiente (le falta la clave), y la petición sobrevive a un reinicio de la API.
 
 | Columna | Tipo | Descripción |
 |---|---|---|
 | `Id` | int, PK | Identificador. |
 | `UsuarioId` | int, FK | Usuario que la pidió (`Usuarios`). |
 | `HuellaToken` | char(64), único | SHA-256 en hexadecimal del token. |
+| `Nonce` | varbinary(32), opcional | Al azar; con él y la clave del servidor se calcula el token. Vacío en las peticiones anteriores (ya se enviaron). |
+| `EnviadoEn` | datetime2 (UTC), opcional | Cuándo salió el correo, o cuándo se dio por perdido tras 5 intentos. Vacío = todavía hay que mandarlo. |
+| `IntentosDeEnvio` | int | Intentos de envío que fallaron. |
 | `CreadoEn` | datetime2 (UTC) | Cuándo se pidió. |
 | `VenceEn` | datetime2 (UTC) | 30 minutos después de pedirla. |
 | `UsadoEn` | datetime2 (UTC), opcional | Cuándo se usó, o cuándo la dejó sin efecto una petición más nueva o un cambio de contraseña. Vacío = todavía sirve si no ha vencido. |
@@ -309,7 +312,7 @@ Préstamo de una herramienta a un técnico para una orden. Tabla puente con dato
 | `FechaPrestamo` | datetime2 | Cuándo se pidió; al entregarse, cuándo salió del almacén. |
 | `FechaDevolucion` | datetime2, opcional | Cuándo regresó. |
 | `Observaciones` | nvarchar(200), opcional | Notas o motivo del rechazo, de la pérdida o del cobro. |
-| `ValorReposicionAlPerder` | decimal(10,2), opcional | Valor de reposición de la pieza cuando se reportó la pérdida: el cobro usa este valor aunque el precio cambie después. |
+| `ValorReposicionAlPerder` | decimal(10,2), opcional | Valor de reposición de la pieza cuando se reportó la pérdida: el cobro usa este valor aunque el precio cambie después. La migración `RecuperacionPersistente` lo llenó en las pérdidas anteriores con el valor actual de su herramienta (si era mayor que 0). No se reporta una pérdida ni se cobra si la herramienta no tiene valor de reposición. |
 | `MontoCobrado` | decimal(10,2), opcional | Valor de reposición × piezas perdidas (RF-013). |
 | `FechaCobro` | datetime2, opcional | Cuándo se cobró. |
 | `Version` | rowversion | Token de concurrencia: entregar y rechazar, o devolver y perder, no se pisan. |

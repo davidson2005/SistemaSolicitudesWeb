@@ -172,6 +172,8 @@ if (app.Environment.IsDevelopment())
 
 if (proxiesConocidos.Length > 0)
     app.UseForwardedHeaders();
+else if (!app.Environment.IsDevelopment())
+    app.Logger.LogWarning("ForwardedHeaders:ProxiesConocidos está vacío: si la Web u otro proxy llama a la API, los límites por IP (inicio de sesión y recuperación de contraseña) valen para todos los usuarios juntos. Agrega la IP del servidor Web o del proxy.");
 app.UseHttpsRedirection();
 
 app.UseAuthentication();

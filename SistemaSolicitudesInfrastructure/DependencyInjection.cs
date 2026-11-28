@@ -24,6 +24,7 @@ namespace SistemaSolicitudesInfrastructure
             services.Configure<OpcionesCorreo>(configuration.GetSection("Correo"));
             services.AddSingleton<INotificadorCorreo, NotificadorCorreo>();
             services.AddSingleton<ICorreoSaliente, CorreoSaliente>();
+            services.AddSingleton<IGeneradorTokenRecuperacion, GeneradorTokenRecuperacion>();
             services.AddHostedService<AvisosHostedService>();
             services.AddHostedService<PurgaDeRecuperacionesHostedService>();
 

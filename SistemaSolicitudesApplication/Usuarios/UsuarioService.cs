@@ -264,9 +264,8 @@ namespace SistemaSolicitudesApplication.Usuarios
             Registrar(id, AccionBitacora.ContrasenaRestablecida, null);
             await _context.SaveChangesAsync();
             _intentos.Reiniciar(usuario.Correo);
-            // El dueño de la cuenta se entera de que se la restablecieron (el administrador ve la contraseña temporal, él no)
-            _correo?.Encolar(new MensajeCorreo([usuario.Correo], "[Solicitudes de mantenimiento] Restablecieron tu contraseña",
-                "El administrador restableció la contraseña de tu cuenta con una contraseña temporal. Si no lo esperabas, avísale."));
+            // El dueño de la cuenta se entera de que se la restablecieron (el administrador ve la contraseña temporal, él no): el aviso sale de la
+            // bitácora (ContrasenaRestablecida), ver AvisosService
             return ResultadoServicio<ContrasenaTemporalDto>.Ok(new ContrasenaTemporalDto { ContrasenaTemporal = temporal });
         }
 

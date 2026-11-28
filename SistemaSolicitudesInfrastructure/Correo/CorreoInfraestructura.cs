@@ -1,15 +1,20 @@
 using System.Net;
 using System.Net.Mail;
 using System.Runtime.CompilerServices;
-using System.Threading.Channels;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SistemaSolicitudesApplication.Auth;
 using SistemaSolicitudesApplication.Avisos;
 using SistemaSolicitudesCore.Entidades.Auditoria;
+using SistemaSolicitudesCore.Entidades.Usuarios;
 using SistemaSolicitudesInfrastructure.Data;
 
 namespace SistemaSolicitudesInfrastructure.Correo
@@ -30,52 +35,30 @@ namespace SistemaSolicitudesInfrastructure.Correo
         // Ejemplo: https://solicitudes.itcampeche.edu.mx/Login/Restablecer#token={token}
         public string UrlRestablecer { get; set; } = string.Empty;
 
-        // Tope global de correos "armados" (recuperación de contraseña y avisos de seguridad) por hora, vengan de quien vengan: aunque alguien
-        // pida enlaces para muchas cuentas desde muchas IPs, el servidor SMTP no se satura ni la institución queda marcada como spam.
-        // Al pasarse, los correos se descartan (y se anota en el log) hasta que pase la hora
+        // Tope de correos de recuperación de contraseña que se mandan por hora, vengan de quien vengan: aunque alguien pida enlaces para muchas
+        // cuentas desde muchas IPs, el servidor SMTP no se satura ni la institución queda marcada como spam. Al pasarse, los envíos esperan
+        // (no se descartan) hasta que haya cupo; un enlace que vence antes de salir se pierde y la persona pide otro. 0 = sin tope
         public int MaximoPorHora { get; set; } = 100;
     }
 
-    // La cola de correos salientes y los datos de configuración que Application necesita: ver ICorreoSaliente
-    public class CorreoSaliente : SistemaSolicitudesApplication.Auth.ICorreoSaliente
+    // La configuración del correo que Application necesita saber, y la señal para que el servicio de envíos revise sin esperar su ciclo
+    public class CorreoSaliente : ICorreoSaliente
     {
-        private static readonly TimeSpan Ventana = TimeSpan.FromHours(1);
-
         private readonly ColaDeAvisos _cola;
         private readonly OpcionesCorreo _opciones;
-        private readonly TimeProvider _reloj;
-        private readonly ILogger<CorreoSaliente> _logger;
-        private readonly object _candado = new();
-        private readonly Queue<DateTimeOffset> _recientes = new();
 
-        public CorreoSaliente(ColaDeAvisos cola, IOptions<OpcionesCorreo> opciones, TimeProvider reloj, ILogger<CorreoSaliente> logger)
+        public CorreoSaliente(ColaDeAvisos cola, IOptions<OpcionesCorreo> opciones)
         {
             _cola = cola;
             _opciones = opciones.Value;
-            _reloj = reloj;
-            _logger = logger;
         }
 
         public bool Habilitado => _opciones.Habilitado;
         public string? UrlRestablecer => string.IsNullOrWhiteSpace(_opciones.UrlRestablecer) ? null : _opciones.UrlRestablecer;
-        public void Encolar(MensajeCorreo mensaje)
-        {
-            lock (_candado)
-            {
-                var ahora = _reloj.GetUtcNow();
-                while (_recientes.Count > 0 && ahora - _recientes.Peek() >= Ventana) _recientes.Dequeue();
-                if (_opciones.MaximoPorHora > 0 && _recientes.Count >= _opciones.MaximoPorHora)
-                {
-                    _logger.LogWarning("Se llegó al tope de {Maximo} correos por hora: se descartó \"{Asunto}\".", _opciones.MaximoPorHora, mensaje.Asunto);
-                    return;
-                }
-                _recientes.Enqueue(ahora);
-            }
-            _cola.EncolarMensaje(mensaje);
-        }
+        public void Despertar() => _cola.Despertar();
     }
 
-    // Envío por SMTP. Un fallo se registra y no se reintenta: el aviso es una ayuda, la fuente de verdad es la bitácora
+    // Envío por SMTP. Un fallo transitorio se reporta con false para que quien lo manda lo reintente; la fuente de verdad es la bitácora
     public class NotificadorCorreo : INotificadorCorreo
     {
         private static readonly TimeSpan TiempoMaximo = TimeSpan.FromSeconds(20);
@@ -130,19 +113,29 @@ namespace SistemaSolicitudesInfrastructure.Correo
         }
     }
 
-    // Correos ya armados (recuperación de contraseña) y la señal para que el servicio de avisos revise la bitácora sin esperar. Los correos armados
-    // van en memoria A PROPÓSITO: llevan el enlace con el token, y guardarlo en la base echaría a perder que solo se guarde su huella
-    // (si la API se reinicia, la persona pide otro enlace). Los avisos que salen de la bitácora sí sobreviven a un reinicio: ver ProcesadorDeAvisos
+    // Calcula el token de una petición de recuperación: HMAC-SHA256 del Nonce con una clave derivada de Jwt:Key. Sin esa clave, ni quien lea
+    // la base (que tiene el Nonce y la huella) puede obtener un token válido
+    public class GeneradorTokenRecuperacion : IGeneradorTokenRecuperacion
+    {
+        private readonly byte[] _clave;
+
+        public GeneradorTokenRecuperacion(IConfiguration configuracion)
+        {
+            var llave = configuracion["Jwt:Key"];
+            if (string.IsNullOrWhiteSpace(llave))
+                throw new InvalidOperationException("Jwt:Key debe configurarse: de ella sale la clave de los enlaces de recuperación.");
+            _clave = HMACSHA256.HashData(Encoding.UTF8.GetBytes(llave), Encoding.UTF8.GetBytes("recuperacion-de-contrasena-v1"));
+        }
+
+        public string Derivar(byte[] nonce) =>
+            Convert.ToBase64String(HMACSHA256.HashData(_clave, nonce)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    }
+
+    // La señal para que el servicio de envíos revise ya (hay registros nuevos en la bitácora o una petición de recuperación por mandar)
     public class ColaDeAvisos
     {
-        // DropWrite: si se llena (alguien inunda la recuperación), lo nuevo se descarta y los correos ya encolados no se pierden
-        private readonly Channel<MensajeCorreo> _mensajes = Channel.CreateBounded<MensajeCorreo>(new BoundedChannelOptions(200) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
         private readonly SemaphoreSlim _senal = new(0, 1);
 
-        public void EncolarMensaje(MensajeCorreo mensaje) => _mensajes.Writer.TryWrite(mensaje);
-        public ChannelReader<MensajeCorreo> Mensajes => _mensajes.Reader;
-
-        // Hay registros nuevos en la bitácora: que el servicio los revise ya
         public void Despertar()
         {
             try { _senal.Release(); }
@@ -153,7 +146,28 @@ namespace SistemaSolicitudesInfrastructure.Correo
         public Task<bool> EsperarAsync(TimeSpan maximo, CancellationToken cancellationToken) => _senal.WaitAsync(maximo, cancellationToken);
     }
 
-    // Avisa al servicio de avisos cuando se guardan registros nuevos de bitácora. Los servicios no saben de correos: todo lo que ya se
+    // Candado de aplicación de SQL Server: si hay dos procesos de la API (por ejemplo un reciclaje de IIS que se traslapa), solo uno procesa a la vez
+    // y no salen correos repetidos. Con otro proveedor (pruebas) no hay candado
+    internal static class CandadoDeAplicacion
+    {
+        // Obtenido = false si otro proceso lo tiene. Quien lo obtiene debe confirmar (o descartar) la transacción al terminar
+        public static async Task<(bool Obtenido, IDbContextTransaction? Transaccion)> TomarAsync(AplicacionDbContext contexto, string recurso, CancellationToken cancellationToken)
+        {
+            if (!contexto.Database.IsRelational())
+                return (true, null);
+
+            var transaccion = await contexto.Database.BeginTransactionAsync(cancellationToken);
+            var codigo = (await contexto.Database.SqlQueryRaw<int>(
+                "DECLARE @r int; EXEC @r = sp_getapplock @Resource = {0}, @LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = 0; SELECT @r AS Value", recurso)
+                .ToListAsync(cancellationToken)).Single();
+            if (codigo >= 0) return (true, transaccion);
+
+            await transaccion.DisposeAsync();
+            return (false, null);
+        }
+    }
+
+    // Avisa al servicio de envíos cuando se guardan registros nuevos de bitácora. Los servicios no saben de correos: todo lo que ya se
     // registra en la bitácora puede avisar
     public class AvisosDeBitacoraInterceptor : SaveChangesInterceptor
     {
@@ -234,23 +248,17 @@ namespace SistemaSolicitudesInfrastructure.Correo
         // Se detuvo en un hueco de Id: conviene volver a revisar cuando se cumpla la espera
         public bool QuedanRecientes { get; private set; }
 
-        // Devuelve cuántos registros dejó listos (avisados o descartados). La primera vez solo marca dónde empieza: no manda el pasado.
-        // Con SQL Server toma un candado de aplicación: si hay dos procesos de la API (por ejemplo un reciclaje de IIS que se traslapa),
-        // solo uno avisa a la vez y no salen correos repetidos
+        // Devuelve cuántos registros dejó listos (avisados o descartados). La primera vez solo marca dónde empieza: no manda el pasado
         public async Task<int> ProcesarAsync(AplicacionDbContext contexto, IAvisosService avisos, INotificadorCorreo notificador, TimeProvider reloj, ILogger logger, CancellationToken cancellationToken)
         {
-            if (!contexto.Database.IsRelational())
-                return await ProcesarSinCandadoAsync(contexto, avisos, notificador, reloj, logger, cancellationToken);
-
-            await using var transaccion = await contexto.Database.BeginTransactionAsync(cancellationToken);
-            var candado = (await contexto.Database.SqlQueryRaw<int>(
-                "DECLARE @r int; EXEC @r = sp_getapplock @Resource = N'AvisosCorreo', @LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = 0; SELECT @r AS Value")
-                .ToListAsync(cancellationToken)).Single();
-            if (candado < 0)
-                return 0;   // otro proceso está avisando
-            var listos = await ProcesarSinCandadoAsync(contexto, avisos, notificador, reloj, logger, cancellationToken);
-            await transaccion.CommitAsync(cancellationToken);
-            return listos;
+            var (obtenido, transaccion) = await CandadoDeAplicacion.TomarAsync(contexto, "AvisosCorreo", cancellationToken);
+            if (!obtenido) return 0;   // otro proceso está avisando
+            await using (transaccion)
+            {
+                var listos = await ProcesarSinCandadoAsync(contexto, avisos, notificador, reloj, logger, cancellationToken);
+                if (transaccion is not null) await transaccion.CommitAsync(cancellationToken);
+                return listos;
+            }
         }
 
         private async Task<int> ProcesarSinCandadoAsync(AplicacionDbContext contexto, IAvisosService avisos, INotificadorCorreo notificador, TimeProvider reloj, ILogger logger, CancellationToken cancellationToken)
@@ -314,7 +322,68 @@ namespace SistemaSolicitudesInfrastructure.Correo
         }
     }
 
-    // Revisa la bitácora cuando hay registros nuevos (o cada 30 s, para reintentar) y manda los correos ya armados de la cola
+    // Manda los correos de "olvidé mi contraseña" que están por salir. La fila de la petición es la cola: el token se calcula de su Nonce en el
+    // momento de mandar (nunca se guarda), así que sobrevive a un reinicio sin dejar el token en la base. Respeta el tope por hora: lo que no
+    // cabe espera su turno (si el enlace vence antes de salir, se pierde y la persona pide otro)
+    public class ProcesadorDeRecuperaciones
+    {
+        private const int Lote = 50;
+
+        public async Task<int> ProcesarAsync(AplicacionDbContext contexto, IGeneradorTokenRecuperacion generador, INotificadorCorreo notificador, OpcionesCorreo opciones,
+            TimeProvider reloj, ILogger logger, CancellationToken cancellationToken)
+        {
+            var (obtenido, transaccion) = await CandadoDeAplicacion.TomarAsync(contexto, "RecuperacionesCorreo", cancellationToken);
+            if (!obtenido) return 0;
+            await using (transaccion)
+            {
+                var mandados = await ProcesarSinCandadoAsync(contexto, generador, notificador, opciones, reloj, logger, cancellationToken);
+                if (transaccion is not null) await transaccion.CommitAsync(cancellationToken);
+                return mandados;
+            }
+        }
+
+        private static async Task<int> ProcesarSinCandadoAsync(AplicacionDbContext contexto, IGeneradorTokenRecuperacion generador, INotificadorCorreo notificador, OpcionesCorreo opciones,
+            TimeProvider reloj, ILogger logger, CancellationToken cancellationToken)
+        {
+            var ahora = reloj.GetUtcNow().UtcDateTime;
+            var cupo = int.MaxValue;
+            if (opciones.MaximoPorHora > 0)
+            {
+                var haceUnaHora = ahora.AddHours(-1);
+                var mandadosEnLaHora = await contexto.RestablecimientosContrasena.CountAsync(r => r.EnviadoEn != null && r.EnviadoEn > haceUnaHora, cancellationToken);
+                cupo = Math.Max(0, opciones.MaximoPorHora - mandadosEnLaHora);
+            }
+
+            var pendientes = await contexto.RestablecimientosContrasena.Include(r => r.Usuario)
+                .Where(r => r.Nonce != null && r.EnviadoEn == null && r.UsadoEn == null && r.VenceEn > ahora)
+                .OrderBy(r => r.Id).Take(Lote).ToListAsync(cancellationToken);
+            if (pendientes.Count > cupo)
+            {
+                logger.LogWarning("Se llegó al tope de {Maximo} correos de recuperación por hora: {Esperan} esperan su turno.", opciones.MaximoPorHora, pendientes.Count - cupo);
+                pendientes = pendientes.Take(cupo).ToList();
+            }
+
+            var mandados = 0;
+            foreach (var peticion in pendientes)
+            {
+                var mensaje = MensajeDeRecuperacion.Armar(peticion.Usuario.Correo, generador.Derivar(peticion.Nonce!),
+                    string.IsNullOrWhiteSpace(opciones.UrlRestablecer) ? null : opciones.UrlRestablecer);
+                if (await notificador.EnviarAsync(mensaje, cancellationToken))
+                {
+                    peticion.MarcarEnviado(ahora);
+                    mandados++;
+                }
+                else
+                {
+                    peticion.RegistrarEnvioFallido(ahora);
+                }
+                await contexto.SaveChangesAsync(cancellationToken);
+            }
+            return mandados;
+        }
+    }
+
+    // Revisa la bitácora y las peticiones de recuperación cuando hay algo nuevo (o cada 30 s, para reintentar)
     public class AvisosHostedService : BackgroundService
     {
         private static readonly TimeSpan EsperaAntesDeAvisar = TimeSpan.FromSeconds(2);
@@ -323,32 +392,24 @@ namespace SistemaSolicitudesInfrastructure.Correo
         private readonly ColaDeAvisos _cola;
         private readonly IServiceScopeFactory _alcances;
         private readonly INotificadorCorreo _notificador;
-        private readonly ProcesadorDeAvisos _procesador = new();
+        private readonly ProcesadorDeAvisos _avisos = new();
+        private readonly ProcesadorDeRecuperaciones _recuperaciones = new();
         private readonly TimeProvider _reloj;
+        private readonly OpcionesCorreo _opciones;
         private readonly ILogger<AvisosHostedService> _logger;
 
-        public AvisosHostedService(ColaDeAvisos cola, IServiceScopeFactory alcances, INotificadorCorreo notificador, TimeProvider reloj, ILogger<AvisosHostedService> logger)
+        public AvisosHostedService(ColaDeAvisos cola, IServiceScopeFactory alcances, INotificadorCorreo notificador, TimeProvider reloj, IOptions<OpcionesCorreo> opciones,
+            ILogger<AvisosHostedService> logger)
         {
-            _reloj = reloj;
             _cola = cola;
             _alcances = alcances;
             _notificador = notificador;
+            _reloj = reloj;
+            _opciones = opciones.Value;
             _logger = logger;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-        {
-            try
-            {
-                await Task.WhenAll(ProcesarAvisosAsync(stoppingToken), ProcesarMensajesAsync(stoppingToken));
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                // La API se está apagando
-            }
-        }
-
-        private async Task ProcesarAvisosAsync(CancellationToken stoppingToken)
         {
             var hayQueEsperar = false;
             while (!stoppingToken.IsCancellationRequested)
@@ -358,8 +419,9 @@ namespace SistemaSolicitudesInfrastructure.Correo
                     // Un momento para que termine la transacción que escribió el registro
                     if (hayQueEsperar) await Task.Delay(EsperaAntesDeAvisar, stoppingToken);
                     await using var alcance = _alcances.CreateAsyncScope();
-                    await _procesador.ProcesarAsync(alcance.ServiceProvider.GetRequiredService<AplicacionDbContext>(), alcance.ServiceProvider.GetRequiredService<IAvisosService>(),
-                        _notificador, _reloj, _logger, stoppingToken);
+                    var contexto = alcance.ServiceProvider.GetRequiredService<AplicacionDbContext>();
+                    await _recuperaciones.ProcesarAsync(contexto, alcance.ServiceProvider.GetRequiredService<IGeneradorTokenRecuperacion>(), _notificador, _opciones, _reloj, _logger, stoppingToken);
+                    await _avisos.ProcesarAsync(contexto, alcance.ServiceProvider.GetRequiredService<IAvisosService>(), _notificador, _reloj, _logger, stoppingToken);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
@@ -368,31 +430,11 @@ namespace SistemaSolicitudesInfrastructure.Correo
                 catch (Exception ex)
                 {
                     // Si la base no responde, se reintenta en el siguiente ciclo
-                    _logger.LogError(ex, "No se pudieron procesar los avisos pendientes.");
+                    _logger.LogError(ex, "No se pudieron procesar los avisos y recuperaciones pendientes.");
                 }
 
                 try { hayQueEsperar = await _cola.EsperarAsync(Revision, stoppingToken); }
                 catch (OperationCanceledException) { return; }
-            }
-        }
-
-        // Correos ya armados (recuperación de contraseña): salen enseguida
-        private async Task ProcesarMensajesAsync(CancellationToken stoppingToken)
-        {
-            await foreach (var mensaje in _cola.Mensajes.ReadAllAsync(stoppingToken))
-            {
-                try
-                {
-                    await _notificador.EnviarAsync(mensaje, stoppingToken);
-                }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-                {
-                    return;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "No se pudo enviar un correo.");
-                }
             }
         }
     }

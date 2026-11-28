@@ -866,9 +866,18 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Property<DateTime>("CreadoEn")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("EnviadoEn")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("HuellaToken")
                         .IsRequired()
                         .HasColumnType("char(64)");
+
+                    b.Property<int>("IntentosDeEnvio")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("Nonce")
+                        .HasColumnType("varbinary(32)");
 
                     b.Property<DateTime?>("UsadoEn")
                         .HasColumnType("datetime2");
@@ -891,6 +900,8 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .IsUnique();
 
                     b.HasIndex("UsuarioId");
+
+                    b.HasIndex("EnviadoEn", "VenceEn");
 
                     b.ToTable("RestablecimientosContrasena", (string)null);
                 });

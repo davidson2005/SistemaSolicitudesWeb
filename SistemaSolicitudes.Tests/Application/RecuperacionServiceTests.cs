@@ -11,7 +11,8 @@ using SistemaSolicitudesInfrastructure.Data;
 
 namespace SistemaSolicitudes.Tests.Application
 {
-    // "Olvidé mi contraseña" (RF-025) y que el administrador no restablezca al jefe ejecutor cuando el correo funciona
+    // "Olvidé mi contraseña" (RF-025) y que el administrador no restablezca al jefe ejecutor cuando el correo funciona. El correo con el enlace
+    // lo manda ProcesadorDeRecuperaciones (ver ProcesadorDeRecuperacionesTests): aquí se comprueba lo que queda guardado
     public class RecuperacionServiceTests
     {
         private const string Correo = "ana@t.mx";
@@ -20,8 +21,14 @@ namespace SistemaSolicitudes.Tests.Application
         {
             public bool Habilitado { get; } = habilitado;
             public string? UrlRestablecer { get; } = url;
-            public List<MensajeCorreo> Enviados { get; } = new();
-            public void Encolar(MensajeCorreo mensaje) => Enviados.Add(mensaje);
+            public int Despertares { get; private set; }
+            public void Despertar() => Despertares++;
+        }
+
+        // Un token reconocible que se calcula del nonce, como lo haría la clave del servidor
+        internal sealed class GeneradorDePrueba : IGeneradorTokenRecuperacion
+        {
+            public string Derivar(byte[] nonce) => "tok-" + Convert.ToHexString(nonce).ToLowerInvariant();
         }
 
         private sealed class OrigenDePrueba(string? ip = "10.0.0.1") : IOrigen
@@ -43,7 +50,12 @@ namespace SistemaSolicitudes.Tests.Application
             public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
         }
 
-        private sealed record Escenario(RecuperacionService Servicio, AplicacionDbContext Contexto, CorreoDePrueba Correo, RelojMovible Reloj, IntentosLoginService Intentos, OrigenDePrueba Origen);
+        private sealed record Escenario(RecuperacionService Servicio, AplicacionDbContext Contexto, CorreoDePrueba Correo, RelojMovible Reloj, IntentosLoginService Intentos, OrigenDePrueba Origen)
+        {
+            // Los tokens de todas las peticiones, de la más vieja a la más nueva (los que habrían viajado por correo)
+            public async Task<List<string>> Tokens() =>
+                (await Contexto.RestablecimientosContrasena.AsNoTracking().OrderBy(r => r.Id).ToListAsync()).Select(r => new GeneradorDePrueba().Derivar(r.Nonce!)).ToList();
+        }
 
         private static Escenario Preparar(bool correoHabilitado = true, string? url = "https://app.t.mx/Restablecer#token={token}")
         {
@@ -56,7 +68,7 @@ namespace SistemaSolicitudes.Tests.Application
             var reloj = new RelojMovible();
             var intentos = new IntentosLoginService(new MemoryCache(new MemoryCacheOptions()));
             var origen = new OrigenDePrueba();
-            return new Escenario(new RecuperacionService(c, reloj, new HasherDePrueba(), intentos, correo, origen), c, correo, reloj, intentos, origen);
+            return new Escenario(new RecuperacionService(c, reloj, new HasherDePrueba(), intentos, correo, origen, new GeneradorDePrueba()), c, correo, reloj, intentos, origen);
         }
 
         private static Usuario Persona(int id, string correo, int rolId, bool activo = true) => new()
@@ -64,33 +76,24 @@ namespace SistemaSolicitudes.Tests.Application
             Id = id, Nombre = "U" + id, Apellido = "A", Correo = correo, Contrasena = "hash:Vieja1234", RolId = rolId, FechaCreacion = RelojDePrueba.Ahora, activo = activo
         };
 
-        // El token viaja en el enlace del correo
-        private static string TokenDe(MensajeCorreo m)
-        {
-            var cuerpo = m.Cuerpo;
-            var i = cuerpo.IndexOf("#token=", StringComparison.Ordinal) + "#token=".Length;
-            var f = cuerpo.IndexOfAny([' ', '\n'], i);
-            return Uri.UnescapeDataString(cuerpo[i..f].TrimEnd('.'));
-        }
-
         // ---------- Solicitar ----------
 
         [Fact]
-        public async Task PedirElEnlaceMandaUnCorreoConUnTokenQueNoQuedaGuardado()
+        public async Task PedirElEnlaceGuardaLaPeticionSinElTokenYAvisaAlServicioDeEnvios()
         {
             var e = Preparar();
 
             Assert.True((await e.Servicio.SolicitarAsync(Correo)).Exito);
 
-            var mensaje = Assert.Single(e.Correo.Enviados);
-            Assert.Equal([Correo], mensaje.Destinatarios);
-            var token = TokenDe(mensaje);
-            Assert.True(token.Length >= 43);
             var guardada = await e.Contexto.RestablecimientosContrasena.SingleAsync();
+            var token = (await e.Tokens()).Single();
             Assert.Equal(5, guardada.UsuarioId);
+            Assert.Equal(32, guardada.Nonce!.Length);
+            Assert.Null(guardada.EnviadoEn);                       // todavía hay que mandar el correo
             Assert.Equal(64, guardada.HuellaToken.Length);
-            Assert.DoesNotContain(token, guardada.HuellaToken);
+            Assert.DoesNotContain(token, guardada.HuellaToken);    // la base no guarda el token, solo su huella
             Assert.Equal(guardada.CreadoEn.AddMinutes(30), guardada.VenceEn);
+            Assert.Equal(1, e.Correo.Despertares);
         }
 
         [Theory]
@@ -99,14 +102,14 @@ namespace SistemaSolicitudes.Tests.Application
         [InlineData("")]
         [InlineData(null)]
         [InlineData("   ")]
-        public async Task SiElCorreoNoExisteOEstaDesactivadoSeResponde_IgualYNoSeManda_Nada(string? correo)
+        public async Task SiElCorreoNoExisteOEstaDesactivadoSeResponde_IgualYNoSeGuarda_Nada(string? correo)
         {
             var e = Preparar();
 
             Assert.True((await e.Servicio.SolicitarAsync(correo)).Exito);
 
-            Assert.Empty(e.Correo.Enviados);
             Assert.Empty(e.Contexto.RestablecimientosContrasena);
+            Assert.Equal(0, e.Correo.Despertares);
         }
 
         [Fact]
@@ -115,12 +118,11 @@ namespace SistemaSolicitudes.Tests.Application
             var e = Preparar();
             await e.Servicio.SolicitarAsync(Correo);
             await e.Servicio.SolicitarAsync(Correo);   // por ejemplo, alguien más pidiendo otro: no debe matar el primero
-            var primero = TokenDe(e.Correo.Enviados[0]);
-            var segundo = TokenDe(e.Correo.Enviados[1]);
+            var tokens = await e.Tokens();
 
-            Assert.True((await e.Servicio.RestablecerAsync(primero, "Nueva12345")).Exito);
+            Assert.True((await e.Servicio.RestablecerAsync(tokens[0], "Nueva12345")).Exito);
             // Al usar uno, el otro queda sin efecto
-            Assert.Equal(TipoError.Invalido, (await e.Servicio.RestablecerAsync(segundo, "Otra123456")).Error);
+            Assert.Equal(TipoError.Invalido, (await e.Servicio.RestablecerAsync(tokens[1], "Otra123456")).Error);
         }
 
         [Fact]
@@ -128,11 +130,10 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var e = Preparar(correoHabilitado: false);
             await e.Servicio.SolicitarAsync(Correo);
-            var token = TokenDe(e.Correo.Enviados[0]);
+            var token = (await e.Tokens()).Single();
 
             await Admin(e.Contexto, e.Correo).RestablecerContrasenaAsync(5);
             Assert.Equal(TipoError.Invalido, (await e.Servicio.RestablecerAsync(token, "Nueva12345")).Error);
-
         }
 
         [Fact]
@@ -140,7 +141,7 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var e = Preparar(correoHabilitado: false);
             await e.Servicio.SolicitarAsync(Correo);
-            var token = TokenDe(e.Correo.Enviados[0]);
+            var token = (await e.Tokens()).Single();
             var propio = new UsuarioService(e.Contexto, new RelojDePrueba(), new UsuarioDePrueba(5, Rol.Solicitante), new HasherDePrueba(), e.Intentos, e.Correo);
 
             Assert.True((await propio.CambiarContrasenaPropiaAsync("Vieja1234", "Mia1234567")).Exito);
@@ -155,7 +156,7 @@ namespace SistemaSolicitudes.Tests.Application
 
             for (var i = 0; i < 8; i++) Assert.True((await e.Servicio.SolicitarAsync(Correo)).Exito);
 
-            Assert.Equal(IntentosLoginService.MaximoIntentos, e.Correo.Enviados.Count);
+            Assert.Equal(IntentosLoginService.MaximoIntentos, await e.Contexto.RestablecimientosContrasena.CountAsync());
         }
 
         [Fact]
@@ -164,12 +165,12 @@ namespace SistemaSolicitudes.Tests.Application
             var e = Preparar();
             e.Origen.Ip = "203.0.113.9";   // el atacante
             for (var i = 0; i < 10; i++) await e.Servicio.SolicitarAsync(Correo);
-            Assert.Equal(IntentosLoginService.MaximoIntentos, e.Correo.Enviados.Count);
+            Assert.Equal(IntentosLoginService.MaximoIntentos, await e.Contexto.RestablecimientosContrasena.CountAsync());
 
             e.Origen.Ip = "10.0.0.1";      // la dueña de la cuenta
             await e.Servicio.SolicitarAsync(Correo);
 
-            Assert.Equal(IntentosLoginService.MaximoIntentos + 1, e.Correo.Enviados.Count);
+            Assert.Equal(IntentosLoginService.MaximoIntentos + 1, await e.Contexto.RestablecimientosContrasena.CountAsync());
         }
 
         [Fact]
@@ -180,7 +181,7 @@ namespace SistemaSolicitudes.Tests.Application
 
             for (var i = 0; i < 8; i++) await e.Servicio.SolicitarAsync(Correo);
 
-            Assert.Equal(IntentosLoginService.MaximoIntentos, e.Correo.Enviados.Count);
+            Assert.Equal(IntentosLoginService.MaximoIntentos, await e.Contexto.RestablecimientosContrasena.CountAsync());
         }
 
         [Fact]
@@ -188,34 +189,36 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var e = Preparar();
             for (var i = 0; i < IntentosLoginService.MaximoIntentos; i++) await e.Servicio.SolicitarAsync(Correo);
-            await e.Servicio.SolicitarAsync(Correo);   // ya bloqueado: no manda
-            Assert.Equal(IntentosLoginService.MaximoIntentos, e.Correo.Enviados.Count);
+            await e.Servicio.SolicitarAsync(Correo);   // ya bloqueado: no guarda
+            Assert.Equal(IntentosLoginService.MaximoIntentos, await e.Contexto.RestablecimientosContrasena.CountAsync());
 
-            await e.Servicio.RestablecerAsync(TokenDe(e.Correo.Enviados[^1]), "Nueva12345");
-            var antes = e.Correo.Enviados.Count;
+            await e.Servicio.RestablecerAsync((await e.Tokens())[^1], "Nueva12345");
             await e.Servicio.SolicitarAsync(Correo);
 
-            Assert.Equal(antes + 1, e.Correo.Enviados.Count);
+            Assert.Equal(IntentosLoginService.MaximoIntentos + 1, await e.Contexto.RestablecimientosContrasena.CountAsync());
         }
 
         [Fact]
-        public async Task SinUrlConfiguradaElCorreoLlevaElCodigo()
+        public void ElCorreoLlevaElEnlaceConElTokenOElCodigoSiNoHayUrl()
         {
-            var e = Preparar(url: null);
+            var conUrl = MensajeDeRecuperacion.Armar(Correo, "tok/+x", "https://app.t.mx/R#token={token}");
+            var sinUrl = MensajeDeRecuperacion.Armar(Correo, "tok-abc", null);
 
-            await e.Servicio.SolicitarAsync(Correo);
-
-            Assert.Contains("Código para restablecerla:", Assert.Single(e.Correo.Enviados).Cuerpo);
+            Assert.Equal([Correo], conUrl.Destinatarios);
+            Assert.StartsWith("[Solicitudes de mantenimiento]", conUrl.Asunto);
+            Assert.Contains("https://app.t.mx/R#token=tok%2F%2Bx", conUrl.Cuerpo);   // el token viaja escapado
+            Assert.Contains("30 minutos", conUrl.Cuerpo);
+            Assert.Contains("Código para restablecerla: tok-abc", sinUrl.Cuerpo);
         }
 
         // ---------- Restablecer ----------
 
         [Fact]
-        public async Task ElEnlaceFijaLaContrasenaYServiceUnaSolaVez()
+        public async Task ElEnlaceFijaLaContrasenaYSirveUnaSolaVez()
         {
             var e = Preparar();
             await e.Servicio.SolicitarAsync(Correo);
-            var token = TokenDe(e.Correo.Enviados[0]);
+            var token = (await e.Tokens()).Single();
 
             var resultado = await e.Servicio.RestablecerAsync(token, "Nueva12345");
 
@@ -232,15 +235,14 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var e = Preparar();
             await e.Servicio.SolicitarAsync(Correo);
-            var token = TokenDe(e.Correo.Enviados[0]);
+            var token = (await e.Tokens()).Single();
 
             e.Reloj.Ahora = e.Reloj.Ahora.AddMinutes(29).AddSeconds(59);
-            var aTiempo = await e.Servicio.RestablecerAsync(token, "Nueva12345");
-            Assert.True(aTiempo.Exito);
+            Assert.True((await e.Servicio.RestablecerAsync(token, "Nueva12345")).Exito);
 
             var e2 = Preparar();
             await e2.Servicio.SolicitarAsync(Correo);
-            var token2 = TokenDe(e2.Correo.Enviados[0]);
+            var token2 = (await e2.Tokens()).Single();
             e2.Reloj.Ahora = e2.Reloj.Ahora.AddMinutes(30);
             Assert.Equal(TipoError.Invalido, (await e2.Servicio.RestablecerAsync(token2, "Nueva12345")).Error);
         }
@@ -265,7 +267,7 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var e = Preparar();
             await e.Servicio.SolicitarAsync(Correo);
-            var token = TokenDe(e.Correo.Enviados[0]);
+            var token = (await e.Tokens()).Single();
 
             Assert.Equal(TipoError.Invalido, (await e.Servicio.RestablecerAsync(token, "corta")).Error);
             Assert.Equal(TipoError.Invalido, (await e.Servicio.RestablecerAsync(token, "        ")).Error);
@@ -277,7 +279,7 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var e = Preparar();
             await e.Servicio.SolicitarAsync(Correo);
-            var token = TokenDe(e.Correo.Enviados[0]);
+            var token = (await e.Tokens()).Single();
             (await e.Contexto.Usuarios.FindAsync(5))!.Desactivar();
             await e.Contexto.SaveChangesAsync();
 
@@ -285,22 +287,18 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         [Fact]
-        public async Task RestablecerDejaBitacoraAvisaAlUsuarioYLimpiaLosBloqueos()
+        public async Task RestablecerDejaBitacoraConElUsuarioComoQuienActuoYLimpiaLosBloqueos()
         {
             var e = Preparar();
             for (var i = 0; i < IntentosLoginService.MaximoIntentos; i++) e.Intentos.RegistrarFallo(Correo);
             Assert.NotNull(e.Intentos.TiempoBloqueoRestante(Correo));
             await e.Servicio.SolicitarAsync(Correo);
-            var token = TokenDe(e.Correo.Enviados[0]);
 
-            await e.Servicio.RestablecerAsync(token, "Nueva12345");
+            await e.Servicio.RestablecerAsync((await e.Tokens()).Single(), "Nueva12345");
 
             Assert.Null(e.Intentos.TiempoBloqueoRestante(Correo));
             var registro = await e.Contexto.Bitacora.SingleAsync();
             Assert.Equal((EntidadBitacora.Usuario, "5", AccionBitacora.ContrasenaRecuperada, 5), (registro.Entidad, registro.Clave, registro.Accion, registro.UsuarioId));
-            Assert.Equal(2, e.Correo.Enviados.Count);
-            Assert.Contains("se restableció", e.Correo.Enviados[1].Cuerpo);
-            Assert.DoesNotContain("Nueva12345", e.Correo.Enviados[1].Cuerpo);
         }
 
         [Fact]
@@ -310,12 +308,13 @@ namespace SistemaSolicitudes.Tests.Application
             falla.Roles.Add(new Rol { Id = 3, RolNombre = Rol.Solicitante });
             falla.Usuarios.Add(Persona(5, Correo, 3));
             falla.SaveChanges();
-            var correo = new CorreoDePrueba();
-            var servicio = new RecuperacionService(falla, new RelojMovible(), new HasherDePrueba(), new IntentosLoginService(new MemoryCache(new MemoryCacheOptions())), correo, new OrigenDePrueba());
+            var servicio = new RecuperacionService(falla, new RelojMovible(), new HasherDePrueba(), new IntentosLoginService(new MemoryCache(new MemoryCacheOptions())), new CorreoDePrueba(),
+                new OrigenDePrueba(), new GeneradorDePrueba());
             await servicio.SolicitarAsync(Correo);
+            var token = new GeneradorDePrueba().Derivar((await falla.RestablecimientosContrasena.AsNoTracking().SingleAsync()).Nonce!);
             falla.Falla = new DbUpdateConcurrencyException();   // la otra petición usó el enlace entre la lectura y el guardado
 
-            Assert.Equal(TipoError.Invalido, (await servicio.RestablecerAsync(TokenDe(correo.Enviados[0]), "Nueva12345")).Error);
+            Assert.Equal(TipoError.Invalido, (await servicio.RestablecerAsync(token, "Nueva12345")).Error);
         }
 
         // ---------- El administrador y el jefe ejecutor ----------
@@ -332,7 +331,6 @@ namespace SistemaSolicitudes.Tests.Application
 
             Assert.Equal(TipoError.Prohibido, resultado.Error);
             Assert.Equal("hash:Vieja1234", (await e.Contexto.Usuarios.AsNoTracking().SingleAsync(u => u.Id == 2)).Contrasena);
-            Assert.Empty(e.Correo.Enviados);
         }
 
         [Fact]
@@ -359,16 +357,32 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         [Fact]
-        public async Task ElAdministradorSiRestableceALosDemasYElDuenoRecibeUnAviso()
+        public async Task ElAdministradorSiRestableceALosDemasYQuedaLaBitacoraQueAvisaAlDueno()
         {
             var e = Preparar(correoHabilitado: true);
 
             var resultado = await Admin(e.Contexto, e.Correo).RestablecerContrasenaAsync(5);
 
             Assert.True(resultado.Exito);
-            var aviso = Assert.Single(e.Correo.Enviados);
+            var registro = await e.Contexto.Bitacora.SingleAsync();
+            Assert.Equal((EntidadBitacora.Usuario, "5", AccionBitacora.ContrasenaRestablecida, 1), (registro.Entidad, registro.Clave, registro.Accion, registro.UsuarioId));
+            var aviso = Assert.Single(await new AvisosService(e.Contexto).ConstruirAsync(registro.Id));
             Assert.Equal([Correo], aviso.Destinatarios);
             Assert.DoesNotContain(resultado.Valor!.ContrasenaTemporal, aviso.Cuerpo);
+        }
+
+        [Fact]
+        public async Task ElAvisoDeSeguridadDeUnaContrasenaRecuperadaLlegaAlPropioUsuarioAunqueFueElQuienActuo()
+        {
+            var e = Preparar();
+            await e.Servicio.SolicitarAsync(Correo);
+            await e.Servicio.RestablecerAsync((await e.Tokens()).Single(), "Nueva12345");
+            var registro = await e.Contexto.Bitacora.SingleAsync();
+
+            var aviso = Assert.Single(await new AvisosService(e.Contexto).ConstruirAsync(registro.Id));
+
+            Assert.Equal([Correo], aviso.Destinatarios);
+            Assert.Contains("se restableció", aviso.Cuerpo);
         }
     }
 }

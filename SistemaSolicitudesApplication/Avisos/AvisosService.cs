@@ -46,12 +46,14 @@ namespace SistemaSolicitudesApplication.Avisos
             {
                 EntidadBitacora.Solicitud => await AvisoDeSolicitudAsync(registro, cancellationToken),
                 EntidadBitacora.Orden => await AvisoDeOrdenAsync(registro, cancellationToken),
+                EntidadBitacora.Usuario => await AvisoDeUsuarioAsync(registro, cancellationToken),
                 _ => null
             };
             if (aviso is null) return [];
 
-            // Quien hizo la acción ya lo sabe: no se le manda correo a sí mismo
-            var actor = await _context.Usuarios.AsNoTracking().Where(u => u.Id == registro.UsuarioId).Select(u => u.Correo).FirstOrDefaultAsync(cancellationToken);
+            // Quien hizo la acción ya lo sabe: no se le manda correo a sí mismo (salvo el aviso de seguridad de una contraseña recuperada, que es justo
+            // para que el dueño se entere por otra vía de que alguien usó su enlace)
+            var actor = aviso.IncluirActor ? null : await _context.Usuarios.AsNoTracking().Where(u => u.Id == registro.UsuarioId).Select(u => u.Correo).FirstOrDefaultAsync(cancellationToken);
             var destinatarios = aviso.Destinatarios
                 .Where(c => !string.IsNullOrWhiteSpace(c))
                 .Select(c => c.Trim())
@@ -61,7 +63,7 @@ namespace SistemaSolicitudesApplication.Avisos
             return destinatarios.Count == 0 ? [] : [new MensajeCorreo(destinatarios, Prefijo + aviso.Asunto, aviso.Cuerpo)];
         }
 
-        private sealed record Aviso(IEnumerable<string?> Destinatarios, string Asunto, string Cuerpo);
+        private sealed record Aviso(IEnumerable<string?> Destinatarios, string Asunto, string Cuerpo, bool IncluirActor = false);
 
         // ---------- Solicitudes ----------
 
@@ -92,6 +94,20 @@ namespace SistemaSolicitudesApplication.Avisos
                 default:
                     return null;
             }
+        }
+
+        // ---------- Usuarios (seguridad de las contraseñas) ----------
+
+        private async Task<Aviso?> AvisoDeUsuarioAsync(RegistroBitacora registro, CancellationToken ct)
+        {
+            if (registro.Accion is not (AccionBitacora.ContrasenaRecuperada or AccionBitacora.ContrasenaRestablecida)) return null;
+            if (!int.TryParse(registro.Clave, out var usuarioId)) return null;
+            var correo = await _context.Usuarios.AsNoTracking().Where(u => u.Id == usuarioId && u.activo).Select(u => u.Correo).FirstOrDefaultAsync(ct);
+            if (correo is null) return null;
+
+            return registro.Accion == AccionBitacora.ContrasenaRecuperada
+                ? new Aviso([correo], "Tu contraseña cambió", "La contraseña de tu cuenta se restableció con el enlace que pediste. Si no fuiste tú, avisa al administrador.", IncluirActor: true)
+                : new Aviso([correo], "Restablecieron tu contraseña", "El administrador restableció la contraseña de tu cuenta con una contraseña temporal. Si no lo esperabas, avísale.");
         }
 
         // ---------- Órdenes ----------

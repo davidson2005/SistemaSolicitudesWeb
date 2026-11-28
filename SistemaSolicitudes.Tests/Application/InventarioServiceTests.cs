@@ -607,6 +607,43 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         [Fact]
+        public async Task SinValorDeReposicionNoSeReportaLaPerdidaNiSeCobraEnCero()
+        {
+            var (contexto, taladro) = Escenario();
+            var prestamo = await Prestada(contexto, taladro, 1);
+            await Herramientas(contexto, ComoAdmin()).ActualizarAsync(taladro.Cod_Herramientas,
+                new ActualizarHerramientaDto { Nombre = "Taladro", Marca = "DeWalt", ValorReposicion = 0m, CondicionId = 1, EstadoId = 1 });
+
+            var perdida = await Prestamos(contexto, ComoEncargado()).ReportarPerdidaAsync(prestamo.Id, "Se perdió");
+
+            Assert.Equal(TipoError.Invalido, perdida.Error);
+            Assert.Contains("valor de reposición", perdida.Mensaje);
+            Assert.Equal(5, (await Herramientas(contexto, ComoAdmin()).ObtenerAsync(taladro.Cod_Herramientas)).Valor!.Cantidad);
+        }
+
+        [Fact]
+        public async Task UnaPerdidaAnteriorAlValorGuardadoSeCobraConElValorActualYSiNoHayNoSeCobraEnCero()
+        {
+            var (contexto, taladro) = Escenario();
+            var prestamo = await Prestada(contexto, taladro, 2);
+            await Prestamos(contexto, ComoEncargado()).ReportarPerdidaAsync(prestamo.Id, "Se perdió");
+            // Una pérdida de antes del cambio: no guardó el valor de reposición del momento
+            var fila = await contexto.OrdenHerramientas.SingleAsync(oh => oh.Id == prestamo.Id);
+            typeof(SistemaSolicitudesCore.Entidades.Ordenes.OrdenHerramienta).GetProperty(nameof(OrdenHerramienta.ValorReposicionAlPerder))!.GetSetMethod(true)!.Invoke(fila, [null]);
+            await contexto.SaveChangesAsync();
+            await Herramientas(contexto, ComoAdmin()).ActualizarAsync(taladro.Cod_Herramientas,
+                new ActualizarHerramientaDto { Nombre = "Taladro", Marca = "DeWalt", ValorReposicion = 0m, CondicionId = 1, EstadoId = 1 });
+
+            Assert.Equal(TipoError.Invalido, (await Prestamos(contexto, ComoEncargado()).CobrarAsync(prestamo.Id, null)).Error);
+
+            await Herramientas(contexto, ComoAdmin()).ActualizarAsync(taladro.Cod_Herramientas,
+                new ActualizarHerramientaDto { Nombre = "Taladro", Marca = "DeWalt", ValorReposicion = 500m, CondicionId = 1, EstadoId = 1 });
+            var cobro = await Prestamos(contexto, ComoEncargado()).CobrarAsync(prestamo.Id, null);
+
+            Assert.Equal(1000m, cobro.Valor!.MontoCobrado);
+        }
+
+        [Fact]
         public async Task NoSeEntregaHerramientaAUnTecnicoQueYaNoEstaActivo()
         {
             var (contexto, taladro) = Escenario();

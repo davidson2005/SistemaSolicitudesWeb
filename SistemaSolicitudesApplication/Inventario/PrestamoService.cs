@@ -250,6 +250,9 @@ namespace SistemaSolicitudesApplication.Inventario
 
             // Las piezas perdidas salen del total de la herramienta (con su movimiento) y quedan pendientes de cobro al técnico
             var ahora = Ahora();
+            // Sin valor de reposición no habría nada que cobrar: se pide capturarlo antes de reportar la pérdida
+            if (herramienta.ValorReposicion <= 0)
+                return ResultadoServicio<PrestamoDto>.Invalido("La herramienta no tiene valor de reposición. Captúralo en la herramienta antes de reportar la pérdida.");
             // El valor de reposición de hoy es el que se cobra, aunque el precio cambie antes del cobro
             if (herramienta.ValorReposicion * prestamo.Cantidad_Utilizada > OrdenHerramienta.MontoMaximo)
                 return ResultadoServicio<PrestamoDto>.Invalido("El monto a cobrar por estas piezas pasa del máximo que se puede registrar. Ajusta el valor de reposición.");
@@ -273,7 +276,9 @@ namespace SistemaSolicitudesApplication.Inventario
             if (prestamo.Estado != EstadoPrestamo.Perdida)
                 return ResultadoServicio<PrestamoDto>.Conflicto("Solo se cobra una herramienta perdida.");
 
-            // Una pérdida de antes de que se guardara el valor se cobra con el valor de reposición actual
+            // Una pérdida de antes de que se guardara el valor se cobra con el valor de reposición actual; si tampoco lo hay, no se cobra en cero
+            if ((prestamo.ValorReposicionAlPerder ?? herramienta.ValorReposicion) <= 0)
+                return ResultadoServicio<PrestamoDto>.Invalido("La herramienta no tiene valor de reposición. Captúralo en la herramienta antes de cobrar.");
             prestamo.Cobrar(Ahora(), observaciones, herramienta.ValorReposicion);
             Registrar(prestamo.Num_Control, AccionBitacora.HerramientaCobrada, usuarioId,
                 $"{herramienta.Nombre_Herramientas} x {prestamo.Cantidad_Utilizada}: {prestamo.MontoCobrado:0.00}");

@@ -29,7 +29,7 @@ namespace SistemaSolicitudesApplication.Auth
         }
     }
 
-    // Lo implementa Infrastructure: la cola de correos salientes y los datos de configuración que Application necesita saber
+    // Lo implementa Infrastructure: la configuración del correo que Application necesita saber y la señal para que el servicio de envíos revise
     public interface ICorreoSaliente
     {
         // false mientras no haya una cuenta SMTP configurada: los correos solo se anotan en el log
@@ -38,7 +38,29 @@ namespace SistemaSolicitudesApplication.Auth
         // Plantilla del enlace de recuperación, con {token}; mejor en el fragmento (#) para que el token no viaje al servidor web ni a sus logs
         string? UrlRestablecer { get; }
 
-        void Encolar(MensajeCorreo mensaje);
+        // Hay un envío pendiente (una petición de recuperación nueva): que el servicio lo revise ya, sin esperar su ciclo
+        void Despertar();
+    }
+
+    // Calcula el token de una petición a partir de su Nonce y una clave del servidor (HMAC). Lo implementa Infrastructure
+    public interface IGeneradorTokenRecuperacion
+    {
+        string Derivar(byte[] nonce);
+    }
+
+    // El correo con el enlace. Lo arma quien lo manda, en el momento de mandarlo (el token no se guarda en ningún lado)
+    public static class MensajeDeRecuperacion
+    {
+        public static MensajeCorreo Armar(string correo, string token, string? urlRestablecer)
+        {
+            var minutos = (int)RestablecimientoContrasena.Vigencia.TotalMinutes;
+            var enlace = string.IsNullOrWhiteSpace(urlRestablecer)
+                ? $"Código para restablecerla: {token}"
+                : "Abre este enlace: " + urlRestablecer.Replace("{token}", Uri.EscapeDataString(token), StringComparison.Ordinal);
+            return new MensajeCorreo([correo], "[Solicitudes de mantenimiento] Restablecer tu contraseña",
+                $"Pediste restablecer la contraseña de tu cuenta. {enlace}\n\nSirve una sola vez y vence en {minutos} minutos. "
+                + "Si no lo pediste, ignora este correo: tu contraseña no cambia.");
+        }
     }
 
     public interface IRecuperacionService
@@ -64,10 +86,13 @@ namespace SistemaSolicitudesApplication.Auth
         private readonly IIntentosLoginService _intentos;
         private readonly ICorreoSaliente _correo;
         private readonly IOrigen _origen;
+        private readonly IGeneradorTokenRecuperacion _generador;
 
-        public RecuperacionService(IAplicacionDbContext context, TimeProvider reloj, IContrasenaHasher hasher, IIntentosLoginService intentos, ICorreoSaliente correo, IOrigen origen)
+        public RecuperacionService(IAplicacionDbContext context, TimeProvider reloj, IContrasenaHasher hasher, IIntentosLoginService intentos, ICorreoSaliente correo, IOrigen origen,
+            IGeneradorTokenRecuperacion generador)
         {
             _origen = origen;
+            _generador = generador;
             _context = context;
             _reloj = reloj;
             _hasher = hasher;
@@ -99,11 +124,11 @@ namespace SistemaSolicitudesApplication.Auth
             // el enlace que la persona está a punto de abrir
             var ahora = AhoraUtc();
 
-            var token = Base64Url(RandomNumberGenerator.GetBytes(32));
-            _context.RestablecimientosContrasena.Add(RestablecimientoContrasena.Crear(usuario.Id, Huella(token), ahora));
+            // Se guarda la petición y el servicio de envíos la manda (y la reintenta, aunque la API se reinicie): el correo se arma al mandarlo
+            var nonce = RandomNumberGenerator.GetBytes(RestablecimientoContrasena.BytesDelNonce);
+            _context.RestablecimientosContrasena.Add(RestablecimientoContrasena.Crear(usuario.Id, Huella(_generador.Derivar(nonce)), ahora, nonce));
             await _context.SaveChangesAsync();
-
-            _correo.Encolar(new MensajeCorreo([usuario.Correo], "[Solicitudes de mantenimiento] Restablecer tu contraseña", Cuerpo(token)));
+            _correo.Despertar();
             return ResultadoServicio.Ok();
         }
 
@@ -139,23 +164,11 @@ namespace SistemaSolicitudesApplication.Auth
 
             _intentos.Reiniciar(usuario.Correo);
             _intentos.Reiniciar(ClaveDeLimite(usuario.Correo), AmbitoRecuperacion);
-            // Aviso de seguridad: si no fue la persona, se entera
-            _correo.Encolar(new MensajeCorreo([usuario.Correo], "[Solicitudes de mantenimiento] Tu contraseña cambió",
-                "La contraseña de tu cuenta se restableció con el enlace que pediste. Si no fuiste tú, avisa al administrador."));
+            // El aviso de seguridad ("tu contraseña cambió") sale de la bitácora (ContrasenaRecuperada): ver AvisosService
             return ResultadoServicio.Ok();
         }
 
         private string ClaveDeLimite(string correo) => $"{correo}|{_origen.Ip ?? "desconocida"}";
-
-        private string Cuerpo(string token)
-        {
-            var minutos = (int)RestablecimientoContrasena.Vigencia.TotalMinutes;
-            var enlace = string.IsNullOrWhiteSpace(_correo.UrlRestablecer)
-                ? $"Código para restablecerla: {token}"
-                : "Abre este enlace: " + _correo.UrlRestablecer.Replace("{token}", Uri.EscapeDataString(token), StringComparison.Ordinal);
-            return $"Pediste restablecer la contraseña de tu cuenta. {enlace}\n\nSirve una sola vez y vence en {minutos} minutos. "
-                 + "Si no lo pediste, ignora este correo: tu contraseña no cambia.";
-        }
 
         private static string Huella(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token))).ToLowerInvariant();
 
