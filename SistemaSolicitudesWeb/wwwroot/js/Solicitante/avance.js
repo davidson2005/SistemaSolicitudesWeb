@@ -34,6 +34,9 @@
         }
     }
 
-    if (typeof window !== 'undefined') window.Avance = { calcular };
-    if (typeof module !== 'undefined') module.exports = { calcular };
+    // Texto legible del estado de una orden (para el detalle): el mismo que ve la lista
+    const textoOrden = estadoOrden => calcular('Aceptada', estadoOrden).texto;
+
+    if (typeof window !== 'undefined') window.Avance = { calcular, textoOrden };
+    if (typeof module !== 'undefined') module.exports = { calcular, textoOrden };
 })();

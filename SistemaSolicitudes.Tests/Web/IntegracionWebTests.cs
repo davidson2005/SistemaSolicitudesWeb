@@ -189,6 +189,10 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
             Assert.Contains("<caption", html);
             Assert.DoesNotContain("Admin/Solicitudes", html);
+            // El aviso de "solicitud enviada" ya está en la página al cargar (vacío) para que los lectores de pantalla lo anuncien al llenarlo
+            var avisoCreada = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"avisoCreada\"[^>]*>").Value;
+            Assert.Contains("role=\"status\"", avisoCreada);
+            Assert.DoesNotContain("d-none", avisoCreada);
         }
 
         [Fact]
@@ -208,6 +212,8 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Contains("maxlength=\"500\"", html);
             Assert.Contains("value=\"Interno\"", html);
             Assert.Contains("value=\"Externo\"", html);
+            // El error del grupo de opciones se anuncia al aparecer (los radios no llevan data-error)
+            Assert.Matches("id=\"errEjecucion\"[^>]*role=\"alert\"", html);
         }
 
         // La API también lo bloquearía con el JWT, pero la Web debe negar la pantalla antes

@@ -1,7 +1,7 @@
 // Pruebas de la lógica del avance de "Mis solicitudes". Se corren con: node --test SistemaSolicitudes.Tests/Web/Js
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calcular } = require('../../../SistemaSolicitudesWeb/wwwroot/js/Solicitante/avance.js');
+const { calcular, textoOrden } = require('../../../SistemaSolicitudesWeb/wwwroot/js/Solicitante/avance.js');
 
 test('PorAprobar espera el visto bueno del jefe de área en el paso 1', () => {
     const r = calcular('PorAprobar', null);
@@ -78,4 +78,18 @@ test('Aceptada con un estado de orden desconocido no lanza y queda en el paso 3'
 test('siempre son 4 pasos', () => {
     for (const [estado, orden] of [['PorAprobar', null], ['Aceptada', 'Cerrada'], ['Rechazada', null], ['Raro', null], [undefined, undefined]])
         assert.equal(calcular(estado, orden).pasos, 4);
+});
+
+// El detalle de la solicitud muestra el estado de la orden en español, nunca el nombre del enum
+test('textoOrden da el texto legible de cada estado de la orden', () => {
+    const esperado = {
+        PorAsignar: 'Esperando técnico',
+        EnDiagnostico: 'Técnico en revisión',
+        FinalizadaTecnico: 'Trabajo terminado, falta el cierre',
+        Cerrada: 'Terminada',
+        Cancelada: 'Orden cancelada'
+    };
+    for (const [estadoOrden, texto] of Object.entries(esperado))
+        assert.equal(textoOrden(estadoOrden), texto, estadoOrden);
+    assert.equal(textoOrden('Nuevo'), 'Nuevo');
 });

@@ -4,7 +4,11 @@
     const raiz = document.getElementById('vistaMisSolicitudes');
     if (!raiz) return;
 
-    const $ = id => document.getElementById(id);
+    // Una visita anterior a esta pantalla (Navegacion.js reemplaza el contenido sin recargar) no debe escribir en la nueva
+    window.__misSolicitudesCancelar?.();
+
+    // Los nodos se toman de esta vista una sola vez; así una respuesta tardía nunca toca los de otra
+    const $ = id => raiz.querySelector('#' + id);
     const TAMANO_PAGINA = 10;
 
     const tbody = $('tbodyMisSolicitudes');
@@ -16,6 +20,8 @@
     let pagina = 1;
     let estado = '';
     let peticion = null;
+    let peticionDetalle = null;
+    window.__misSolicitudesCancelar = () => { peticion?.abort(); peticionDetalle?.abort(); };
 
     const fecha = valor => (valor ? new Date(valor).toLocaleDateString('es-MX') : '');
 
@@ -113,8 +119,6 @@
     // ---- Detalle ----
     const modalEl = $('modalDetalle');
     const modal = new bootstrap.Modal(modalEl);
-    let peticionDetalle = null;
-
     function poner(id, texto) {
         $(id).textContent = texto || '—';
     }
@@ -146,8 +150,8 @@
             }
 
             if (d.orden) {
-                poner('ordNumero', '#' + d.orden.numControl);
-                poner('ordEstado', d.orden.estado);
+                poner('ordNumero', d.orden.numControl != null ? '#' + d.orden.numControl : '');
+                poner('ordEstado', window.Avance.textoOrden(d.orden.estado));
                 poner('ordTecnico', d.orden.tecnico);
                 poner('ordTrabajo', d.orden.trabajoARealizar);
                 poner('ordRealizado', d.orden.trabajoRealizado);
@@ -178,8 +182,9 @@
     // Al volver de "Nueva solicitud" llega ?creada=folio; se avisa una vez y se quita de la barra de direcciones
     const creada = new URLSearchParams(window.location.search).get('creada');
     if (creada && /^[A-Za-z0-9_-]+$/.test(creada)) {
-        $('avisoCreada').textContent = 'Solicitud ' + creada + ' enviada. Tu jefe de área la revisará.';
-        $('avisoCreada').classList.remove('d-none');
+        const avisoCreada = $('avisoCreada');
+        avisoCreada.className = 'alert alert-success';
+        avisoCreada.textContent = 'Solicitud ' + creada + ' enviada. Tu jefe de área la revisará.';
         history.replaceState(null, '', window.location.pathname);
     }
 
