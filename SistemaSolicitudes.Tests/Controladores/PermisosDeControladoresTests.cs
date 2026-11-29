@@ -41,7 +41,7 @@ namespace SistemaSolicitudes.Tests.Controladores
             ["Busqueda.Buscar"] = SA,
 
             ["Catalogos.Areas"] = SA,
-            ["Catalogos.Edificios"] = SA,
+            ["Catalogos.Edificios"] = Roles(Rol.SuperAdmin, Rol.Solicitante, Rol.Tecnico, Rol.JefeAreaSolicitante),
             ["Catalogos.TiposServicio"] = SA,
             ["Catalogos.Categorias"] = SA,
             ["Catalogos.Tecnicos"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.JefeOficina),
