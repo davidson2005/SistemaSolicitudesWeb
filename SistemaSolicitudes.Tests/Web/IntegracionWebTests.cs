@@ -17,32 +17,31 @@ namespace SistemaSolicitudes.Tests.Web
     public class IntegracionWebTests
     {
         // ContrasenaTemporalWeb solo sirve para ubicar el ensamblado de la Web: el Program de la Web y el de la API tienen el mismo nombre
-        private sealed class WebDePrueba(bool conSesionTemporal = false) : WebApplicationFactory<ContrasenaTemporalWeb>
+        // rolConSesion: entra ya autenticado con ese rol (sin llamar a la API). conSesionTemporal lo deja como SUPER_ADMIN con contraseña temporal
+        private sealed class WebDePrueba(bool conSesionTemporal = false, string? rolConSesion = null) : WebApplicationFactory<ContrasenaTemporalWeb>
         {
             protected override void ConfigureWebHost(IWebHostBuilder builder)
             {
                 builder.UseEnvironment("Development");
                 builder.UseSetting("ApiSettings:BaseUrl", "https://api.prueba");
-                if (conSesionTemporal)
-                    builder.ConfigureTestServices(servicios => servicios.AddTransient<IStartupFilter, SesionTemporalFiltro>());
+                if (conSesionTemporal || rolConSesion is not null)
+                    builder.ConfigureTestServices(servicios => servicios.AddSingleton<IStartupFilter>(
+                        new SesionTemporalFiltro(rolConSesion ?? Roles.SuperAdmin, conSesionTemporal)));
             }
 
             public HttpClient Cliente() => CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         }
 
-        // Pone un SUPER_ADMIN con contraseña temporal antes de todo el pipeline, como si ya hubiera iniciado sesión
-        private sealed class SesionTemporalFiltro : IStartupFilter
+        // Pone al usuario (con o sin contraseña temporal) antes de todo el pipeline, como si ya hubiera iniciado sesión
+        private sealed class SesionTemporalFiltro(string rol, bool temporal) : IStartupFilter
         {
             public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> siguiente) => app =>
             {
                 app.Use((contexto, sigue) =>
                 {
-                    contexto.User = new ClaimsPrincipal(new ClaimsIdentity(
-                    [
-                        new Claim(ClaimTypes.Name, "Ana"),
-                        new Claim(ClaimTypes.Role, Roles.SuperAdmin),
-                        new Claim(LoginService.ClaimCambiarContrasena, "1")
-                    ], "prueba"));
+                    var claims = new List<Claim> { new(ClaimTypes.Name, "Ana"), new(ClaimTypes.Role, rol) };
+                    if (temporal) claims.Add(new Claim(LoginService.ClaimCambiarContrasena, "1"));
+                    contexto.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "prueba"));
                     return sigue();
                 });
                 siguiente(app);
@@ -174,6 +173,51 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
             Assert.Contains("no-store", respuesta.Headers.CacheControl!.ToString());
             Assert.Equal("no-referrer", respuesta.Headers.GetValues("Referrer-Policy").Single());
+        }
+
+        // ---- Pantallas del solicitante ----
+
+        [Fact]
+        public async Task UnSolicitanteAbreMisSolicitudes()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.Solicitante);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Solicitante/MisSolicitudes");
+            var html = await respuesta.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            Assert.Contains("<caption", html);
+            Assert.DoesNotContain("Admin/Solicitudes", html);
+        }
+
+        // La API también lo bloquearía con el JWT, pero la Web debe negar la pantalla antes
+        [Theory]
+        [InlineData("/Admin/Solicitudes")]
+        [InlineData("/Admin/DashBoardPrincipal")]
+        [InlineData("/Admin/Ordenes")]
+        public async Task UnSolicitanteNoEntraALasPantallasDeAdmin(string ruta)
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.Solicitante);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync(ruta);
+
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+            // AccessDeniedPath de Program.cs: la cookie redirige (con URL absoluta) al login con ?ReturnUrl=...
+            Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
+        }
+
+        // Un SUPER_ADMIN no tiene por qué ver las pantallas del solicitante
+        [Fact]
+        public async Task UnSuperAdminNoEntraAMisSolicitudes()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.SuperAdmin);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Solicitante/MisSolicitudes");
+
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
         }
     }
 }

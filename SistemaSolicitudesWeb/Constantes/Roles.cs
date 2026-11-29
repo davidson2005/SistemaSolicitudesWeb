@@ -24,7 +24,8 @@ namespace SistemaSolicitudesWeb.Constantes
         public static readonly IReadOnlyDictionary<string, (string Accion, string Controlador)> Destinos =
             new Dictionary<string, (string, string)>
             {
-                [SuperAdmin] = ("DashBoardPrincipal", "Admin")
+                [SuperAdmin] = ("DashBoardPrincipal", "Admin"),
+                [Solicitante] = ("MisSolicitudes", "Solicitante")
             };
 
         public static bool TienePantalla(string rol) => Destinos.ContainsKey(rol);

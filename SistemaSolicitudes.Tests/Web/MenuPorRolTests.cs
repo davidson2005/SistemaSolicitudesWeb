@@ -1,6 +1,9 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SistemaSolicitudesWeb.Constantes;
+using SistemaSolicitudesWeb.Controllers;
 using SistemaSolicitudesWeb.Controllers.Admin;
+using SistemaSolicitudesWeb.Controllers.Solicitante;
 using SistemaSolicitudesWeb.Services.Menu;
 
 namespace SistemaSolicitudes.Tests.Web
@@ -27,6 +30,28 @@ namespace SistemaSolicitudes.Tests.Web
 
             Assert.True(menu.Buscador);
             Assert.Equal(new[] { "Inicio", "Solicitudes", "Órdenes de Trabajo", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
+        }
+
+        [Fact]
+        public void SolicitanteVeMisSolicitudesYCambiarContrasenaSinBuscador()
+        {
+            var menu = MenuPorRol.Para(Roles.Solicitante, false);
+
+            Assert.False(menu.Buscador);
+            Assert.Equal(new[] { "Mis solicitudes", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
+            Assert.Equal(("Solicitante", "MisSolicitudes"), (menu.Opciones[0].Controlador, menu.Opciones[0].Accion));
+        }
+
+        [Fact]
+        public void ElSolicitanteTienePantallaYSuControladorExigeSoloEseRol()
+        {
+            Assert.True(Roles.TienePantalla(Roles.Solicitante));
+            Assert.Equal(("MisSolicitudes", "Solicitante"), Roles.Destinos[Roles.Solicitante]);
+
+            var controlador = typeof(SolicitanteController);
+            Assert.True(typeof(ControladorPantalla).IsAssignableFrom(controlador));
+            var autorizacion = Assert.Single(controlador.GetCustomAttributes(typeof(AuthorizeAttribute), true).Cast<AuthorizeAttribute>());
+            Assert.Equal(Roles.Solicitante, autorizacion.Roles);
         }
 
         [Fact]

@@ -1,0 +1,190 @@
+/* Pantallas del solicitante: una sola columna en teléfono, tabla en pantalla ancha */
+:root {
+    --sol-objetivo: 40px;
+    --sol-azul: rgb(24, 24, 62);
+}
+
+/* Con dedo, objetivos de 44 px (WCAG 2.5.5); con ratón, 40 px */
+@media (pointer: coarse) {
+    :root { --sol-objetivo: 44px; }
+}
+
+.Sol-Pagina {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 0.5rem;
+    max-inline-size: 100%;
+}
+
+.Sol-Encabezado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+
+    h2 { text-wrap: balance; }
+}
+
+.Sol-Barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    background: #fff;
+    border-radius: 12px;
+}
+
+.Sol-Filtro {
+    min-block-size: var(--sol-objetivo);
+    padding: 0 1rem;
+    border: 1px solid var(--sol-azul);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--sol-azul);
+    font-weight: 600;
+
+    &[aria-pressed="true"] {
+        background: var(--sol-azul);
+        color: #fff;
+    }
+}
+
+.Sol-Orden {
+    margin-inline-start: auto;
+
+    .form-select { min-block-size: var(--sol-objetivo); }
+}
+
+.Sol-Boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-block-size: var(--sol-objetivo);
+    padding: 0 1rem;
+}
+
+/* La tabla se adapta al ancho de su propio contenedor, no al de la ventana */
+.Sol-Tabla {
+    container: sol-tabla / inline-size;
+    overflow: auto;
+    max-inline-size: 100%;
+    background: #fff;
+    border-radius: 12px;
+
+    table {
+        inline-size: 100%;
+        border-collapse: collapse;
+    }
+
+    th, td {
+        padding: 0.75rem 1rem;
+        border-block-end: 1px solid #eef0f3;
+        text-align: start;
+        vertical-align: middle;
+    }
+
+    thead th {
+        color: #4b5563;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+}
+
+.Sol-Folio {
+    min-block-size: var(--sol-objetivo);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--sol-azul);
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+/* Barra de 4 pasos; el color lo da el tono, no solo el relleno */
+.Sol-Avance {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.Sol-Pasos {
+    display: flex;
+    gap: 4px;
+
+    i {
+        inline-size: 28px;
+        block-size: 6px;
+        border-radius: 3px;
+        background: #e5e5e5;
+    }
+
+    i.hecho { background: var(--sol-azul); }
+    i.actual { background: #d9a400; }
+}
+
+.Sol-Texto {
+    font-size: 0.85rem;
+    font-weight: 600;
+
+    &.ok { color: #14532d; }
+    &.espera { color: #8a5a00; }
+    &.info { color: #1d4ed8; }
+    &.alto { color: #b91c1c; }
+}
+
+.Sol-Estado {
+    margin: 0;
+    text-align: center;
+}
+
+.Sol-Paginacion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+
+    .btn {
+        min-inline-size: var(--sol-objetivo);
+        min-block-size: var(--sol-objetivo);
+    }
+}
+
+.Sol-Detalle {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.35rem 1rem;
+    margin: 0 0 1rem;
+
+    dt { color: #4b5563; font-weight: 600; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+}
+
+/* Angosto: cada fila es una tarjeta y los encabezados salen de data-etiqueta */
+@container sol-tabla (inline-size < 40rem) {
+    .Sol-Tabla table,
+    .Sol-Tabla tbody,
+    .Sol-Tabla tr,
+    .Sol-Tabla th,
+    .Sol-Tabla td { display: block; }
+
+    .Sol-Tabla thead { display: none; }
+
+    .Sol-Tabla tr {
+        margin: 0.75rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+    }
+
+    .Sol-Tabla tbody th { background: #f3f4f6; border-radius: 10px 10px 0 0; }
+
+    .Sol-Tabla td[data-etiqueta]::before {
+        content: attr(data-etiqueta) ": ";
+        color: #4b5563;
+        font-weight: 600;
+    }
+}

@@ -21,15 +21,23 @@ namespace SistemaSolicitudesWeb.Services.Menu
             new("Órdenes de Trabajo", "bi-receipt-cutoff", "Admin", "Ordenes")
         };
 
+        private static readonly OpcionMenu[] OpcionesSolicitante =
+        {
+            new("Mis solicitudes", "bi-card-list", "Solicitante", "MisSolicitudes")
+        };
+
         public static MenuRol Para(string rol, bool debeCambiarContrasena)
         {
             // Con contraseña temporal el middleware rechaza todo lo demás: no se ofrecen enlaces que no pueden usarse
             if (debeCambiarContrasena)
                 return new MenuRol(new[] { CambiarContrasena }, Buscador: false);
 
-            return rol == Roles.SuperAdmin
-                ? new MenuRol(OpcionesSuperAdmin.Append(CambiarContrasena).ToArray(), Buscador: true)
-                : new MenuRol(new[] { CambiarContrasena }, Buscador: false);
+            return rol switch
+            {
+                Roles.SuperAdmin => new MenuRol(OpcionesSuperAdmin.Append(CambiarContrasena).ToArray(), Buscador: true),
+                Roles.Solicitante => new MenuRol(OpcionesSolicitante.Append(CambiarContrasena).ToArray(), Buscador: false),
+                _ => new MenuRol(new[] { CambiarContrasena }, Buscador: false)
+            };
         }
     }
 }
