@@ -32,7 +32,7 @@ Entradas o condiciones que el diseño implica y que ninguna tarea nueva cubrirí
 
 ---
 
-### Tarea 1: Lógica del avance (JavaScript puro, con prueba)
+### Task 1: Lógica del avance (JavaScript puro, con prueba)
 
 **Archivos:**
 - Crear: `SistemaSolicitudesWeb\wwwroot\js\Solicitante\avance.js`
@@ -63,7 +63,7 @@ Pasos de la barra: 1 Enviada, 2 Visto bueno, 3 En atención, 4 Cerrada. Antes de
 
 ---
 
-### Tarea 2: Habilitar el rol y "Mis solicitudes"
+### Task 2: Habilitar el rol y "Mis solicitudes"
 
 **Archivos:**
 - Crear: `SistemaSolicitudesWeb\Controllers\Solicitante\SolicitanteController.cs`
@@ -98,7 +98,7 @@ Pasos de la barra: 1 Enviada, 2 Visto bueno, 3 En atención, 4 Cerrada. Antes de
 
 ---
 
-### Tarea 3: "Nueva solicitud"
+### Task 3: "Nueva solicitud"
 
 **Archivos:**
 - Crear: `SistemaSolicitudesWeb\Views\Solicitante\NuevaSolicitud.cshtml`
@@ -122,7 +122,7 @@ Pasos de la barra: 1 Enviada, 2 Visto bueno, 3 En atención, 4 Cerrada. Antes de
 
 ---
 
-### Tarea 4: Verificación completa y memoria
+### Task 4: Verificación completa y memoria
 
 **Archivos:**
 - Modificar: memoria de la sesión (`estado-sesion-2026-11-18.md` y `MEMORY.md`), si David lo pide ("guarda todo").

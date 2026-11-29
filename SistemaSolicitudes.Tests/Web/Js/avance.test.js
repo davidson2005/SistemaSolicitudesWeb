@@ -1,0 +1,81 @@
+// Pruebas de la lógica del avance de "Mis solicitudes". Se corren con: node --test SistemaSolicitudes.Tests/Web/Js
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { calcular } = require('../../../SistemaSolicitudesWeb/wwwroot/js/Solicitante/avance.js');
+
+test('PorAprobar espera el visto bueno del jefe de área en el paso 1', () => {
+    const r = calcular('PorAprobar', null);
+    assert.deepEqual(r, { pasos: 4, actual: 1, texto: 'Esperando visto bueno de tu jefe de área', tono: 'espera' });
+});
+
+test('Pendiente espera a mantenimiento en el paso 2', () => {
+    const r = calcular('Pendiente', null);
+    assert.equal(r.actual, 2);
+    assert.equal(r.texto, 'Esperando a mantenimiento');
+    assert.equal(r.tono, 'espera');
+});
+
+test('Aceptada sin orden sigue en el paso 2 y avisa que falta la orden', () => {
+    const r = calcular('Aceptada', null);
+    assert.equal(r.actual, 2);
+    assert.equal(r.texto, 'Aceptada, falta generar la orden');
+    assert.equal(r.tono, 'info');
+});
+
+test('Aceptada con orden en curso está en el paso 3 con el texto de su estado', () => {
+    const esperado = {
+        PorAsignar: 'Esperando técnico',
+        Asignada: 'Técnico asignado',
+        EnDiagnostico: 'Técnico en revisión',
+        EnProceso: 'En reparación',
+        EnPausa: 'En pausa',
+        FinalizadaTecnico: 'Trabajo terminado, falta el cierre'
+    };
+    for (const [estadoOrden, texto] of Object.entries(esperado)) {
+        const r = calcular('Aceptada', estadoOrden);
+        assert.equal(r.actual, 3, estadoOrden);
+        assert.equal(r.texto, texto, estadoOrden);
+        assert.equal(r.tono, 'info', estadoOrden);
+    }
+});
+
+test('Aceptada con la orden Cerrada está terminada en el paso 4', () => {
+    const r = calcular('Aceptada', 'Cerrada');
+    assert.equal(r.actual, 4);
+    assert.equal(r.texto, 'Terminada');
+    assert.equal(r.tono, 'ok');
+});
+
+test('Aceptada con la orden Cancelada no avanza y es de tono alto', () => {
+    const r = calcular('Aceptada', 'Cancelada');
+    assert.equal(r.actual, 0);
+    assert.equal(r.texto, 'Orden cancelada');
+    assert.equal(r.tono, 'alto');
+});
+
+test('Rechazada y Cancelada no avanzan aunque la orden traiga un estado en curso', () => {
+    for (const estado of ['Rechazada', 'Cancelada']) {
+        const r = calcular(estado, 'EnProceso');
+        assert.equal(r.actual, 0, estado);
+        assert.equal(r.texto, estado, estado);
+        assert.equal(r.tono, 'alto', estado);
+    }
+});
+
+test('un estado desconocido se muestra tal cual sin lanzar', () => {
+    const r = calcular('Raro', null);
+    assert.equal(r.actual, 0);
+    assert.equal(r.texto, 'Raro');
+    assert.equal(r.tono, 'info');
+});
+
+test('Aceptada con un estado de orden desconocido no lanza y queda en el paso 3', () => {
+    const r = calcular('Aceptada', 'Nuevo');
+    assert.equal(r.actual, 3);
+    assert.equal(r.texto, 'Nuevo');
+});
+
+test('siempre son 4 pasos', () => {
+    for (const [estado, orden] of [['PorAprobar', null], ['Aceptada', 'Cerrada'], ['Rechazada', null], ['Raro', null], [undefined, undefined]])
+        assert.equal(calcular(estado, orden).pasos, 4);
+});
