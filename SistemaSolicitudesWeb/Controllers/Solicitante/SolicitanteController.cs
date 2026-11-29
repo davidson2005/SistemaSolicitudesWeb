@@ -10,5 +10,8 @@ namespace SistemaSolicitudesWeb.Controllers.Solicitante
     {
         [HttpGet]
         public IActionResult MisSolicitudes() => VistaPantalla();
+
+        [HttpGet]
+        public IActionResult NuevaSolicitud() => VistaPantalla();
     }
 }

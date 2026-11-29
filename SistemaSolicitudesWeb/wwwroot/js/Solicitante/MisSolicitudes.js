@@ -175,5 +175,13 @@
     $('btnAnterior').addEventListener('click', () => { pagina--; cargar(); });
     $('btnSiguiente').addEventListener('click', () => { pagina++; cargar(); });
 
+    // Al volver de "Nueva solicitud" llega ?creada=folio; se avisa una vez y se quita de la barra de direcciones
+    const creada = new URLSearchParams(window.location.search).get('creada');
+    if (creada && /^[A-Za-z0-9_-]+$/.test(creada)) {
+        $('avisoCreada').textContent = 'Solicitud ' + creada + ' enviada. Tu jefe de área la revisará.';
+        $('avisoCreada').classList.remove('d-none');
+        history.replaceState(null, '', window.location.pathname);
+    }
+
     cargar();
 })();

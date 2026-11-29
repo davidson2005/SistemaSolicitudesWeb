@@ -10,7 +10,12 @@
             <h2 class="fw-bold m-0">Mis solicitudes</h2>
             <p class="text-muted m-0">Aquí ves en qué va cada trabajo de mantenimiento que pediste.</p>
         </div>
+        <a class="btn btn-primary Sol-Boton" asp-controller="Solicitante" asp-action="NuevaSolicitud">
+            <i class="bi bi-plus-circle" aria-hidden="true"></i> Nueva solicitud
+        </a>
     </div>
+
+    <div class="alert alert-success d-none" id="avisoCreada" role="status"></div>
 
     <div class="Sol-Barra" role="group" aria-label="Filtrar por estado">
         <!-- data-estado es el nombre de EstadoSolicitud (vacío = todas) -->

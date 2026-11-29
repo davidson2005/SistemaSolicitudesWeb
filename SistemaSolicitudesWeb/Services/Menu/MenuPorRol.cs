@@ -23,7 +23,8 @@ namespace SistemaSolicitudesWeb.Services.Menu
 
         private static readonly OpcionMenu[] OpcionesSolicitante =
         {
-            new("Mis solicitudes", "bi-card-list", "Solicitante", "MisSolicitudes")
+            new("Mis solicitudes", "bi-card-list", "Solicitante", "MisSolicitudes"),
+            new("Nueva solicitud", "bi-plus-circle", "Solicitante", "NuevaSolicitud")
         };
 
         public static MenuRol Para(string rol, bool debeCambiarContrasena)

@@ -191,6 +191,25 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.DoesNotContain("Admin/Solicitudes", html);
         }
 
+        [Fact]
+        public async Task UnSolicitanteAbreNuevaSolicitudConSusCamposYLimites()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.Solicitante);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Solicitante/NuevaSolicitud");
+            var html = await respuesta.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            Assert.Contains("id=\"edificio\"", html);
+            Assert.Contains("id=\"lugarFalla\"", html);
+            Assert.Contains("id=\"descripcion\"", html);
+            Assert.Contains("maxlength=\"100\"", html);
+            Assert.Contains("maxlength=\"500\"", html);
+            Assert.Contains("value=\"Interno\"", html);
+            Assert.Contains("value=\"Externo\"", html);
+        }
+
         // La API también lo bloquearía con el JWT, pero la Web debe negar la pantalla antes
         [Theory]
         [InlineData("/Admin/Solicitudes")]

@@ -38,8 +38,9 @@ namespace SistemaSolicitudes.Tests.Web
             var menu = MenuPorRol.Para(Roles.Solicitante, false);
 
             Assert.False(menu.Buscador);
-            Assert.Equal(new[] { "Mis solicitudes", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
+            Assert.Equal(new[] { "Mis solicitudes", "Nueva solicitud", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
             Assert.Equal(("Solicitante", "MisSolicitudes"), (menu.Opciones[0].Controlador, menu.Opciones[0].Accion));
+            Assert.Equal(("Solicitante", "NuevaSolicitud"), (menu.Opciones[1].Controlador, menu.Opciones[1].Accion));
         }
 
         [Fact]

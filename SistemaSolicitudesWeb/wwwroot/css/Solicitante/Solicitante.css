@@ -188,3 +188,70 @@
         font-weight: 600;
     }
 }
+
+/* Nueva solicitud: una columna en teléfono, formulario y ayuda lado a lado en pantalla ancha */
+.Sol-Formulario {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 62rem) {
+    .Sol-Formulario { grid-template-columns: 1.6fr 1fr; align-items: start; }
+}
+
+.Sol-Tarjeta {
+    padding: 1.25rem;
+    background: #fff;
+    border-radius: 12px;
+    min-inline-size: 0;
+}
+
+.Sol-Campo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    border: 0;
+
+    label, legend { font-size: 0.9rem; font-weight: 600; margin: 0; }
+    .form-control, .form-select { min-block-size: var(--sol-objetivo); }
+}
+
+.Sol-Opciones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.Sol-Opcion {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: var(--sol-objetivo);
+    padding: 0 1rem;
+    border: 1px solid #c3c6d0;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+/* El error sale solo después de interactuar (:user-invalid), con texto y no solo con color */
+.Sol-Error {
+    display: none;
+    color: #b91c1c;
+    font-size: 0.875rem;
+}
+
+.Sol-Campo :is(input, select, textarea):user-invalid {
+    border-color: #b91c1c;
+    background-color: #fdecec;
+}
+
+.Sol-Campo:has(:user-invalid) > .Sol-Error { display: block; }
+
+.Sol-Acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.Sol-Pasos-Lista {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding-inline-start: 1.25rem;
+}
