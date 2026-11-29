@@ -62,6 +62,14 @@
         return resp;
     }
 
+    // El mensaje que ve la persona: el de la API ({ mensaje }), el primer error de un ProblemDetails de validación,
+    // su título, o el código si no hay nada mejor
+    function mensajeDeError(datos, status) {
+        if (datos?.mensaje) return datos.mensaje;
+        const primero = Object.values(datos?.errors ?? {}).flat().find(Boolean);
+        return primero || datos?.title || 'Error ' + status;
+    }
+
     // El mensaje con que la API (o la Web) explica el error, si lo trae
     async function errorDe(resp) {
         const texto = await resp.text();
@@ -69,7 +77,7 @@
         if (texto) {
             try { datos = JSON.parse(texto); } catch { datos = null; }
         }
-        const error = new Error((datos && datos.mensaje) || 'Error ' + resp.status);
+        const error = new Error(mensajeDeError(datos, resp.status));
         error.status = resp.status;
         return error;
     }
@@ -84,7 +92,7 @@
         }
 
         if (!resp.ok) {
-            const error = new Error((datos && datos.mensaje) || 'Error ' + resp.status);
+            const error = new Error(mensajeDeError(datos, resp.status));
             error.status = resp.status;
             throw error;
         }
@@ -109,6 +117,9 @@
         if (!resp.ok) throw await errorDe(resp);
         return { blob: await resp.blob(), nombre: nombreDeArchivo(resp) };
     }
+
+    if (typeof module !== 'undefined') module.exports = { mensajeDeError };
+    if (typeof window === 'undefined') return;
 
     window.apiClient = {
         // opciones.signal permite cancelar la petición con un AbortController

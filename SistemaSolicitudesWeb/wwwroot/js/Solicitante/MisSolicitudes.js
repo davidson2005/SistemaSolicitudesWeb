@@ -27,6 +27,7 @@
 
     function celda(etiqueta, contenido) {
         const td = document.createElement('td');
+        td.setAttribute('role', 'cell');
         td.dataset.etiqueta = etiqueta;
         if (contenido instanceof Node) td.appendChild(contenido);
         else td.textContent = contenido ?? '';
@@ -59,9 +60,11 @@
 
     function fila(solicitud) {
         const tr = document.createElement('tr');
+        tr.setAttribute('role', 'row');
 
         const th = document.createElement('th');
         th.scope = 'row';
+        th.setAttribute('role', 'rowheader');
         const folio = document.createElement('button');
         folio.type = 'button';
         folio.className = 'Sol-Folio';

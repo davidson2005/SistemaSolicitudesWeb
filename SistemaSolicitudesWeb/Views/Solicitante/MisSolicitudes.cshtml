@@ -39,18 +39,19 @@
     <div class="Sol-Aviso alert alert-danger d-none" id="avisoError" role="alert"></div>
 
     <div class="Sol-Tabla" tabindex="0" role="region" aria-labelledby="tituloTabla">
-        <table>
+        <!-- Roles explícitos: en modo tarjeta el CSS pone display:block y algunos lectores de pantalla dejan de tratarlo como tabla -->
+        <table role="table">
             <caption id="tituloTabla" class="visually-hidden">Mis solicitudes de mantenimiento</caption>
-            <thead>
-                <tr>
-                    <th scope="col">Folio</th>
-                    <th scope="col">Servicio</th>
-                    <th scope="col">Descripción</th>
-                    <th scope="col">Fecha</th>
-                    <th scope="col">Avance</th>
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th scope="col" role="columnheader">Folio</th>
+                    <th scope="col" role="columnheader">Servicio</th>
+                    <th scope="col" role="columnheader">Descripción</th>
+                    <th scope="col" role="columnheader">Fecha</th>
+                    <th scope="col" role="columnheader">Avance</th>
                 </tr>
             </thead>
-            <tbody id="tbodyMisSolicitudes"></tbody>
+            <tbody id="tbodyMisSolicitudes" role="rowgroup"></tbody>
         </table>
     </div>
 

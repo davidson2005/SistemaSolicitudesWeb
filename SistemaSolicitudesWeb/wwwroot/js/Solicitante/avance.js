@@ -20,10 +20,11 @@
                 return resultado(1, 'Esperando visto bueno de tu jefe de área', 'espera');
             case 'Pendiente':
                 return resultado(2, 'Esperando a mantenimiento', 'espera');
+            // Una solicitud muerta no avanza, aunque su orden haya llegado a algún estado
             case 'Rechazada':
+                return resultado(0, 'Rechazada', 'alto');
             case 'Cancelada':
-                // Una solicitud muerta no avanza, aunque su orden haya llegado a algún estado
-                return resultado(0, estado, 'alto');
+                return resultado(0, 'Cancelada', 'alto');
             case 'Aceptada':
                 if (!estadoOrden) return resultado(2, 'Aceptada, falta generar la orden', 'info');
                 if (estadoOrden === 'Cerrada') return resultado(4, 'Terminada', 'ok');

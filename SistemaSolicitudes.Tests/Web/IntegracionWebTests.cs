@@ -193,6 +193,9 @@ namespace SistemaSolicitudes.Tests.Web
             var avisoCreada = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"avisoCreada\"[^>]*>").Value;
             Assert.Contains("role=\"status\"", avisoCreada);
             Assert.DoesNotContain("d-none", avisoCreada);
+            // En modo tarjeta (display:block) la tabla pierde su semántica en lectores antiguos: los roles van explícitos
+            Assert.Contains("<table role=\"table\"", html);
+            Assert.Contains("role=\"columnheader\"", html);
         }
 
         [Fact]
@@ -214,6 +217,7 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Contains("value=\"Externo\"", html);
             // El error del grupo de opciones se anuncia al aparecer (los radios no llevan data-error)
             Assert.Matches("id=\"errEjecucion\"[^>]*role=\"alert\"", html);
+            Assert.Contains("/js/Solicitante/formulario.js", html);
         }
 
         // La API también lo bloquearía con el JWT, pero la Web debe negar la pantalla antes

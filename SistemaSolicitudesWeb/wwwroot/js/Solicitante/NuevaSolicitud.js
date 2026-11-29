@@ -24,6 +24,10 @@
         else campo.removeAttribute('aria-describedby');
     }
 
+    // required acepta solo espacios: se exige texto de verdad (los mensajes son los mismos de la API)
+    FormularioSolicitud.exigirTexto($('lugarFalla'), 'Escribe el lugar de la falla (aula, laboratorio, pasillo...).');
+    FormularioSolicitud.exigirTexto(descripcion, 'Describe la falla que quieres reportar.');
+
     const campos = [edificio, $('lugarFalla'), descripcion];
     campos.forEach(c => c.setAttribute('aria-invalid', 'false'));
     campos.forEach(c => ['blur', 'input', 'change', 'invalid'].forEach(e => c.addEventListener(e, () => sincronizar(c))));
@@ -55,21 +59,24 @@
         boton.disabled = true;
         boton.textContent = 'Enviando...';
 
+        let creada;
         try {
-            const creada = await apiClient.post('/Proxy/Solicitudes', {
+            creada = await apiClient.post('/Proxy/Solicitudes', {
                 edificioId: Number(edificio.value),
                 lugarFalla: $('lugarFalla').value.trim(),
                 descripcion: descripcion.value.trim(),
                 ejecucion: formulario.elements.ejecucion.value
             });
-            window.location.href = raiz.dataset.urlMisSolicitudes + '?creada=' + encodeURIComponent(creada.folio);
         } catch (e) {
             // Un error de la API (por ejemplo el límite de solicitudes abiertas) se muestra y el formulario queda editable
             mostrarError(e.message);
             boton.disabled = false;
             boton.textContent = textoBoton;
             errorEnvio.scrollIntoView({ block: 'nearest' });
+            return;
         }
+        // La solicitud ya existe: ir a la lista aunque la respuesta no traiga folio (el botón sigue deshabilitado: no se reenvía)
+        window.location.href = FormularioSolicitud.urlTrasCrear(raiz.dataset.urlMisSolicitudes, creada);
     });
 
     cargarEdificios();
