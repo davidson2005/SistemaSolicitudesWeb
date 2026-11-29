@@ -29,6 +29,20 @@ namespace SistemaSolicitudesWeb.Constantes
 
         public static bool TienePantalla(string rol) => Destinos.ContainsKey(rol);
 
+        // Texto para mostrar en pantalla; un rol desconocido se devuelve tal cual
+        public static string NombreLegible(string rol) => rol switch
+        {
+            SuperAdmin => "Super administrador",
+            Tecnico => "Técnico",
+            JefeEjecutor => "Jefe ejecutor",
+            Solicitante => "Solicitante",
+            JefeAreaSolicitante => "Jefe de área",
+            JefeOficina => "Jefe de oficina",
+            SubdirAdmin => "Subdirector administrativo",
+            Finanzas => "Finanzas",
+            _ => rol
+        };
+
         // Devuelve el nombre oficial del rol sin importar mayúsculas ni espacios, o vacío si no se reconoce
         public static string Normalizar(string? rol)
         {

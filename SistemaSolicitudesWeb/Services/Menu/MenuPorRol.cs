@@ -1,0 +1,35 @@
+using SistemaSolicitudesWeb.Constantes;
+
+namespace SistemaSolicitudesWeb.Services.Menu
+{
+    // Icono es la clase de Bootstrap Icons (bi-...)
+    public sealed record OpcionMenu(string Texto, string Icono, string Controlador, string Accion);
+
+    public sealed record MenuRol(IReadOnlyList<OpcionMenu> Opciones, bool Buscador);
+
+    // Menú lateral de cada rol. "Cerrar sesión" no va aquí: el layout lo dibuja como formulario POST.
+    // Una opción solo se declara cuando su acción existe; las de cada rol llegan con su pantalla.
+    public static class MenuPorRol
+    {
+        private static readonly OpcionMenu CambiarContrasena =
+            new("Cambiar contraseña", "bi-key-fill", "Cuenta", "CambiarContraseña");
+
+        private static readonly OpcionMenu[] OpcionesSuperAdmin =
+        {
+            new("Inicio", "bi-house-door-fill", "Admin", "DashBoardPrincipal"),
+            new("Solicitudes", "bi-file-text-fill", "Admin", "Solicitudes"),
+            new("Órdenes de Trabajo", "bi-receipt-cutoff", "Admin", "Ordenes")
+        };
+
+        public static MenuRol Para(string rol, bool debeCambiarContrasena)
+        {
+            // Con contraseña temporal el middleware rechaza todo lo demás: no se ofrecen enlaces que no pueden usarse
+            if (debeCambiarContrasena)
+                return new MenuRol(new[] { CambiarContrasena }, Buscador: false);
+
+            return rol == Roles.SuperAdmin
+                ? new MenuRol(OpcionesSuperAdmin.Append(CambiarContrasena).ToArray(), Buscador: true)
+                : new MenuRol(new[] { CambiarContrasena }, Buscador: false);
+        }
+    }
+}

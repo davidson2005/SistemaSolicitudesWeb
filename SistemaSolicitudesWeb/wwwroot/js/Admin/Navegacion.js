@@ -67,6 +67,15 @@
                 return;
             }
 
+            // Contraseña temporal: solo puede cambiarla
+            if (resp.status === 403) {
+                const datos = await resp.clone().json().catch(() => null);
+                if (datos && datos.cambiarContrasena === true) {
+                    window.location.href = apiClient.urlCambiarContrasena();
+                    return;
+                }
+            }
+
             if (!resp.ok) {
                 mostrarError(resp.status === 404
                     ? 'Esta sección todavía no está disponible.'

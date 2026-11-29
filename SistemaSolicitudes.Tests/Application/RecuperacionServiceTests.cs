@@ -68,7 +68,7 @@ namespace SistemaSolicitudes.Tests.Application
             var reloj = new RelojMovible();
             var intentos = new IntentosLoginService(new MemoryCache(new MemoryCacheOptions()));
             var origen = new OrigenDePrueba();
-            return new Escenario(new RecuperacionService(c, reloj, new HasherDePrueba(), intentos, correo, origen, new GeneradorDePrueba()), c, correo, reloj, intentos, origen);
+            return new Escenario(new RecuperacionService(c, reloj, new HasherDePrueba(), intentos, correo, origen, new GeneradorDePrueba(), TimeSpan.Zero), c, correo, reloj, intentos, origen);
         }
 
         private static Usuario Persona(int id, string correo, int rolId, bool activo = true) => new()
@@ -77,6 +77,22 @@ namespace SistemaSolicitudes.Tests.Application
         };
 
         // ---------- Solicitar ----------
+
+        // Si el correo existe se escribe en la base y si no, no: ambas peticiones tardan lo mismo para no delatar si la cuenta existe
+        [Theory]
+        [InlineData(Correo)]
+        [InlineData("nadie@t.mx")]
+        public async Task PedirElEnlaceTardaAlMenosElPisoExistaONoElCorreo(string correo)
+        {
+            var e = Preparar();
+            var piso = TimeSpan.FromMilliseconds(150);
+            var servicio = new RecuperacionService(e.Contexto, new RelojMovible(), new HasherDePrueba(), e.Intentos, e.Correo, e.Origen, new GeneradorDePrueba(), piso);
+
+            var inicio = System.Diagnostics.Stopwatch.GetTimestamp();
+            await servicio.SolicitarAsync(correo);
+
+            Assert.True(System.Diagnostics.Stopwatch.GetElapsedTime(inicio) >= piso - TimeSpan.FromMilliseconds(20));
+        }
 
         [Fact]
         public async Task PedirElEnlaceGuardaLaPeticionSinElTokenYAvisaAlServicioDeEnvios()
@@ -301,6 +317,48 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Equal((EntidadBitacora.Usuario, "5", AccionBitacora.ContrasenaRecuperada, 5), (registro.Entidad, registro.Clave, registro.Accion, registro.UsuarioId));
         }
 
+        private sealed class IntentosQueFallan : IIntentosLoginService
+        {
+            public TimeSpan? TiempoBloqueoRestante(string correo, string ambito = IIntentosLoginService.AmbitoLogin) => throw new InvalidOperationException("sin memoria");
+            public bool RegistrarFallo(string correo, string ambito = IIntentosLoginService.AmbitoLogin) => throw new InvalidOperationException("sin memoria");
+            public void Reiniciar(string correo, string ambito = IIntentosLoginService.AmbitoLogin) { }
+        }
+
+        private sealed class GeneradorQueFalla : IGeneradorTokenRecuperacion
+        {
+            public string Derivar(byte[] nonce) => throw new InvalidOperationException("falta la clave");
+        }
+
+        // Esta rama solo corre con cuentas que existen: cualquier fallo que llegara como 500 delataría cuáles son, y tampoco debe saltarse el piso
+        // de duración. Se prueba con un fallo de guardado de la base, uno inesperado y uno del generador de tokens
+        [Theory]
+        [InlineData("db")]
+        [InlineData("inesperado")]
+        [InlineData("generador")]
+        [InlineData("limite")]
+        public async Task SiFallaLaRamaDeLaCuentaExistenteSeResponde_IgualConElPisoYSinAvisarAlServicioDeEnvios(string fallo)
+        {
+            var falla = new ContextoQueFalla(BaseDePrueba.Opciones());
+            falla.Roles.Add(new Rol { Id = 3, RolNombre = Rol.Solicitante });
+            falla.Usuarios.Add(Persona(5, Correo, 3));
+            falla.SaveChanges();
+            var correo = new CorreoDePrueba();
+            var piso = TimeSpan.FromMilliseconds(150);
+            var servicio = new RecuperacionService(falla, new RelojMovible(), new HasherDePrueba(), new IntentosLoginService(new MemoryCache(new MemoryCacheOptions())), correo,
+                new OrigenDePrueba(), fallo == "generador" ? new GeneradorQueFalla() : new GeneradorDePrueba(), piso);
+            if (fallo == "limite")
+                servicio = new RecuperacionService(falla, new RelojMovible(), new HasherDePrueba(), new IntentosQueFallan(), correo, new OrigenDePrueba(), new GeneradorDePrueba(), piso);
+            if (fallo == "db") falla.Falla = new DbUpdateException();
+            if (fallo == "inesperado") falla.Falla = new InvalidOperationException("inesperado");
+
+            var inicio = System.Diagnostics.Stopwatch.GetTimestamp();
+            var resultado = await servicio.SolicitarAsync(Correo);
+
+            Assert.Equal(TipoError.Ninguno, resultado.Error);
+            Assert.Equal(0, correo.Despertares);
+            Assert.True(System.Diagnostics.Stopwatch.GetElapsedTime(inicio) >= piso - TimeSpan.FromMilliseconds(20));
+        }
+
         [Fact]
         public async Task DosUsosSimultaneosDelMismoEnlaceNoSePisan()
         {
@@ -309,7 +367,7 @@ namespace SistemaSolicitudes.Tests.Application
             falla.Usuarios.Add(Persona(5, Correo, 3));
             falla.SaveChanges();
             var servicio = new RecuperacionService(falla, new RelojMovible(), new HasherDePrueba(), new IntentosLoginService(new MemoryCache(new MemoryCacheOptions())), new CorreoDePrueba(),
-                new OrigenDePrueba(), new GeneradorDePrueba());
+                new OrigenDePrueba(), new GeneradorDePrueba(), TimeSpan.Zero);
             await servicio.SolicitarAsync(Correo);
             var token = new GeneradorDePrueba().Derivar((await falla.RestablecimientosContrasena.AsNoTracking().SingleAsync()).Nonce!);
             falla.Falla = new DbUpdateConcurrencyException();   // la otra petición usó el enlace entre la lectura y el guardado

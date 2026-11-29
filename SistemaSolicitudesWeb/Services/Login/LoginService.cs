@@ -12,7 +12,10 @@ namespace SistemaSolicitudesWeb.Services.Login
         // Vigencia de la sesión web: la misma del JWT que emite la API (RF-001)
         public static readonly TimeSpan DuracionSesion = TimeSpan.FromHours(3);
 
-        private const string MensajeCredencialesIncorrectas = "Correo, contraseña o rol incorrectos.";
+        // Claim que marca la sesión de quien entró con contraseña temporal (lo lee ContrasenaTemporalWeb)
+        public const string ClaimCambiarContrasena = "CambiarContrasena";
+
+        private const string MensajeCredencialesIncorrectas = "Correo o contraseña incorrectos.";
 
         private readonly IApiService _apiService;
         private readonly IHttpContextAccessor _httpContextAccessor;
@@ -23,13 +26,14 @@ namespace SistemaSolicitudesWeb.Services.Login
             _httpContextAccessor = httpContextAccessor;
         }
 
-        public async Task<ResultadoLogin> IniciarSesionAsync(string correo, string contrasena, string? rol, CancellationToken cancellationToken = default)
+        public async Task<ResultadoLogin> IniciarSesionAsync(string correo, string contrasena, CancellationToken cancellationToken = default)
         {
             var loginData = new
             {
                 Correo = correo,
                 Contrasena = contrasena,
-                Rol = rol?.Trim()
+                // El rol de cada usuario es único y lo da la API
+                Rol = (string?)null
             };
 
             // ApiService se encarga de la URL base, el JSON y los errores de conexión
@@ -79,6 +83,8 @@ namespace SistemaSolicitudesWeb.Services.Login
                 new Claim(ClaimTypes.Role, rolUsuario),
                 new Claim("JWToken", login.Token)
             };
+            if (login.DebeCambiarContrasena)
+                claims.Add(new Claim(ClaimCambiarContrasena, "1"));
 
             var identidad = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
             var propiedades = new AuthenticationProperties
@@ -93,7 +99,7 @@ namespace SistemaSolicitudesWeb.Services.Login
                 new ClaimsPrincipal(identidad),
                 propiedades);
 
-            return ResultadoLogin.Correcto(rolUsuario);
+            return ResultadoLogin.Correcto(rolUsuario, login.DebeCambiarContrasena);
         }
 
         public Task CerrarSesionAsync() =>

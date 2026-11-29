@@ -1,0 +1,30 @@
+@using SistemaSolicitudesWeb.ViewModels.CuentaViewModels
+@model RecuperarContrasenaViewModel
+@{
+    ViewData["Title"] = "Recuperar contraseña";
+    Layout = "Login/_VistaPrincipal";
+}
+
+<link rel="stylesheet" href="~/css/Cuenta/Cuenta.css" asp-append-version="true" />
+
+<section class="Cuenta-Tarjeta">
+    <h1 class="Cuenta-Titulo">¿Olvidaste tu contraseña?</h1>
+    <p class="Cuenta-Ayuda">Escribe tu correo institucional y te enviaremos un enlace para crear una contraseña nueva.</p>
+
+    @if (ViewData["Aviso"] is string aviso)
+    {
+        <div class="alert alert-success" role="status">@aviso</div>
+    }
+
+    <form asp-controller="Recuperacion" asp-action="RecuperarContraseña" method="post" novalidate>
+        <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+
+        <div class="Cuenta-Campo">
+            <label asp-for="Correo">Correo institucional</label>
+            <input asp-for="Correo" type="email" class="form-control" autocomplete="username" maxlength="256" required />
+        </div>
+
+        <button type="submit" class="btn Cuenta-Boton">Enviar enlace</button>
+        <p class="Cuenta-Ayuda"><a asp-controller="Login" asp-action="Index">Volver al inicio de sesión</a></p>
+    </form>
+</section>

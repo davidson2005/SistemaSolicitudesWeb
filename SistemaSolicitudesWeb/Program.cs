@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using SistemaSolicitudesWeb.Middleware;
 using SistemaSolicitudesWeb.Services.Api;
 using SistemaSolicitudesWeb.Services.Login;
 using System.Net.Http.Headers;
@@ -17,7 +18,8 @@ builder.Services.AddHttpClient<IApiService, ApiService>(client =>
         ?? throw new InvalidOperationException("Falta ApiSettings:BaseUrl en appsettings.");
     client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
     client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-    client.Timeout = TimeSpan.FromSeconds(30);
+    // Sin tope global: ApiService fija el tiempo de espera de cada llamada (consultas 30 s, proxy 120 s)
+    client.Timeout = Timeout.InfiniteTimeSpan;
 });
 
 // Inicio y cierre de sesión (habla con la API y maneja la cookie)
@@ -54,7 +56,7 @@ builder.Services.AddRateLimiter(options =>
     // Se regresa al formulario con el aviso en lugar de mostrar una página de error
     options.OnRejected = (contexto, _) =>
     {
-        contexto.HttpContext.Response.Redirect("/Login/Index?demasiadosIntentos=true");
+        contexto.HttpContext.Response.Redirect(LimiteDePeticiones.DestinoDeRechazo(contexto.HttpContext.Request.Path));
         return ValueTask.CompletedTask;
     };
 });
@@ -80,6 +82,8 @@ app.UseRateLimiter();
 // Middlewares en orden estricto
 app.UseAuthentication();
 app.UseAuthorization();
+// Con contraseña temporal solo se puede cambiarla (después de autenticar, antes de los controladores)
+app.UseMiddleware<ContrasenaTemporalWeb>();
 
 app.MapStaticAssets();
 

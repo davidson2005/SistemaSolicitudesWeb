@@ -1,0 +1,81 @@
+using Microsoft.AspNetCore.Mvc;
+using SistemaSolicitudesWeb.Constantes;
+using SistemaSolicitudesWeb.Controllers.Admin;
+using SistemaSolicitudesWeb.Services.Menu;
+
+namespace SistemaSolicitudes.Tests.Web
+{
+    public class MenuPorRolTests
+    {
+        private static readonly string[] TodosLosRoles =
+        {
+            Roles.SuperAdmin, Roles.Tecnico, Roles.JefeEjecutor, Roles.Solicitante,
+            Roles.JefeAreaSolicitante, Roles.JefeOficina, Roles.SubdirAdmin, Roles.Finanzas
+        };
+
+        [Fact]
+        public void TodosLosRolesPuedenCambiarSuContrasena()
+        {
+            foreach (var rol in TodosLosRoles)
+                Assert.Contains(MenuPorRol.Para(rol, false).Opciones, o => o.Controlador == "Cuenta" && o.Accion == "CambiarContraseña");
+        }
+
+        [Fact]
+        public void SuperAdminVeInicioSolicitudesOrdenesYBuscador()
+        {
+            var menu = MenuPorRol.Para(Roles.SuperAdmin, false);
+
+            Assert.True(menu.Buscador);
+            Assert.Equal(new[] { "Inicio", "Solicitudes", "Órdenes de Trabajo", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
+        }
+
+        [Fact]
+        public void LosRolesSinPantallaNoTienenBuscador()
+        {
+            foreach (var rol in TodosLosRoles.Where(r => r != Roles.SuperAdmin))
+                Assert.False(MenuPorRol.Para(rol, false).Buscador);
+        }
+
+        [Fact]
+        public void ConContrasenaTemporalSoloQuedaCambiarla()
+        {
+            foreach (var rol in TodosLosRoles)
+            {
+                var menu = MenuPorRol.Para(rol, debeCambiarContrasena: true);
+
+                Assert.False(menu.Buscador);
+                Assert.Equal("Cambiar contraseña", Assert.Single(menu.Opciones).Texto);
+            }
+        }
+
+        // Un enlace a una acción que no existe sería un 404 en el menú
+        [Fact]
+        public void NingunaOpcionApuntaAUnaAccionInexistente()
+        {
+            var ensamblado = typeof(AdminController).Assembly;
+
+            foreach (var rol in TodosLosRoles)
+            foreach (var opcion in MenuPorRol.Para(rol, false).Opciones)
+            {
+                var controlador = ensamblado.GetTypes().SingleOrDefault(t =>
+                    t.Name == opcion.Controlador + "Controller" && typeof(Controller).IsAssignableFrom(t));
+                Assert.True(controlador is not null, $"No existe {opcion.Controlador}Controller (rol {rol})");
+                Assert.True(controlador!.GetMethods().Any(m => m.IsPublic && m.Name == opcion.Accion),
+                    $"No existe {opcion.Controlador}.{opcion.Accion} (rol {rol})");
+            }
+        }
+
+        [Fact]
+        public void CadaRolTieneUnNombreLegibleDistintoDelTecnico()
+        {
+            foreach (var rol in TodosLosRoles)
+            {
+                var nombre = Roles.NombreLegible(rol);
+                Assert.NotEmpty(nombre);
+                Assert.NotEqual(rol, nombre);
+                Assert.DoesNotContain('_', nombre);
+            }
+            Assert.Equal("ROL_RARO", Roles.NombreLegible("ROL_RARO"));
+        }
+    }
+}

@@ -39,6 +39,14 @@
             <form asp-controller="Login" asp-action="Index" method="post" id="formLogin" novalidate>
                 @Html.AntiForgeryToken()
 
+                @if (ViewData["ContrasenaCambiada"] is true)
+                {
+                    <div class="alert alert-success Alerta-Login" role="status">
+                        <i class="bi bi-check-circle" aria-hidden="true"></i>
+                        <span>Contraseña actualizada, inicia sesión.</span>
+                    </div>
+                }
+
                 @if (erroresGenerales.Count > 0)
                 {
                     <div class="alert alert-danger alert-dismissible fade show Alerta-Login" role="alert" id="alertaLogin">
@@ -70,53 +78,8 @@
                     <span asp-validation-for="Password" class="text-danger Campo-Error"></span>
                 </div>
 
-                <div class="Campo-Grupo">
-                    <span class="Etiqueta" id="etiquetaRol">Selecciona tu Rol</span>
-                    <!-- value = Rol.RolNombre en la base (Constantes/Roles.cs) -->
-                    <div class="Roles" role="radiogroup" aria-labelledby="etiquetaRol">
-                        @* Solo se ofrecen los roles con pantalla (Roles.Destinos); los demás no podrían entrar *@
-                        @if (Roles.TienePantalla(Roles.Solicitante))
-                        {
-                            <label class="Rol">
-                                <input type="radio" asp-for="Rol" value="@Roles.Solicitante">
-                                <i class="bi bi-person"></i>
-                                <span>Usuario</span>
-                            </label>
-                        }
-                        @if (Roles.TienePantalla(Roles.Tecnico))
-                        {
-                            <label class="Rol">
-                                <input type="radio" asp-for="Rol" value="@Roles.Tecnico">
-                                <i class="bi bi-tools"></i>
-                                <span>Técnico</span>
-                            </label>
-                        }
-                        @if (Roles.TienePantalla(Roles.SuperAdmin))
-                        {
-                            <label class="Rol">
-                                <input type="radio" asp-for="Rol" value="@Roles.SuperAdmin">
-                                <i class="bi bi-shield"></i>
-                                <span>Admin</span>
-                            </label>
-                        }
-                        @if (Roles.TienePantalla(Roles.JefeEjecutor))
-                        {
-                            <label class="Rol">
-                                <input type="radio" asp-for="Rol" value="@Roles.JefeEjecutor">
-                                <i class="bi bi-clipboard"></i>
-                                <span>Jefe ejecutor</span>
-                            </label>
-                        }
-                    </div>
-                    <span asp-validation-for="Rol" class="text-danger Campo-Error"></span>
-                </div>
-
                 <div class="Fila-Opciones">
-                    <label class="Recordarme">
-                        <input type="checkbox" asp-for="Recordarme">
-                        <span>Recordarme</span>
-                    </label>
-                    <a asp-action="RecuperarContraseña" class="Olvide">¿Olvidaste tu contraseña?</a>
+                    <a asp-controller="Recuperacion" asp-action="RecuperarContraseña" class="Olvide">¿Olvidaste tu contraseña?</a>
                 </div>
 
                 <div class="Fila-Botones">

@@ -1,0 +1,62 @@
+/* Cambiar contraseña: una columna que cabe en teléfono, tableta y escritorio */
+.Cuenta-Tarjeta {
+    width: 100%;
+    max-width: 480px;
+    margin: 1.5rem auto;
+    padding: 1.5rem;
+    background-color: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.Cuenta-Titulo {
+    margin-bottom: 1rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.Cuenta-Campo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin-bottom: 1rem;
+
+    label {
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .form-control {
+        min-height: 44px;
+    }
+}
+
+.Cuenta-Ayuda {
+    margin: 0.25rem 0 0;
+    font-size: 0.78rem;
+    color: #4b5563;
+}
+
+.Cuenta-Boton {
+    width: 100%;
+    min-height: 44px;
+    font-weight: 600;
+    color: #fff;
+    background-color: var(--navy, #1b365d);
+}
+
+.Cuenta-Boton:hover {
+    color: #fff;
+    opacity: 0.9;
+}
+
+.validation-summary-valid {
+    display: none;
+}
+
+@media (max-width: 480px) {
+    .Cuenta-Tarjeta {
+        margin: 0.75rem auto;
+        padding: 1rem;
+    }
+}

@@ -1,0 +1,46 @@
+@using SistemaSolicitudesWeb.Services.Login
+@using SistemaSolicitudesWeb.ViewModels.CuentaViewModels
+@model CambiarContrasenaViewModel
+@{
+    ViewBag.Title = "Cambiar contraseña";
+    var esTemporal = User.HasClaim(c => c.Type == LoginService.ClaimCambiarContrasena);
+}
+
+<link rel="stylesheet" href="~/css/Cuenta/Cuenta.css" asp-append-version="true" />
+
+<section class="Cuenta-Tarjeta">
+    <h1 class="Cuenta-Titulo">Cambiar contraseña</h1>
+
+    @if (esTemporal)
+    {
+        <div class="alert alert-warning" role="alert">
+            Tu contraseña es temporal. Debes cambiarla para usar el sistema.
+        </div>
+    }
+
+    <!-- Formulario normal: funciona sin JavaScript. El tag helper agrega el token antiforgery -->
+    <form asp-controller="Cuenta" asp-action="CambiarContraseña" method="post" novalidate>
+        <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+
+        <div class="Cuenta-Campo">
+            <label asp-for="ContrasenaActual">Contraseña actual</label>
+            <input asp-for="ContrasenaActual" class="form-control" autocomplete="current-password" required />
+        </div>
+
+        <div class="Cuenta-Campo">
+            <label asp-for="ContrasenaNueva">Contraseña nueva</label>
+            <input asp-for="ContrasenaNueva" class="form-control" autocomplete="new-password"
+                   minlength="@CambiarContrasenaViewModel.Minimo" maxlength="@CambiarContrasenaViewModel.Maximo" required />
+            <small class="Cuenta-Ayuda">De 8 a 256 caracteres.</small>
+        </div>
+
+        <div class="Cuenta-Campo">
+            <label asp-for="Confirmacion">Confirmar contraseña nueva</label>
+            <input asp-for="Confirmacion" class="form-control" autocomplete="new-password"
+                   minlength="@CambiarContrasenaViewModel.Minimo" maxlength="@CambiarContrasenaViewModel.Maximo" required />
+        </div>
+
+        <button type="submit" class="btn Cuenta-Boton">Cambiar contraseña</button>
+        <p class="Cuenta-Ayuda">Al cambiarla se cerrará tu sesión y tendrás que entrar de nuevo.</p>
+    </form>
+</section>
