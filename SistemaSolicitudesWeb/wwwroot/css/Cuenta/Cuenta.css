@@ -1,8 +1,9 @@
 /* Cambiar contraseña: una columna que cabe en teléfono, tableta y escritorio */
 .Cuenta-Tarjeta {
-    width: 100%;
+    /* Con margen a los lados: en las pantallas anónimas no hay otro contenedor con relleno */
+    width: calc(100% - 2rem);
     max-width: 480px;
-    margin: 1.5rem auto;
+    margin: 2rem auto;
     padding: 1.5rem;
     background-color: #fff;
     border-radius: 12px;
@@ -31,6 +32,10 @@
     }
 }
 
+.Cuenta-Tarjeta > .Cuenta-Ayuda:first-of-type {
+    margin-bottom: 1rem;
+}
+
 .Cuenta-Ayuda {
     margin: 0.25rem 0 0;
     font-size: 0.78rem;
@@ -56,7 +61,8 @@
 
 @media (max-width: 480px) {
     .Cuenta-Tarjeta {
-        margin: 0.75rem auto;
+        width: calc(100% - 1.5rem);
+        margin: 1rem auto;
         padding: 1rem;
     }
 }

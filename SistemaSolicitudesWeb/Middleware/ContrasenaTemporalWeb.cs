@@ -8,13 +8,12 @@ namespace SistemaSolicitudesWeb.Middleware
     {
         private const string RutaCambio = "/Cuenta/CambiarContraseña";
 
-        // Rutas que siguen disponibles: cambiar la contraseña, salir y los archivos que usan esas páginas
+        // Rutas que siguen disponibles: cambiar la contraseña y salir. Los archivos estáticos (css, js, lib) no pasan por aquí:
+        // UseStaticFiles los sirve antes en el pipeline y responde sin llegar a este middleware
         private static readonly string[] RutasPermitidas =
         {
-            RutaCambio, "/Login/CerrarSesion", "/Login/Index", "/favicon.ico"
+            RutaCambio, "/Login/CerrarSesion", "/Login/Index"
         };
-
-        private static readonly string[] PrefijosEstaticos = { "/css/", "/js/", "/lib/", "/img/" };
 
         private readonly RequestDelegate _siguiente;
 
@@ -49,15 +48,11 @@ namespace SistemaSolicitudesWeb.Middleware
             contexto.Response.Redirect(new PathString(RutaCambio).ToUriComponent());
         }
 
+        // Coincidencia exacta: no hay prefijos ni comodines que un controlador futuro pueda aprovechar
         private static bool EstaPermitida(string ruta)
         {
-            // Request.Path ya viene decodificado: "/js/..%2FAdmin" llega como "/js/../Admin" y no debe pasar por su prefijo
-            if (ruta.Contains("..", StringComparison.Ordinal)) return false;
-
             var limpia = ruta.TrimEnd('/');
-            return RutasPermitidas.Any(r => r.Equals(limpia, StringComparison.OrdinalIgnoreCase))
-                // Solo archivos (con extensión): un controlador futuro llamado Js, Css, Lib o Img no se salta el bloqueo
-                || (Path.HasExtension(ruta) && PrefijosEstaticos.Any(p => ruta.StartsWith(p, StringComparison.OrdinalIgnoreCase)));
+            return RutasPermitidas.Any(r => r.Equals(limpia, StringComparison.OrdinalIgnoreCase));
         }
 
         // Navegacion.js y apiClient.js piden con fetch: una redirección a una página las confundiría con sesión vencida

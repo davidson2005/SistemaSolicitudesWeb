@@ -31,11 +31,7 @@ namespace SistemaSolicitudes.Tests.Web
         [InlineData("/cuenta/cambiarcontraseña/")]
         [InlineData("/Login/CerrarSesion")]
         [InlineData("/Login/Index")]
-        [InlineData("/js/apiClient.js")]
-        [InlineData("/css/Cuenta/Cuenta.css")]
-        [InlineData("/lib/bootstrap/dist/css/bootstrap.min.css")]
-        [InlineData("/favicon.ico")]
-        public async Task ConContrasenaTemporalDejaPasarSoloLoNecesarioParaCambiarla(string ruta)
+        public async Task ConContrasenaTemporalDejaPasarSoloCambiarLaYSalir(string ruta)
         {
             var (_, siguio) = await Llamar(ruta, temporal: true);
             Assert.True(siguio);
@@ -45,15 +41,9 @@ namespace SistemaSolicitudes.Tests.Web
         [InlineData("/Admin/Solicitudes")]
         [InlineData("/Proxy/Ordenes")]
         [InlineData("/Cuenta/Otra")]
-        [InlineData("/js/../Admin/Solicitudes")]
-        [InlineData("/css/../Proxy/Ordenes")]
-        [InlineData("/js/Admin")]
-        [InlineData("/js/../Admin/Solicitudes.json")]
-        [InlineData("/js/..\\Admin/Solicitudes.json")]
-        [InlineData("/js/..")]
-        [InlineData("/js/x.js/..")]
-        [InlineData("/css/../Proxy/Ordenes.json")]
-        [InlineData("/lib/Proxy/Ordenes")]
+        [InlineData("/Cuenta/../Admin/Solicitudes")]
+        [InlineData("/Cuenta/CambiarContraseña/../../Admin/Solicitudes")]
+        [InlineData("/Cuenta/CambiarContraseñaX")]
         [InlineData("/")]
         public async Task ConContrasenaTemporalElNavegadorVaARCambiarla(string ruta)
         {
