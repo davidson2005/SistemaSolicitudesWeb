@@ -44,6 +44,9 @@ namespace SistemaSolicitudes.Tests.Web
         [InlineData("/Cuenta/../Admin/Solicitudes")]
         [InlineData("/Cuenta/CambiarContraseña/../../Admin/Solicitudes")]
         [InlineData("/Cuenta/CambiarContraseñaX")]
+        [InlineData("/css/no-existe.css")]
+        [InlineData("/js/x.js")]
+        [InlineData("/Lib/x.css")]
         [InlineData("/")]
         public async Task ConContrasenaTemporalElNavegadorVaARCambiarla(string ruta)
         {

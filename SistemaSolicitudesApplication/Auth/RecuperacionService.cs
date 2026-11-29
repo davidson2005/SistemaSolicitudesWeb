@@ -81,8 +81,9 @@ namespace SistemaSolicitudesApplication.Auth
         private const string AmbitoRecuperacion = "recuperacion";
         private const string MensajeEnlaceInvalido = "El enlace no es válido o ya venció. Pide uno nuevo.";
         private const int MaximoToken = 200;
-        // Si el correo existe se escribe en la base y si no, no: sin un piso de duración, la diferencia de tiempo delataría si la cuenta existe
-        private static readonly TimeSpan DuracionMinimaPorOmision = TimeSpan.FromMilliseconds(300);
+        // Si el correo existe se escribe en la base y si no, no: sin un piso de duración, la diferencia de tiempo delataría si la cuenta existe.
+        // Una escritura normal tarda decenas de milisegundos; 600 ms deja margen para que bajo carga la rama existente no lo rebase
+        private static readonly TimeSpan DuracionMinimaPorOmision = TimeSpan.FromMilliseconds(600);
 
         private readonly IAplicacionDbContext _context;
         private readonly TimeProvider _reloj;
@@ -113,12 +114,17 @@ namespace SistemaSolicitudesApplication.Auth
         public async Task<ResultadoServicio> SolicitarAsync(string? correo)
         {
             var inicio = Stopwatch.GetTimestamp();
-            var resultado = await SolicitarSinPisoAsync(correo);
-
-            var falta = _duracionMinima - Stopwatch.GetElapsedTime(inicio);
-            if (falta > TimeSpan.Zero)
-                await Task.Delay(falta);
-            return resultado;
+            try
+            {
+                return await SolicitarSinPisoAsync(correo);
+            }
+            finally
+            {
+                // También si algo lanza: la respuesta no puede tardar menos solo en ese camino
+                var falta = _duracionMinima - Stopwatch.GetElapsedTime(inicio);
+                if (falta > TimeSpan.Zero)
+                    await Task.Delay(falta);
+            }
         }
 
         private async Task<ResultadoServicio> SolicitarSinPisoAsync(string? correo)
@@ -134,12 +140,13 @@ namespace SistemaSolicitudesApplication.Auth
             // Máximo 5 peticiones por correo desde la misma IP en 15 minutos: nadie puede llenar el buzón de otro desde un solo lugar, y quien
             // lo intente solo se bloquea a sí mismo (la persona que pide su propio enlace desde otra IP no se ve afectada). Solo cuentan los
             // correos que existen (así la memoria no crece con direcciones inventadas). Al pasarse, no se manda nada y se responde igual
+            RestablecimientoContrasena? peticion = null;
+            var guardada = false;
             try
             {
-                var clave = ClaveDeLimite(usuario.Correo);
-                if (_intentos.TiempoBloqueoRestante(clave, AmbitoRecuperacion) is not null)
+                // Comprobar y registrar el intento en un solo paso: dos peticiones simultáneas no pueden pasar ambas el límite
+                if (!_intentos.TryRegistrarSiLibre(ClaveDeLimite(usuario.Correo), AmbitoRecuperacion))
                     return ResultadoServicio.Ok();
-                _intentos.RegistrarFallo(clave, AmbitoRecuperacion);
 
                 // Los enlaces anteriores siguen sirviendo hasta que uno se use: si cada petición matara al anterior, cualquiera podría anular
                 // el enlace que la persona está a punto de abrir
@@ -147,15 +154,33 @@ namespace SistemaSolicitudesApplication.Auth
 
                 // Se guarda la petición y el servicio de envíos la manda (y la reintenta, aunque la API se reinicie): el correo se arma al mandarlo
                 var nonce = RandomNumberGenerator.GetBytes(RestablecimientoContrasena.BytesDelNonce);
-                _context.RestablecimientosContrasena.Add(RestablecimientoContrasena.Crear(usuario.Id, Huella(_generador.Derivar(nonce)), ahora, nonce));
+                peticion = RestablecimientoContrasena.Crear(usuario.Id, Huella(_generador.Derivar(nonce)), ahora, nonce);
+                _context.RestablecimientosContrasena.Add(peticion);
                 await _context.SaveChangesAsync();
-                _correo.Despertar();
+                guardada = true;
             }
             catch (Exception ex)
             {
                 // Esta rama solo corre con cuentas que existen: un 500 aquí delataría cuáles son. Se responde igual (y SolicitarAsync aplica el
                 // piso de duración); quien no recibe el correo lo pide de nuevo
                 _logger?.LogError(ex, "No se pudo registrar la petición de recuperación de contraseña del usuario {UsuarioId}", usuario.Id);
+                // Quitar una entidad que sigue en estado Added la deja fuera del contexto: un guardado posterior del mismo scope no la reintenta.
+                // Solo si el guardado falló: ya guardada la entidad no es Added y quitarla la borraría en el siguiente guardado
+                if (!guardada && peticion is not null)
+                    _context.RestablecimientosContrasena.Remove(peticion);
+            }
+
+            if (guardada)
+            {
+                try
+                {
+                    _correo.Despertar();
+                }
+                catch (Exception ex)
+                {
+                    // La petición ya está guardada y el servicio de envíos la toma en su siguiente vuelta
+                    _logger?.LogError(ex, "No se pudo avisar al servicio de envíos de la recuperación del usuario {UsuarioId}", usuario.Id);
+                }
             }
             return ResultadoServicio.Ok();
         }

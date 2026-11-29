@@ -85,6 +85,8 @@ app.UseAuthorization();
 // Con contraseña temporal solo se puede cambiarla (después de autenticar, antes de los controladores)
 app.UseMiddleware<ContrasenaTemporalWeb>();
 
+// Todo asset (css, js, lib, favicon) debe ser un archivo físico de wwwroot: UseStaticFiles lo sirve antes de ContrasenaTemporalWeb.
+// Un asset que existiera solo como endpoint de MapStaticAssets (después del middleware) quedaría bloqueado para quien tiene contraseña temporal
 app.MapStaticAssets();
 
 app.MapControllerRoute(

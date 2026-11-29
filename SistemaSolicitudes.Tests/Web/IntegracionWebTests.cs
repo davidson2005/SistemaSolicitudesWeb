@@ -102,6 +102,22 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         }
 
+        // Un estático que no existe no cuela por el prefijo: sin archivo, UseStaticFiles no responde y el bloqueo aplica
+        [Theory]
+        [InlineData("/css/no-existe.css")]
+        [InlineData("/js/no-existe.js")]
+        [InlineData("/lib/no-existe/x.css")]
+        public async Task ConContrasenaTemporalUnEstaticoQueNoExisteNoSeSalta(string ruta)
+        {
+            await using var web = new WebDePrueba(conSesionTemporal: true);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync(ruta);
+
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+            Assert.Equal("/Cuenta/CambiarContrase%C3%B1a", respuesta.Headers.Location!.OriginalString);
+        }
+
         [Fact]
         public async Task ConContrasenaTemporalLasPantallasVanACambiarlaYElJavaScriptRecibe403()
         {
@@ -131,6 +147,18 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
             Assert.Contains("Tu contraseña es temporal", System.Net.WebUtility.HtmlDecode(html));
             Assert.DoesNotContain("Admin/Solicitudes", html);
+        }
+
+        // Los controladores se activan con lo que registra Program.cs (incluido el parámetro opcional del proxy)
+        [Fact]
+        public async Task LosControladoresSeActivanConElContenedorRealDeLaWeb()
+        {
+            await using var web = new WebDePrueba();
+            using var alcance = web.Services.CreateScope();
+
+            Assert.NotNull(ActivatorUtilities.CreateInstance<SistemaSolicitudesWeb.Controllers.Proxy.ProxyController>(alcance.ServiceProvider));
+            Assert.NotNull(ActivatorUtilities.CreateInstance<SistemaSolicitudesWeb.Controllers.Cuenta.CuentaController>(alcance.ServiceProvider));
+            Assert.NotNull(ActivatorUtilities.CreateInstance<SistemaSolicitudesWeb.Controllers.Cuenta.RecuperacionController>(alcance.ServiceProvider));
         }
 
         // ---- Restablecer: el token no debe quedar en caché ni salir por Referer (con el pipeline real) ----

@@ -262,6 +262,12 @@ html, body {
 
     .Notificaciones {
         position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        /* Área táctil mínima de 40 px */
+        min-width: 40px;
+        min-height: 40px;
         border: none;
         background: transparent;
         font-size: 1.2rem;
@@ -436,4 +442,11 @@ html, body {
     .menu-abierto-movil .Fondo-Menu {
         display: block;
     }
+}
+
+/* Botones de paginación: área táctil mínima de 40 px */
+#btnPaginaAnterior,
+#btnPaginaSiguiente {
+    min-width: 40px;
+    min-height: 40px;
 }

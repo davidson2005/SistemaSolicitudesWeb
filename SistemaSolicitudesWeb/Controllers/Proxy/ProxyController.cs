@@ -74,8 +74,10 @@ namespace SistemaSolicitudesWeb.Controllers.Proxy
             // Son datos de una cuenta: no se guardan en cachés, y el navegador no adivina otro tipo (evidencias subidas por usuarios)
             Response.Headers.CacheControl = "no-store";
             Response.Headers["X-Content-Type-Options"] = "nosniff";
-            // Igual que la API en sus archivos: nada de lo que llegue aquí puede ejecutar scripts ni cargar recursos con el origen de la aplicación
-            Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
+            // Igual que la API en sus archivos: nada de lo que llegue aquí puede ejecutar scripts ni cargar recursos con el origen de la aplicación.
+            // Un PDF es la excepción: no ejecuta nada en el origen de la página y "sandbox" rompe el visor de PDF del navegador
+            if (!string.Equals(Response.ContentType?.Split(';')[0].Trim(), "application/pdf", StringComparison.OrdinalIgnoreCase))
+                Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
 
             // Los 120 s de ReenviarAsync llegan hasta los encabezados; la copia del cuerpo tiene su propio tope para que
             // una descarga colgada no deje la conexión abierta sin límite

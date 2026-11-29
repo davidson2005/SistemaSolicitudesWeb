@@ -25,6 +25,13 @@ namespace SistemaSolicitudes.Tests.Application
             public void Despertar() => Despertares++;
         }
 
+        private sealed class CorreoQueFallaAlDespertar : ICorreoSaliente
+        {
+            public bool Habilitado => true;
+            public string? UrlRestablecer => "https://app.t.mx/Restablecer#token={token}";
+            public void Despertar() => throw new SemaphoreFullException();
+        }
+
         // Un token reconocible que se calcula del nonce, como lo haría la clave del servidor
         internal sealed class GeneradorDePrueba : IGeneradorTokenRecuperacion
         {
@@ -321,6 +328,7 @@ namespace SistemaSolicitudes.Tests.Application
         {
             public TimeSpan? TiempoBloqueoRestante(string correo, string ambito = IIntentosLoginService.AmbitoLogin) => throw new InvalidOperationException("sin memoria");
             public bool RegistrarFallo(string correo, string ambito = IIntentosLoginService.AmbitoLogin) => throw new InvalidOperationException("sin memoria");
+            public bool TryRegistrarSiLibre(string correo, string ambito = IIntentosLoginService.AmbitoLogin) => throw new InvalidOperationException("sin memoria");
             public void Reiniciar(string correo, string ambito = IIntentosLoginService.AmbitoLogin) { }
         }
 
@@ -357,6 +365,26 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Equal(TipoError.Ninguno, resultado.Error);
             Assert.Equal(0, correo.Despertares);
             Assert.True(System.Diagnostics.Stopwatch.GetElapsedTime(inicio) >= piso - TimeSpan.FromMilliseconds(20));
+            // La petición que no se pudo guardar no se queda pendiente en el contexto (en "limite" y "generador" nunca se llega a agregar)
+            Assert.DoesNotContain(falla.ChangeTracker.Entries<RestablecimientoContrasena>(), e => e.State == Microsoft.EntityFrameworkCore.EntityState.Added);
+        }
+
+        // Si avisar al servicio de envíos falla, la petición ya está guardada: se responde igual y no se borra en un guardado posterior
+        [Fact]
+        public async Task SiFallaAvisarAlServicioDeEnviosLaPeticionGuardadaSeConserva()
+        {
+            var c = BaseDePrueba.Nueva();
+            c.Roles.Add(new Rol { Id = 3, RolNombre = Rol.Solicitante });
+            c.Usuarios.Add(Persona(5, Correo, 3));
+            c.SaveChanges();
+            var servicio = new RecuperacionService(c, new RelojMovible(), new HasherDePrueba(), new IntentosLoginService(new MemoryCache(new MemoryCacheOptions())),
+                new CorreoQueFallaAlDespertar(), new OrigenDePrueba(), new GeneradorDePrueba(), TimeSpan.Zero);
+
+            var resultado = await servicio.SolicitarAsync(Correo);
+            await c.SaveChangesAsync();   // un guardado posterior del mismo scope no debe borrarla
+
+            Assert.Equal(TipoError.Ninguno, resultado.Error);
+            Assert.Equal(1, await c.RestablecimientosContrasena.CountAsync());
         }
 
         [Fact]

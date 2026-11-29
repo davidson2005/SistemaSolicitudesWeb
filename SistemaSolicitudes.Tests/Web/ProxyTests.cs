@@ -165,6 +165,25 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal("default-src 'none'; sandbox", contexto.Response.Headers.ContentSecurityPolicy.ToString());
         }
 
+        // Un PDF no lleva CSP: "sandbox" rompe el visor de PDF del navegador y el PDF no ejecuta nada en el origen de la página
+        [Theory]
+        [InlineData("application/pdf")]
+        [InlineData("application/pdf; charset=binary")]
+        [InlineData("Application/PDF")]
+        public async Task UnPdfNoLlevaPoliticaDeSandbox(string tipo)
+        {
+            var (controlador, api, _, contexto) = Crear();
+            api.RespuestaCruda = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(Encoding.ASCII.GetBytes("%PDF-1.7")) { Headers = { ContentType = MediaTypeHeaderValue.Parse(tipo) } }
+            };
+
+            await controlador.Reenviar("Reportes/Ordenes", CancellationToken.None);
+
+            Assert.False(contexto.Response.Headers.ContainsKey("Content-Security-Policy"));
+            Assert.Equal("nosniff", contexto.Response.Headers["X-Content-Type-Options"].ToString());
+        }
+
         // ASP.NET crea los controladores con ActivatorUtilities: el tope de copia opcional no debe impedir la activación
         [Fact]
         public void ElControladorSeActivaConLoQueRegistraLaAplicacion()

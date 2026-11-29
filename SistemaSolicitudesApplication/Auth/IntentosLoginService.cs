@@ -16,6 +16,10 @@ namespace SistemaSolicitudesApplication.Auth
         // Suma un intento fallido; devuelve true si con este el correo quedó bloqueado
         bool RegistrarFallo(string correo, string ambito = AmbitoLogin);
 
+        // Comprueba que el correo no esté bloqueado y, si no lo está, cuenta un intento, todo en un solo paso (dos peticiones simultáneas
+        // no pueden pasar ambas el límite). Devuelve false, sin contar nada, si ya estaba bloqueado
+        bool TryRegistrarSiLibre(string correo, string ambito = AmbitoLogin);
+
         // Intento correcto: se olvidan los intentos fallidos
         void Reiniciar(string correo, string ambito = AmbitoLogin);
     }
@@ -85,6 +89,18 @@ namespace SistemaSolicitudesApplication.Auth
 
                 registro.BloqueadoHasta = DateTimeOffset.UtcNow + DuracionBloqueo;
                 _cache.Set(clave, registro, DuracionBloqueo);
+                return true;
+            }
+        }
+
+        public bool TryRegistrarSiLibre(string correo, string ambito = IIntentosLoginService.AmbitoLogin)
+        {
+            // El candado es reentrante: las dos llamadas siguientes lo vuelven a tomar sin problema
+            lock (_candado)
+            {
+                if (TiempoBloqueoRestante(correo, ambito) is not null)
+                    return false;
+                RegistrarFallo(correo, ambito);
                 return true;
             }
         }
