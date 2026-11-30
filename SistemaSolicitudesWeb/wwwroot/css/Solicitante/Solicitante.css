@@ -169,6 +169,16 @@
     dd { margin: 0; overflow-wrap: anywhere; }
 }
 
+/* En teléfono la etiqueta va sobre su valor: con dos columnas, una etiqueta larga ("Interna o externa") deja al valor en unas pocas letras */
+@media (max-width: 30rem) {
+    .Sol-Detalle {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    .Sol-Detalle dt { margin-block-start: 0.6rem; }
+}
+
 /* Angosto: cada fila es una tarjeta y los encabezados salen de data-etiqueta */
 @container sol-tabla (inline-size < 40rem) {
     .Sol-Tabla table,
