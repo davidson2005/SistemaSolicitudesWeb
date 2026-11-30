@@ -34,6 +34,13 @@ namespace SistemaSolicitudesWeb.Services.Menu
             new("Nueva solicitud", "bi-plus-circle", "JefeArea", "NuevaSolicitud")
         };
 
+        private static readonly OpcionMenu[] OpcionesJefeOficina =
+        {
+            new("Asignar técnico", "bi-person-check", "JefeOficina", "AsignarTecnico"),
+            new("Mi equipo", "bi-people", "JefeOficina", "MiEquipo"),
+            new("Terminadas", "bi-check2-circle", "JefeOficina", "Terminadas")
+        };
+
         public static MenuRol Para(string rol, bool debeCambiarContrasena)
         {
             // Con contraseña temporal el middleware rechaza todo lo demás: no se ofrecen enlaces que no pueden usarse
@@ -45,6 +52,7 @@ namespace SistemaSolicitudesWeb.Services.Menu
                 Roles.SuperAdmin => new MenuRol(OpcionesSuperAdmin.Append(CambiarContrasena).ToArray(), Buscador: true),
                 Roles.Solicitante => new MenuRol(OpcionesSolicitante.Append(CambiarContrasena).ToArray(), Buscador: false),
                 Roles.JefeAreaSolicitante => new MenuRol(OpcionesJefeArea.Append(CambiarContrasena).ToArray(), Buscador: false),
+                Roles.JefeOficina => new MenuRol(OpcionesJefeOficina.Append(CambiarContrasena).ToArray(), Buscador: false),
                 _ => new MenuRol(new[] { CambiarContrasena }, Buscador: false)
             };
         }

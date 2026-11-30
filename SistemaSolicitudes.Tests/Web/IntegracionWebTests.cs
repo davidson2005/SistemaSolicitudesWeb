@@ -355,6 +355,55 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
         }
 
+        // ---- Pantallas del jefe de oficina ----
+
+        [Theory]
+        [InlineData("/JefeOficina/AsignarTecnico")]
+        [InlineData("/JefeOficina/MiEquipo")]
+        [InlineData("/JefeOficina/Terminadas")]
+        public async Task UnJefeDeOficinaAbreSusPantallas(string ruta)
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.JefeOficina);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync(ruta);
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        }
+
+        [Theory]
+        [InlineData("/Admin/Solicitudes")]
+        [InlineData("/Solicitante/MisSolicitudes")]
+        [InlineData("/JefeArea/PorAprobar")]
+        public async Task UnJefeDeOficinaNoEntraALasPantallasDeOtrosRoles(string ruta)
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.JefeOficina);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync(ruta);
+
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+            Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
+        }
+
+        [Theory]
+        [InlineData(Roles.Solicitante, "/JefeOficina/AsignarTecnico")]
+        [InlineData(Roles.Solicitante, "/JefeOficina/MiEquipo")]
+        [InlineData(Roles.Solicitante, "/JefeOficina/Terminadas")]
+        [InlineData(Roles.JefeAreaSolicitante, "/JefeOficina/AsignarTecnico")]
+        [InlineData(Roles.JefeAreaSolicitante, "/JefeOficina/MiEquipo")]
+        [InlineData(Roles.JefeAreaSolicitante, "/JefeOficina/Terminadas")]
+        public async Task LosDemasRolesNoEntranALasPantallasDelJefeDeOficina(string rol, string ruta)
+        {
+            await using var web = new WebDePrueba(rolConSesion: rol);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync(ruta);
+
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+            Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
+        }
+
         // Nueva solicitud es la pantalla del solicitante, compartida con el jefe de área: al enviar, cada uno vuelve a su lista
         [Theory]
         [InlineData(Roles.JefeAreaSolicitante, "/JefeArea/NuevaSolicitud", "/JefeArea/Historial")]

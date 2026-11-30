@@ -4,6 +4,7 @@ using SistemaSolicitudesWeb.Constantes;
 using SistemaSolicitudesWeb.Controllers;
 using SistemaSolicitudesWeb.Controllers.Admin;
 using SistemaSolicitudesWeb.Controllers.JefeArea;
+using SistemaSolicitudesWeb.Controllers.JefeOficina;
 using SistemaSolicitudesWeb.Controllers.Solicitante;
 using SistemaSolicitudesWeb.Services.Menu;
 
@@ -81,6 +82,33 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.True(typeof(ControladorPantalla).IsAssignableFrom(controlador));
             var autorizacion = Assert.Single(controlador.GetCustomAttributes(typeof(AuthorizeAttribute), true).Cast<AuthorizeAttribute>());
             Assert.Equal(Roles.JefeAreaSolicitante, autorizacion.Roles);
+        }
+
+        [Fact]
+        public void ElJefeDeOficinaVeAsignarMiEquipoTerminadasYCambiarContrasenaSinBuscador()
+        {
+            var menu = MenuPorRol.Para(Roles.JefeOficina, false);
+
+            Assert.False(menu.Buscador);
+            Assert.Equal(new[] { "Asignar técnico", "Mi equipo", "Terminadas", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
+            Assert.Equal(("JefeOficina", "AsignarTecnico"), (menu.Opciones[0].Controlador, menu.Opciones[0].Accion));
+            Assert.Equal(("JefeOficina", "MiEquipo"), (menu.Opciones[1].Controlador, menu.Opciones[1].Accion));
+            Assert.Equal(("JefeOficina", "Terminadas"), (menu.Opciones[2].Controlador, menu.Opciones[2].Accion));
+        }
+
+        [Fact]
+        public void ElJefeDeOficinaTienePantallaYSuControladorExigeSoloEseRol()
+        {
+            Assert.True(Roles.TienePantalla(Roles.JefeOficina));
+            Assert.Equal(("AsignarTecnico", "JefeOficina"), Roles.Destinos[Roles.JefeOficina]);
+
+            var controlador = typeof(JefeOficinaController);
+            Assert.True(typeof(ControladorPantalla).IsAssignableFrom(controlador));
+            // El valor por defecto es el cerrado: una acción nueva sin [Authorize] propio no queda abierta a otro rol
+            var autorizacion = Assert.Single(controlador.GetCustomAttributes(typeof(AuthorizeAttribute), true).Cast<AuthorizeAttribute>());
+            Assert.Equal(Roles.JefeOficina, autorizacion.Roles);
+            Assert.All(controlador.GetMethods().Where(m => m.DeclaringType == controlador),
+                m => Assert.Empty(m.GetCustomAttributes(typeof(AuthorizeAttribute), true)));
         }
 
         [Fact]

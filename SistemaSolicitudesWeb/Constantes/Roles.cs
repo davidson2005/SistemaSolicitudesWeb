@@ -26,7 +26,8 @@ namespace SistemaSolicitudesWeb.Constantes
             {
                 [SuperAdmin] = ("DashBoardPrincipal", "Admin"),
                 [Solicitante] = ("MisSolicitudes", "Solicitante"),
-                [JefeAreaSolicitante] = ("PorAprobar", "JefeArea")
+                [JefeAreaSolicitante] = ("PorAprobar", "JefeArea"),
+                [JefeOficina] = ("AsignarTecnico", "JefeOficina")
             };
 
         public static bool TienePantalla(string rol) => Destinos.ContainsKey(rol);
