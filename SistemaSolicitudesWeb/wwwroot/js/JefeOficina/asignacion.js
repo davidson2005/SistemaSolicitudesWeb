@@ -31,7 +31,21 @@
 
     const textoAsignada = (numControl, nombre) => 'Orden ' + numControl + ' asignada a ' + nombre + '.';
 
-    const api = { esExterna, ordenarPorCarga, idsConMenosCarga, hayUnoConMenosCarga, porcentajeDeCarga, textoAsignada };
+    // Resumen del encabezado: "No hay órdenes por asignar.", "1 orden asignada", "4 órdenes por asignar"
+    function textoOrdenes(filtro, cantidad) {
+        const complemento = filtro === 'Asignada' ? 'asignada' : 'por asignar';
+        if (cantidad === 0) return 'No hay órdenes ' + complemento + (filtro === 'Asignada' ? 's.' : '.');
+        return cantidad === 1
+            ? '1 orden ' + complemento
+            : cantidad + ' órdenes ' + complemento + (filtro === 'Asignada' ? 's' : '');
+    }
+
+    function textoCarga(abiertas) {
+        if (abiertas === 0) return 'Sin órdenes abiertas';
+        return abiertas === 1 ? '1 orden abierta' : abiertas + ' órdenes abiertas';
+    }
+
+    const api = { esExterna, ordenarPorCarga, idsConMenosCarga, hayUnoConMenosCarga, porcentajeDeCarga, textoAsignada, textoOrdenes, textoCarga };
     if (typeof window !== 'undefined') window.Asignacion = api;
     if (typeof module !== 'undefined') module.exports = api;
 })();

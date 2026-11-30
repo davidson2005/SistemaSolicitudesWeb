@@ -2,7 +2,7 @@
 // Se corre con: node --test SistemaSolicitudes.Tests/Web/Js
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { esExterna, ordenarPorCarga, idsConMenosCarga, hayUnoConMenosCarga, porcentajeDeCarga, textoAsignada } =
+const { esExterna, ordenarPorCarga, idsConMenosCarga, hayUnoConMenosCarga, porcentajeDeCarga, textoAsignada, textoOrdenes, textoCarga } =
     require('../../../SistemaSolicitudesWeb/wwwroot/js/JefeOficina/asignacion.js');
 
 const tec = (tecnicoId, nombre, ordenesAbiertas) => ({ tecnicoId, nombre, ordenesAbiertas });
@@ -57,4 +57,19 @@ test('porcentajeDeCarga no pasa de 100 ni divide entre cero', () => {
 
 test('textoAsignada dice qué orden quedó con quién', () => {
     assert.equal(textoAsignada(12, 'Ana Pérez'), 'Orden 12 asignada a Ana Pérez.');
+});
+
+test('textoOrdenes concuerda en cero, singular y plural según el filtro', () => {
+    assert.equal(textoOrdenes('PorAsignar', 0), 'No hay órdenes por asignar.');
+    assert.equal(textoOrdenes('PorAsignar', 1), '1 orden por asignar');
+    assert.equal(textoOrdenes('PorAsignar', 4), '4 órdenes por asignar');
+    assert.equal(textoOrdenes('Asignada', 0), 'No hay órdenes asignadas.');
+    assert.equal(textoOrdenes('Asignada', 1), '1 orden asignada');
+    assert.equal(textoOrdenes('Asignada', 2), '2 órdenes asignadas');
+});
+
+test('textoCarga concuerda en cero, singular y plural', () => {
+    assert.equal(textoCarga(0), 'Sin órdenes abiertas');
+    assert.equal(textoCarga(1), '1 orden abierta');
+    assert.equal(textoCarga(5), '5 órdenes abiertas');
 });

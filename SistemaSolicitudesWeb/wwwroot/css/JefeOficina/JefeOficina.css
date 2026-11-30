@@ -1,0 +1,87 @@
+/* Pantallas del jefe de oficina. Usa las variables y clases de Solicitante.css y la lista y el detalle (JA-*) de JefeArea.css,
+   que se cargan antes. Navegador mínimo: Chrome o Edge 120 */
+
+/* Técnicos como botones de opción: cada uno es una tarjeta con su carga (la barra repite el número, no lo reemplaza) */
+.JO-Tecnicos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.JO-Tecnico {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.75rem;
+    row-gap: 0.35rem;
+    align-items: center;
+    min-block-size: var(--sol-objetivo);
+    padding: 0.75rem 1rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #fff;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+/* `.Sol-Campo label` (semibold, pequeño) pesa más que la clase sola: se sube la especificidad para que la tarjeta use el texto normal */
+.JO-Tecnicos .JO-Tecnico {
+    font-size: 1rem;
+    font-weight: 400;
+}
+
+/* El técnico elegido se nota por borde grueso y fondo, no solo por color */
+.JO-Tecnico:has(input:checked) {
+    border-color: var(--sol-azul);
+    border-inline-start-width: 6px;
+    background: #f3f4f6;
+}
+
+.JO-Tecnico:has(input:focus-visible) {
+    outline: 2px solid var(--sol-azul);
+    outline-offset: 2px;
+}
+
+.JO-Tecnico input {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin: 0;
+}
+
+.JO-Tecnico-Nombre {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.JO-Etiqueta {
+    margin-inline-start: 0.5rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: var(--sol-azul);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.JO-Tecnico-Carga {
+    grid-column: 2;
+    font-size: 0.85rem;
+    color: #4b5563;
+}
+
+.JO-Barra {
+    grid-column: 2;
+    block-size: 8px;
+    border-radius: 4px;
+    background: #e5e7eb;
+    overflow: hidden;
+}
+
+.JO-Barra > i {
+    display: block;
+    block-size: 100%;
+    background: var(--sol-azul);
+}

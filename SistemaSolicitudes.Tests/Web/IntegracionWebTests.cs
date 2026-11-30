@@ -371,6 +371,36 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         }
 
+        [Fact]
+        public async Task UnJefeDeOficinaAbreAsignarTecnicoConSusControles()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.JefeOficina);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/JefeOficina/AsignarTecnico");
+            var html = await respuesta.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            foreach (var id in new[] { "vistaAsignar", "resumenOrdenes", "listaOrdenes", "estadoLista", "avisoError", "avisoResultado", "avisoTecnicos",
+                         "detalleVacio", "detalleContenido", "btnVolverLista", "detTitulo", "detFolio", "detTrabajo", "detServicio", "detGestion",
+                         "detPrioridad", "detLugar", "detSolicitante", "detDescripcion", "detTecnico", "detCargando", "detError", "formAsignar",
+                         "listaTecnicos", "errTecnico", "sinTecnicos", "btnAsignar" })
+                Assert.Contains($"id=\"{id}\"", html);
+
+            // Dos filtros: el predeterminado (por asignar) y el de las que ya tienen técnico (para cambiarlo)
+            Assert.Matches("data-estado=\"PorAsignar\"[^>]*aria-pressed=\"true\"", html);
+            Assert.Contains("data-estado=\"Asignada\"", html);
+
+            // Lo que confirma cada asignación ya está en la página (vacío) para que los lectores de pantalla lo anuncien al llenarlo
+            var resultado = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"avisoResultado\"[^>]*>").Value;
+            Assert.Contains("role=\"status\"", resultado);
+            Assert.DoesNotContain("d-none", resultado);
+
+            // Los scripts compartidos van antes que el de la pantalla
+            foreach (var antes in new[] { "Solicitante/aviso", "Solicitante/avance", "JefeArea/resolucion", "JefeOficina/asignacion" })
+                Assert.Matches($"<script src=\"[^\"]*/js/{antes}\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/JefeOficina/AsignarTecnico\\.js", html);
+        }
+
         [Theory]
         [InlineData("/Admin/Solicitudes")]
         [InlineData("/Solicitante/MisSolicitudes")]
