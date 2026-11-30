@@ -479,6 +479,54 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
         }
 
+        // ---- Pantallas del técnico ----
+
+        [Fact]
+        public async Task UnTecnicoAbreMisOrdenes()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.Tecnico);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Tecnico/MisOrdenes");
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        }
+
+        [Theory]
+        [InlineData("/Admin/Solicitudes")]
+        [InlineData("/Solicitante/MisSolicitudes")]
+        [InlineData("/JefeArea/PorAprobar")]
+        [InlineData("/JefeOficina/AsignarTecnico")]
+        public async Task UnTecnicoNoEntraALasPantallasDeOtrosRoles(string ruta)
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.Tecnico);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync(ruta);
+
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+            Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
+        }
+
+        [Theory]
+        [InlineData(Roles.SuperAdmin)]
+        [InlineData(Roles.JefeEjecutor)]
+        [InlineData(Roles.Solicitante)]
+        [InlineData(Roles.JefeAreaSolicitante)]
+        [InlineData(Roles.JefeOficina)]
+        [InlineData(Roles.SubdirAdmin)]
+        [InlineData(Roles.Finanzas)]
+        public async Task LosDemasRolesNoEntranAMisOrdenes(string rol)
+        {
+            await using var web = new WebDePrueba(rolConSesion: rol);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Tecnico/MisOrdenes");
+
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+            Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
+        }
+
         // Nueva solicitud es la pantalla del solicitante, compartida con el jefe de área: al enviar, cada uno vuelve a su lista
         [Theory]
         [InlineData(Roles.JefeAreaSolicitante, "/JefeArea/NuevaSolicitud", "/JefeArea/Historial")]

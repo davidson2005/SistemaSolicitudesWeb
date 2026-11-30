@@ -41,6 +41,12 @@ namespace SistemaSolicitudesWeb.Services.Menu
             new("Terminadas", "bi-check2-circle", "JefeOficina", "Terminadas")
         };
 
+        // En este tramo solo "Mis órdenes"; "Mis herramientas" y "Terminadas" llegan con su pantalla
+        private static readonly OpcionMenu[] OpcionesTecnico =
+        {
+            new("Mis órdenes", "bi-wrench-adjustable", "Tecnico", "MisOrdenes")
+        };
+
         public static MenuRol Para(string rol, bool debeCambiarContrasena)
         {
             // Con contraseña temporal el middleware rechaza todo lo demás: no se ofrecen enlaces que no pueden usarse
@@ -53,6 +59,7 @@ namespace SistemaSolicitudesWeb.Services.Menu
                 Roles.Solicitante => new MenuRol(OpcionesSolicitante.Append(CambiarContrasena).ToArray(), Buscador: false),
                 Roles.JefeAreaSolicitante => new MenuRol(OpcionesJefeArea.Append(CambiarContrasena).ToArray(), Buscador: false),
                 Roles.JefeOficina => new MenuRol(OpcionesJefeOficina.Append(CambiarContrasena).ToArray(), Buscador: false),
+                Roles.Tecnico => new MenuRol(OpcionesTecnico.Append(CambiarContrasena).ToArray(), Buscador: false),
                 _ => new MenuRol(new[] { CambiarContrasena }, Buscador: false)
             };
         }
