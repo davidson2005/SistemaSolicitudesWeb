@@ -19,6 +19,32 @@ namespace SistemaSolicitudesApplication.Ordenes
         public int CantidadMateriales { get; set; }                  // cuántos materiales usó (para mostrar o no el botón)
     }
 
+    // El detalle de una orden con los datos de su solicitud (lo que la lista no trae). No incluye lo que otros endpoints protegen con más
+    // cuidado: contacto del proveedor, partida, monto, cotización ni decisiones de autorización
+    public class OrdenDetalleDto
+    {
+        public int NumControl { get; set; }
+        public string FolioSolicitud { get; set; } = string.Empty;
+        public string Estado { get; set; } = string.Empty;           // nombre de EstadoOrden
+        public string TipoGestion { get; set; } = string.Empty;
+        public string? Programa { get; set; }                        // null si no es programada
+        public string Prioridad { get; set; } = string.Empty;        // Normal o Urgente
+        public string Ejecucion { get; set; } = string.Empty;        // Interno / Externo
+        public string TipoServicio { get; set; } = string.Empty;
+        public string TrabajoARealizar { get; set; } = string.Empty;
+        public string? TrabajoRealizado { get; set; }
+        public int? TecnicoId { get; set; }                          // null si es externa o aún no tiene técnico
+        public string? Tecnico { get; set; }
+        public string? ProveedorExterno { get; set; }
+        public DateTime FechaRealizacion { get; set; }
+        public int? DiasEstimados { get; set; }
+        public string Solicitante { get; set; } = string.Empty;      // de la solicitud
+        public string Area { get; set; } = string.Empty;             // el área de la solicitud
+        public string? Edificio { get; set; }                        // null en las solicitudes anteriores a ese campo
+        public string? LugarFalla { get; set; }
+        public string DescripcionSolicitud { get; set; } = string.Empty;
+    }
+
     // Una línea del detalle de material de una orden
     public class OrdenMaterialDto
     {

@@ -91,6 +91,7 @@ namespace SistemaSolicitudes.Tests.Controladores
             ["Solicitudes.Rechazar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.JefeAreaSolicitante),
 
             ["Ordenes.Listar"] = VenOrdenes,
+            ["Ordenes.Detalle"] = VenOrdenes,
             ["Ordenes.Materiales"] = VenOrdenes,
             ["Ordenes.ObtenerDictamen"] = VenOrdenes,
             ["Ordenes.FotoDelDictamen"] = VenOrdenes,
@@ -215,7 +216,7 @@ namespace SistemaSolicitudes.Tests.Controladores
             // Cambiar la propia contraseña es de todos los roles y no cuenta como acceso a órdenes
             string[] Rutas(string rol) => Acciones().Where(a => RolesEfectivos(a) is { } r && r.Contains(rol) && a.DeclaringType != typeof(CuentaController)).Select(Nombre).OrderBy(n => n).ToArray();
 
-            var consultas = new[] { "Ordenes.Listar", "Ordenes.Materiales", "Ordenes.ObtenerDictamen", "Ordenes.FotoDelDictamen",
+            var consultas = new[] { "Ordenes.Listar", "Ordenes.Detalle", "Ordenes.Materiales", "Ordenes.ObtenerDictamen", "Ordenes.FotoDelDictamen",
                 "Ordenes.ObtenerAutorizacion", "Ordenes.Cotizacion", "Ordenes.Pdf" };
 
             Assert.Equal(consultas.Concat(["Ordenes.DarVistoBueno", "Ordenes.RechazarAutorizacion"]).OrderBy(n => n).ToArray(), Rutas(Rol.SubdirAdmin));

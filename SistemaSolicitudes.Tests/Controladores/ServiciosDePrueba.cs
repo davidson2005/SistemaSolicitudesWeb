@@ -18,6 +18,7 @@ namespace SistemaSolicitudes.Tests.Controladores
         public CrearOrdenDto? Creada;
         public (int NumControl, int TecnicoId)? Asignado;
         public int? MaterialesDe;
+        public int? DetalleDe;
         public ResultadoServicio ResultadoAsignar = ResultadoServicio.Ok();
         public (int NumControl, string? Motivo)? Cancelada;
         public ResultadoServicio ResultadoCancelar = ResultadoServicio.Ok();
@@ -27,6 +28,12 @@ namespace SistemaSolicitudes.Tests.Controladores
         {
             Filtro = filtro;
             return Task.FromResult(ResultadoServicio<PaginaDto<OrdenListaDto>>.Ok(new PaginaDto<OrdenListaDto> { Total = 1 }));
+        }
+
+        public Task<ResultadoServicio<OrdenDetalleDto>> ObtenerDetalleAsync(int numControl)
+        {
+            DetalleDe = numControl;
+            return Task.FromResult(ResultadoServicio<OrdenDetalleDto>.Ok(new OrdenDetalleDto { NumControl = numControl }));
         }
 
         public Task<ResultadoServicio<List<OrdenMaterialDto>>> ObtenerMaterialesAsync(int numControl)

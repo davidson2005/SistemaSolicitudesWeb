@@ -398,11 +398,13 @@ namespace SistemaSolicitudes.Tests.Controladores
             Assert.IsType<OkObjectResult>(await e.Controlador.Crear(datos));
             Assert.IsType<NoContentResult>(await e.Controlador.AsignarTecnico(8, new AsignarTecnicoDto { TecnicoId = 5 }));
             Assert.IsType<OkObjectResult>(await e.Controlador.Materiales(8));
+            Assert.IsType<OkObjectResult>(await e.Controlador.Detalle(8));
 
             Assert.Same(filtro, e.Ordenes.Filtro);
             Assert.Same(datos, e.Ordenes.Creada);
             Assert.Equal((8, 5), e.Ordenes.Asignado);
             Assert.Equal(8, e.Ordenes.MaterialesDe);
+            Assert.Equal(8, e.Ordenes.DetalleDe);
         }
 
         [Fact]

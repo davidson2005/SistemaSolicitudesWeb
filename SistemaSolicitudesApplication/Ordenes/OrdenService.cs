@@ -20,6 +20,7 @@ namespace SistemaSolicitudesApplication.Ordenes
     public interface IOrdenService
     {
         Task<ResultadoServicio<PaginaDto<OrdenListaDto>>> ListarAsync(FiltroOrdenes filtro);
+        Task<ResultadoServicio<OrdenDetalleDto>> ObtenerDetalleAsync(int numControl);
         Task<ResultadoServicio<List<OrdenMaterialDto>>> ObtenerMaterialesAsync(int numControl);
         Task<List<SolicitudParaOrdenDto>> ListarSolicitudesSinOrdenAsync();
         Task<ResultadoServicio<OrdenCreadaDto>> CrearAsync(CrearOrdenDto datos);
@@ -126,6 +127,64 @@ namespace SistemaSolicitudesApplication.Ordenes
                     FechaVerificacion = f.FechaVerificacion,
                     CantidadMateriales = f.CantidadMateriales
                 }).ToList()
+            });
+        }
+
+        public async Task<ResultadoServicio<OrdenDetalleDto>> ObtenerDetalleAsync(int numControl)
+        {
+            // Una orden que no existe o que el rol no ve sale igual: no se confirma que exista
+            var fila = await Visibles()
+                .Where(o => o.Num_control == numControl)
+                .Select(o => new
+                {
+                    o.Num_control,
+                    o.Folio_Solicitud,
+                    o.Estado,
+                    o.TipoGestion,
+                    o.Programa,
+                    o.Prioridad,
+                    o.Ejecucion,
+                    TipoServicio = o.TipoServicio.Nombre,
+                    o.TrabajoARealizar,
+                    o.TrabajoRealizado,
+                    o.TecnicoIdAsignado,
+                    Tecnico = o.TecnicoAsignado == null ? null : o.TecnicoAsignado.Nombre + " " + o.TecnicoAsignado.Apellido,
+                    o.ProveedorExterno,
+                    o.FechaRealizacion,
+                    o.DiasEstimados,
+                    Solicitante = o.Solicitud.Usuario_Solicitante.Nombre + " " + o.Solicitud.Usuario_Solicitante.Apellido,
+                    Area = o.Solicitud.Area.Nombre,
+                    Edificio = o.Solicitud.Edificio == null ? null : o.Solicitud.Edificio.Nombre,
+                    o.Solicitud.LugarFalla,
+                    Descripcion = o.Solicitud.Descripcion_Servicio
+                })
+                .FirstOrDefaultAsync();
+
+            if (fila is null)
+                return ResultadoServicio<OrdenDetalleDto>.NoEncontrado($"No existe la orden {numControl}.");
+
+            return ResultadoServicio<OrdenDetalleDto>.Ok(new OrdenDetalleDto
+            {
+                NumControl = fila.Num_control,
+                FolioSolicitud = fila.Folio_Solicitud,
+                Estado = fila.Estado.ToString(),
+                TipoGestion = fila.TipoGestion.ToString(),
+                Programa = fila.Programa?.ToString(),
+                Prioridad = fila.Prioridad.ToString(),
+                Ejecucion = fila.Ejecucion.ToString(),
+                TipoServicio = fila.TipoServicio,
+                TrabajoARealizar = fila.TrabajoARealizar,
+                TrabajoRealizado = fila.TrabajoRealizado,
+                TecnicoId = fila.TecnicoIdAsignado,
+                Tecnico = fila.Tecnico?.Trim(),
+                ProveedorExterno = fila.ProveedorExterno,
+                FechaRealizacion = fila.FechaRealizacion,
+                DiasEstimados = fila.DiasEstimados,
+                Solicitante = fila.Solicitante.Trim(),
+                Area = fila.Area,
+                Edificio = fila.Edificio,
+                LugarFalla = fila.LugarFalla,
+                DescripcionSolicitud = fila.Descripcion
             });
         }
 
