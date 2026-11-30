@@ -299,9 +299,11 @@
             AvisoError.mostrarError(aviso, e.message || 'No se pudo completar la acción.');
             return;
         }
+        // El foco se mide ahora: al recargar se ocultan los paneles y el navegador lo suelta a <body> sin avisar
+        const teniaFoco = detalle.contains(document.activeElement) || sinFoco();
         cargar().then(() => {
-            if (seleccionado === id) seleccionar(id, { enfocar: false });
-            if (sinFoco()) (botonDe(seleccionado ?? '') ?? $('detalleVacio'))?.focus();
+            if (seleccionado === id) seleccionar(id, { enfocar: teniaFoco });
+            else if (teniaFoco) (botonDe(seleccionado ?? '') ?? $('detalleVacio'))?.focus();
             AvisoError.mostrarError(aviso, e.message || 'La orden cambió. Revisa cómo quedó.');
         });
     }
