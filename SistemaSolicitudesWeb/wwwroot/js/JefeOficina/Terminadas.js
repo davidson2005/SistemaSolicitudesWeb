@@ -88,7 +88,7 @@
             estadoLista.textContent = 'Todavía no hay órdenes cerradas.';
             estadoLista.classList.toggle('d-none', respuesta.datos.length > 0);
 
-            const pie = Paginacion.estado(respuesta, 'órdenes');
+            const pie = Paginacion.estado(respuesta, 'órdenes', 'orden');
             $('paginacionTexto').textContent = pie.texto;
             disponible(botonAnterior, pie.hayAnterior);
             disponible(botonSiguiente, pie.haySiguiente);
@@ -133,7 +133,9 @@
 
         poner('detFolio', '#' + numControl);
         $('detCargando').classList.remove('d-none');
-        ['detError', 'detDatos'].forEach(id => $(id).classList.add('d-none'));
+        // Si lo que se oculta es el aviso de un reintento con el foco, el foco pasa al título del modal
+        AvisoError.ocultarError($('detError'), $('modalDetalleTitulo'));
+        $('detDatos').classList.add('d-none');
         modal().show();
 
         try {
@@ -150,8 +152,7 @@
             $('detDatos').classList.remove('d-none');
         } catch (e) {
             if (e.name === 'AbortError' || !vigente()) return;
-            $('detError').textContent = e.message || 'No se pudo cargar la orden.';
-            $('detError').classList.remove('d-none');
+            AvisoError.mostrarError($('detError'), e.message || 'No se pudo cargar la orden.', () => abrirDetalle(numControl, boton));
         } finally {
             // finally también corre cuando la petición se abortó para abrir otra: el indicador de la nueva no se toca
             if (vigente()) $('detCargando').classList.add('d-none');

@@ -31,6 +31,12 @@ test('el texto del pie usa el sustantivo que se le pida y "solicitudes" si no se
     assert.equal(estado(respuesta(1, 10, 15, 10)).texto, 'Mostrando 10 de 15 solicitudes');
 });
 
+test('con un solo resultado el sustantivo va en singular ("1 de 1 orden", no "1 de 1 órdenes")', () => {
+    assert.equal(estado(respuesta(1, 10, 1, 1), 'órdenes', 'orden').texto, 'Mostrando 1 de 1 orden');
+    assert.equal(estado(respuesta(1, 10, 1, 1)).texto, 'Mostrando 1 de 1 solicitud');
+    assert.equal(estado(respuesta(1, 10, 2, 2), 'órdenes', 'orden').texto, 'Mostrando 2 de 2 órdenes');
+});
+
 test('sin solicitudes el pie no se muestra', () => {
     assert.equal(estado(respuesta(1, 10, 0, 0)).visible, false);
 });

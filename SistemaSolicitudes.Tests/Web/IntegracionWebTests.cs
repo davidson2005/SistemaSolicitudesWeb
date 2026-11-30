@@ -456,13 +456,18 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
         }
 
+        // Todos los roles menos el jefe de oficina, con cada una de sus tres pantallas
+        public static TheoryData<string, string> RolesYPantallasDelJefeDeOficina()
+        {
+            var datos = new TheoryData<string, string>();
+            foreach (var rol in new[] { Roles.SuperAdmin, Roles.Tecnico, Roles.JefeEjecutor, Roles.Solicitante, Roles.JefeAreaSolicitante, Roles.SubdirAdmin, Roles.Finanzas })
+                foreach (var ruta in new[] { "/JefeOficina/AsignarTecnico", "/JefeOficina/MiEquipo", "/JefeOficina/Terminadas" })
+                    datos.Add(rol, ruta);
+            return datos;
+        }
+
         [Theory]
-        [InlineData(Roles.Solicitante, "/JefeOficina/AsignarTecnico")]
-        [InlineData(Roles.Solicitante, "/JefeOficina/MiEquipo")]
-        [InlineData(Roles.Solicitante, "/JefeOficina/Terminadas")]
-        [InlineData(Roles.JefeAreaSolicitante, "/JefeOficina/AsignarTecnico")]
-        [InlineData(Roles.JefeAreaSolicitante, "/JefeOficina/MiEquipo")]
-        [InlineData(Roles.JefeAreaSolicitante, "/JefeOficina/Terminadas")]
+        [MemberData(nameof(RolesYPantallasDelJefeDeOficina))]
         public async Task LosDemasRolesNoEntranALasPantallasDelJefeDeOficina(string rol, string ruta)
         {
             await using var web = new WebDePrueba(rolConSesion: rol);

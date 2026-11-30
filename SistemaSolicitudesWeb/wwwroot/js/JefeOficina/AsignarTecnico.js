@@ -11,6 +11,7 @@
     // Los nodos se toman de esta vista una sola vez; así una respuesta tardía nunca toca los de otra
     const $ = id => raiz.querySelector('#' + id);
     const TAMANO_PAGINA = 50; // el máximo de la API
+    const MAXIMO_PAGINAS = 5; // cuántas páginas se piden para saltar las externas antes de rendirse
 
     const lista = raiz.querySelector('.JA-Lista');
     const detalle = raiz.querySelector('.JA-Detalle');
@@ -37,6 +38,7 @@
     let peticionTecnicos = null;
     let bloqueado = false;      // cargando el detalle o enviando la asignación
     let enviando = false;       // la asignación está en vuelo: no se cambia de orden ni de filtro hasta que responda
+    let recargandoPorDetalle = false; // un 404/409 del detalle ya disparó una recarga de la lista (solo una por selección)
     window.__asignarCancelar = () => { peticion?.abort(); peticionDetalle?.abort(); peticionTecnicos?.abort(); };
 
     const fecha = valor => (valor ? new Date(valor).toLocaleDateString('es-MX') : '');
@@ -79,6 +81,8 @@
         const ordenados = Asignacion.ordenarPorCarga(tecnicos);
         const maximo = Math.max(0, ...tecnicos.map(t => t.ordenesAbiertas));
         const conMenos = Asignacion.hayUnoConMenosCarga(tecnicos) ? new Set(Asignacion.idsConMenosCarga(tecnicos)) : new Set();
+        // Volver a pintar recrea los radios: si uno tenía el foco, se le devuelve al del mismo técnico para no dejarlo en <body>
+        const valorConFoco = listaTecnicos.contains(document.activeElement) ? document.activeElement.value : null;
 
         listaTecnicos.replaceChildren(...ordenados.map(t => {
             const li = document.createElement('li');
@@ -120,6 +124,8 @@
             li.appendChild(etiqueta);
             return li;
         }));
+
+        if (valorConFoco !== null) radios().find(r => r.value === valorConFoco)?.focus();
 
         sinTecnicos = tecnicos.length === 0;
         $('sinTecnicos').hidden = !sinTecnicos;
@@ -189,17 +195,25 @@
         estadoLista.classList.remove('d-none');
 
         try {
-            const respuesta = await apiClient.get('/Proxy/Ordenes',
-                { pagina: 1, tamanoPagina: TAMANO_PAGINA, estado: filtro, orden: 'antiguas' },
-                { signal: peticion.signal });
-            if (!Array.isArray(respuesta?.datos) || !Number.isInteger(respuesta.total)) throw new Error('El servidor respondió algo inesperado. Intenta de nuevo.');
+            // Las externas las hace un proveedor y no llevan técnico: no se ofrecen. Si una página entera son externas la lista
+            // quedaría vacía con órdenes detrás: se pide la siguiente (hasta MAXIMO_PAGINAS) hasta que haya algo que mostrar
+            const visibles = [];
+            let respuesta;
+            let paginaApi = 0;
+            do {
+                paginaApi++;
+                respuesta = await apiClient.get('/Proxy/Ordenes',
+                    { pagina: paginaApi, tamanoPagina: TAMANO_PAGINA, estado: filtro, orden: 'antiguas' },
+                    { signal: peticion.signal });
+                if (!Array.isArray(respuesta?.datos) || !Number.isInteger(respuesta.total)) throw new Error('El servidor respondió algo inesperado. Intenta de nuevo.');
+                visibles.push(...respuesta.datos.filter(d => !Asignacion.esExterna(d)));
+            } while (visibles.length === 0 && paginaApi * TAMANO_PAGINA < respuesta.total && paginaApi < MAXIMO_PAGINAS);
 
-            // Las externas las hace un proveedor y no llevan técnico: no se ofrecen
-            ordenes = respuesta.datos.filter(d => !Asignacion.esExterna(d)).map(d => ({
+            ordenes = visibles.map(d => ({
                 id: String(d.numControl), numero: d.numControl, servicio: d.tipoServicio, gestion: d.tipoGestion,
                 prioridad: d.prioridad, fecha: d.fechaRealizacion, tecnico: d.tecnico
             }));
-            hayMas = respuesta.total > respuesta.datos.length;
+            hayMas = paginaApi * TAMANO_PAGINA < respuesta.total;
             // La orden abierta se conserva si sigue en la lista; si no, se elige otra o se vacía el detalle
             if (!ordenes.some(o => o.id === seleccionado)) seleccionado = null;
             pintarResumen();
@@ -211,11 +225,14 @@
             else vaciarDetalle();
         } catch (e) {
             if (e.name === 'AbortError') return;
-            const enfocar = listaItems.contains(document.activeElement);
+            const enfocar = listaItems.contains(document.activeElement) || detalle.contains(document.activeElement);
             ordenes = [];
             listaItems.replaceChildren();
             estadoLista.classList.add('d-none');
             resumen.textContent = '';
+            // La lista quedó vacía: el detalle que estaba abierto ya no corresponde a nada y Asignar no debe quedar activo sobre él
+            peticionDetalle?.abort();
+            vaciarDetalle();
             mostrarError(e.message || 'No se pudieron cargar las órdenes.', { enfocar });
         }
     }
@@ -275,8 +292,20 @@
             bloquear(false);
         } catch (e) {
             if (e.name === 'AbortError' || !vigente()) return;
+            const reintentar = () => seleccionar(id, { enfocar: false });
+            // La orden ya no existe o ya no se ve (otra persona la movió): se actualiza la lista para que salga, una sola vez por
+            // selección (si la lista sigue mostrándola, Reintentar sería repetir el mismo 404)
+            if (Resolucion.debeRecargar(e.status) && !recargandoPorDetalle) {
+                recargandoPorDetalle = true;
+                cargar().finally(() => {
+                    recargandoPorDetalle = false;
+                    AvisoError.mostrarError(aviso, e.message || 'La orden ya no está disponible.');
+                    if (seleccionado === id) AvisoError.mostrarError($('detError'), e.message || 'No se pudo cargar la orden.', reintentar);
+                });
+                return;
+            }
             // Asignar sigue bloqueado (no se asigna lo que no se pudo ver): Reintentar es la salida
-            AvisoError.mostrarError($('detError'), e.message || 'No se pudo cargar la orden.', () => seleccionar(id, { enfocar: false }));
+            AvisoError.mostrarError($('detError'), e.message || 'No se pudo cargar la orden.', reintentar);
         } finally {
             if (vigente()) $('detCargando').classList.add('d-none');
         }
@@ -320,6 +349,8 @@
         resultado.className = '';
         resultado.textContent = '';
         AvisoError.ocultarError(aviso, detalle);
+        // Solo la PUT va esperada dentro del guard y de `enviando`: lo que sigue actualiza la pantalla al instante y las cargas
+        // (técnicos, detalle, lista) van sin esperar. Si una de ellas se cuelga, Asignar y la lista no quedan bloqueados
         enviando = true;
         bloquear(true);
         try {
@@ -329,26 +360,24 @@
             bloquear(false);
             // Otra persona ya movió la orden (empezó el diagnóstico, se canceló): se dice y se actualiza todo para que se vea cómo está
             if (Resolucion.debeRecargar(e.status)) {
-                await Promise.all([cargar(), cargarTecnicos()]);
-                if (sinFoco()) enfocarTrasAsignar(ordenes[0]?.id ?? null);
-                AvisoError.mostrarError(aviso, e.message || 'La orden ya no se puede asignar.');
+                refrescarTrasConflicto(id, e.message);
                 return;
             }
             AvisoError.mostrarError(aviso, e.message || 'No se pudo asignar el técnico.');
             return;
         }
-        enviando = false;
-        bloquear(false);
 
         anunciar(Asignacion.textoAsignada(Number(id), nombre));
-        await cargarTecnicos(); // la carga cambió
+        cargarTecnicos(); // la carga cambió
 
         if (filtro === 'Asignada') {
             // Sigue en la lista, con el técnico nuevo
             const orden = ordenes.find(o => o.id === id);
             if (orden) orden.tecnico = nombre;
             pintarLista();
-            await seleccionar(id);
+            enviando = false;
+            bloquear(false);
+            seleccionar(id);
             return;
         }
 
@@ -357,14 +386,25 @@
         seleccionado = null;
         pintarResumen();
         pintarLista();
+        enviando = false;
+        bloquear(false);
 
         if (ordenes.length === 0 && hayMas) { // quedan más de las que se mostraban
-            await cargar();
-            if (sinFoco()) enfocarTrasAsignar(ordenes[0]?.id ?? null);
+            cargar().then(() => { if (sinFoco()) enfocarTrasAsignar(ordenes[0]?.id ?? null); });
             return;
         }
-        if (siguiente && esAncho()) await seleccionar(siguiente);
+        if (siguiente && esAncho()) seleccionar(siguiente);
         else { vaciarDetalle(); enfocarTrasAsignar(siguiente); }
+    }
+
+    // Tras un 404/409 se vuelve a pedir todo; si la orden sigue en la lista su detalle era el de antes del cambio ajeno, así que también
+    // se vuelve a pedir. El mensaje de la API va al final porque cargar() quita los avisos de la lista al terminar bien
+    function refrescarTrasConflicto(id, mensaje) {
+        Promise.all([cargar(), cargarTecnicos()]).then(() => {
+            if (seleccionado === id) seleccionar(id, { enfocar: false });
+            if (sinFoco()) enfocarTrasAsignar(ordenes[0]?.id ?? null);
+            AvisoError.mostrarError(aviso, mensaje || 'La orden ya no se puede asignar.');
+        });
     }
 
     // Un doble clic (o un Enter repetido) manda una sola petición
