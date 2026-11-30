@@ -45,22 +45,18 @@ namespace SistemaSolicitudes.Tests.Web
         }
 
         [Fact]
-        public void ElSolicitanteTienePantallaYSoloNuevaSolicitudLaComparteConElJefeDeArea()
+        public void ElSolicitanteTienePantallaYSuControladorExigeSoloEseRol()
         {
             Assert.True(Roles.TienePantalla(Roles.Solicitante));
             Assert.Equal(("MisSolicitudes", "Solicitante"), Roles.Destinos[Roles.Solicitante]);
 
             var controlador = typeof(SolicitanteController);
             Assert.True(typeof(ControladorPantalla).IsAssignableFrom(controlador));
-
-            // MVC suma [Authorize] de clase y de acción (hay que cumplir ambos): la clase deja el grupo más amplio y MisSolicitudes lo reduce
-            var deClase = Assert.Single(controlador.GetCustomAttributes(typeof(AuthorizeAttribute), true).Cast<AuthorizeAttribute>());
-            Assert.Equal(Roles.Solicitante + "," + Roles.JefeAreaSolicitante, deClase.Roles);
-
-            var misSolicitudes = Assert.Single(controlador.GetMethod(nameof(SolicitanteController.MisSolicitudes))!
-                .GetCustomAttributes(typeof(AuthorizeAttribute), true).Cast<AuthorizeAttribute>());
-            Assert.Equal(Roles.Solicitante, misSolicitudes.Roles);
-            Assert.Empty(controlador.GetMethod(nameof(SolicitanteController.NuevaSolicitud))!.GetCustomAttributes(typeof(AuthorizeAttribute), true));
+            // El valor por defecto es el cerrado: una acción nueva sin [Authorize] propio no queda abierta a otro rol
+            var autorizacion = Assert.Single(controlador.GetCustomAttributes(typeof(AuthorizeAttribute), true).Cast<AuthorizeAttribute>());
+            Assert.Equal(Roles.Solicitante, autorizacion.Roles);
+            Assert.All(controlador.GetMethods().Where(m => m.DeclaringType == controlador),
+                m => Assert.Empty(m.GetCustomAttributes(typeof(AuthorizeAttribute), true)));
         }
 
         [Fact]
@@ -72,7 +68,7 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal(new[] { "Por aprobar", "Historial", "Nueva solicitud", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
             Assert.Equal(("JefeArea", "PorAprobar"), (menu.Opciones[0].Controlador, menu.Opciones[0].Accion));
             Assert.Equal(("JefeArea", "Historial"), (menu.Opciones[1].Controlador, menu.Opciones[1].Accion));
-            Assert.Equal(("Solicitante", "NuevaSolicitud"), (menu.Opciones[2].Controlador, menu.Opciones[2].Accion));
+            Assert.Equal(("JefeArea", "NuevaSolicitud"), (menu.Opciones[2].Controlador, menu.Opciones[2].Accion));
         }
 
         [Fact]

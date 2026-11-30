@@ -27,12 +27,11 @@ namespace SistemaSolicitudesWeb.Services.Menu
             new("Nueva solicitud", "bi-plus-circle", "Solicitante", "NuevaSolicitud")
         };
 
-        // "Nueva solicitud" es la pantalla del solicitante: quien dirige el área también crea (queda directo para mantenimiento)
         private static readonly OpcionMenu[] OpcionesJefeArea =
         {
             new("Por aprobar", "bi-inbox", "JefeArea", "PorAprobar"),
             new("Historial", "bi-clock-history", "JefeArea", "Historial"),
-            new("Nueva solicitud", "bi-plus-circle", "Solicitante", "NuevaSolicitud")
+            new("Nueva solicitud", "bi-plus-circle", "JefeArea", "NuevaSolicitud")
         };
 
         public static MenuRol Para(string rol, bool debeCambiarContrasena)

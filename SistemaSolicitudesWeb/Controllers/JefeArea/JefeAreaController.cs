@@ -13,5 +13,14 @@ namespace SistemaSolicitudesWeb.Controllers.JefeArea
 
         [HttpGet]
         public IActionResult Historial() => VistaPantalla();
+
+        // Quien dirige el área también crea solicitudes (quedan directo para mantenimiento). Es la misma pantalla del solicitante;
+        // al enviar vuelve a su Historial
+        [HttpGet]
+        public IActionResult NuevaSolicitud()
+        {
+            ViewData["UrlVolver"] = Url.Action("Historial", "JefeArea");
+            return VistaPantalla("~/Views/Solicitante/NuevaSolicitud.cshtml");
+        }
     }
 }

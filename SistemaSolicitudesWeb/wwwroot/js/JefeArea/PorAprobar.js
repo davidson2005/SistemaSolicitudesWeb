@@ -30,6 +30,7 @@
     let peticion = null;
     let peticionDetalle = null;
     let bloqueado = false;     // cargando el detalle o enviando una acción
+    let enviando = false;      // una acción (aprobar o rechazar) está en vuelo: no se cambia de solicitud hasta que responda
     window.__porAprobarCancelar = () => { peticion?.abort(); peticionDetalle?.abort(); };
 
     const fecha = valor => (valor ? new Date(valor).toLocaleDateString('es-MX') : '');
@@ -96,7 +97,7 @@
             meta.textContent = [s.solicitante, fecha(s.fecha)].filter(Boolean).join(' · ');
 
             boton.append(folio, texto, meta);
-            boton.addEventListener('click', () => seleccionar(s.folio, { enfocar: !esAncho() }));
+            boton.addEventListener('click', () => { if (!enviando) seleccionar(s.folio, { enfocar: !esAncho() }); });
             li.appendChild(boton);
             return li;
         }));
@@ -167,7 +168,8 @@
         $('detalleContenido').classList.remove('d-none');
         $('detFolio').textContent = folio;
         for (const id of ['detSolicitante', 'detFecha', 'detLugar', 'detDescripcion', 'detEjecucion']) poner(id, '');
-        $('detError').classList.add('d-none');
+        // Si lo que se oculta es el aviso de un reintento con el foco, el foco pasa al título
+        AvisoError.ocultarError($('detError'), $('detTitulo'));
         $('detCargando').classList.remove('d-none');
         limpiarFormulario();
         bloquear(true);
@@ -184,8 +186,8 @@
             bloquear(false);
         } catch (e) {
             if (e.name === 'AbortError' || !vigente()) return;
-            $('detError').textContent = e.message || 'No se pudo cargar la solicitud.';
-            $('detError').classList.remove('d-none');
+            // Aprobar y Rechazar siguen bloqueados (no se resuelve lo que no se pudo ver): Reintentar es la salida
+            AvisoError.mostrarError($('detError'), e.message || 'No se pudo cargar la solicitud.', () => seleccionar(folio, { enfocar: false }));
         } finally {
             if (vigente()) $('detCargando').classList.add('d-none');
         }
@@ -196,6 +198,7 @@
     }
 
     $('btnVolverLista').addEventListener('click', () => {
+        if (enviando) return;
         const folio = seleccionado;
         raiz.dataset.vista = 'lista';
         if (folio) botonDe(folio)?.focus();
@@ -221,20 +224,25 @@
         resultado.className = '';
         resultado.textContent = '';
         AvisoError.ocultarError(aviso, detalle);
+        enviando = true;
         bloquear(true);
         try {
             await apiClient.put('/Proxy/Solicitudes/' + encodeURIComponent(folio) + '/' + (accion === 'aprobar' ? 'Aprobar' : 'Rechazar'), cuerpo);
         } catch (e) {
+            enviando = false;
             bloquear(false);
             // Otra persona ya la resolvió (o ya no es de este jefe): se dice y se actualiza la lista para que desaparezca
             if (Resolucion.debeRecargar(e.status)) {
                 await cargar();
+                if (sinFoco()) enfocarTrasResolver(solicitudes[0]?.folio ?? null);
                 AvisoError.mostrarError(aviso, e.message || 'La solicitud ya no está por aprobar.');
                 return;
             }
             AvisoError.mostrarError(aviso, e.message || 'No se pudo completar la acción.');
             return;
         }
+        enviando = false;
+        bloquear(false);
 
         const siguiente = Resolucion.siguienteFolio(solicitudes.map(s => s.folio), folio);
         solicitudes = solicitudes.filter(s => s.folio !== folio);
@@ -244,9 +252,22 @@
         pintarLista();
         anunciar(Resolucion.textoResultado(accion, folio));
 
-        if (solicitudes.length === 0 && total > 0) { await cargar(); return; } // quedan más de las que se mostraban
+        if (solicitudes.length === 0 && total > 0) { // quedan más de las que se mostraban
+            await cargar();
+            if (sinFoco()) enfocarTrasResolver(solicitudes[0]?.folio ?? null);
+            return;
+        }
         if (siguiente && esAncho()) await seleccionar(siguiente);
-        else { vaciarDetalle(); if (!siguiente) $('detalleVacio').focus(); else botonDe(siguiente)?.focus(); }
+        else { vaciarDetalle(); enfocarTrasResolver(siguiente); }
+    }
+
+    const sinFoco = () => !document.activeElement || document.activeElement === document.body || document.activeElement === document.documentElement;
+
+    // Dónde queda el foco cuando lo que lo tenía (el botón de la acción) desaparece o se oculta. En teléfono el detalle queda
+    // oculto con la lista a la vista: ahí el foco va al siguiente folio o, si no queda ninguno, al aviso de la lista
+    function enfocarTrasResolver(siguiente) {
+        const destino = siguiente ? botonDe(siguiente) : (detalle.offsetParent !== null ? $('detalleVacio') : estadoLista);
+        destino?.focus();
     }
 
     // Un doble clic (o un Enter repetido) manda una sola petición; la acción pedida se lee en el momento de empezar

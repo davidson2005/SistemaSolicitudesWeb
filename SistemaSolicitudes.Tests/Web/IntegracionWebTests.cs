@@ -328,7 +328,8 @@ namespace SistemaSolicitudes.Tests.Web
         [Theory]
         [InlineData("/Admin/Solicitudes")]
         [InlineData("/Solicitante/MisSolicitudes")]
-        public async Task UnJefeDeAreaNoEntraAAdminNiAMisSolicitudes(string ruta)
+        [InlineData("/Solicitante/NuevaSolicitud")]
+        public async Task UnJefeDeAreaNoEntraAAdminNiALasPantallasDelSolicitante(string ruta)
         {
             await using var web = new WebDePrueba(rolConSesion: Roles.JefeAreaSolicitante);
             using var cliente = web.Cliente();
@@ -342,6 +343,7 @@ namespace SistemaSolicitudes.Tests.Web
         [Theory]
         [InlineData("/JefeArea/PorAprobar")]
         [InlineData("/JefeArea/Historial")]
+        [InlineData("/JefeArea/NuevaSolicitud")]
         public async Task UnSolicitanteNoEntraALasPantallasDelJefeDeArea(string ruta)
         {
             await using var web = new WebDePrueba(rolConSesion: Roles.Solicitante);
@@ -355,18 +357,20 @@ namespace SistemaSolicitudes.Tests.Web
 
         // Nueva solicitud es la pantalla del solicitante, compartida con el jefe de área: al enviar, cada uno vuelve a su lista
         [Theory]
-        [InlineData(Roles.JefeAreaSolicitante, "/JefeArea/Historial")]
-        [InlineData(Roles.Solicitante, "/Solicitante/MisSolicitudes")]
-        public async Task NuevaSolicitudVuelveALaListaDeQuienLaUsa(string rol, string destino)
+        [InlineData(Roles.JefeAreaSolicitante, "/JefeArea/NuevaSolicitud", "/JefeArea/Historial")]
+        [InlineData(Roles.Solicitante, "/Solicitante/NuevaSolicitud", "/Solicitante/MisSolicitudes")]
+        public async Task NuevaSolicitudVuelveALaListaDeQuienLaUsa(string rol, string ruta, string destino)
         {
             await using var web = new WebDePrueba(rolConSesion: rol);
             using var cliente = web.Cliente();
 
-            using var respuesta = await cliente.GetAsync("/Solicitante/NuevaSolicitud");
+            using var respuesta = await cliente.GetAsync(ruta);
             var html = await respuesta.Content.ReadAsStringAsync();
 
             Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
             Assert.Contains($"data-url-mis-solicitudes=\"{destino}\"", html);
+            // "Cancelar" también vuelve a la lista de quien la usa (la del solicitante no la puede abrir el jefe)
+            Assert.Matches($"<a[^>]*href=\"{destino}\"[^>]*>\\s*Cancelar", html);
         }
 
         // Un SUPER_ADMIN no tiene por qué ver las pantallas del solicitante
