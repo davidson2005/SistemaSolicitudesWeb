@@ -561,6 +561,31 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Single(pagina.Datos);
         }
 
+        // Una página pasada del final (dos clics rápidos en "Siguiente") devuelve la última, no una página vacía con un total que no cuadra
+        [Fact]
+        public async Task UnaPaginaPasadaDelFinalDevuelveLaUltima()
+        {
+            var servicio = Servicio(Escenario(), Rol.SuperAdmin, AdminId);
+
+            var pagina = (await servicio.ListarAsync(new FiltroSolicitudes { Pagina = 99, TamanoPagina = 3 })).Valor!;
+
+            Assert.Equal(2, pagina.Pagina);
+            Assert.Equal(4, pagina.Total);
+            Assert.Single(pagina.Datos);
+        }
+
+        [Fact]
+        public async Task SinResultadosLaPaginaEsLaPrimeraAunqueSePidaOtra()
+        {
+            var servicio = Servicio(Escenario(), Rol.SuperAdmin, AdminId);
+
+            var pagina = (await servicio.ListarAsync(new FiltroSolicitudes { Pagina = 5, Folio = "NO-EXISTE" })).Valor!;
+
+            Assert.Equal(1, pagina.Pagina);
+            Assert.Equal(0, pagina.Total);
+            Assert.Empty(pagina.Datos);
+        }
+
         [Theory]
         [InlineData(0, 10)]
         [InlineData(-3, 10)]

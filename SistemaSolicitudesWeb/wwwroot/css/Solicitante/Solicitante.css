@@ -1,4 +1,5 @@
-/* Pantallas del solicitante: una sola columna en teléfono, tabla en pantalla ancha */
+/* Pantallas del solicitante: una sola columna en teléfono, tabla en pantalla ancha.
+   Navegador mínimo: Chrome o Edge 120 (anidado de CSS sin "&", :has y :user-invalid, container queries) */
 :root {
     --sol-objetivo: 40px;
     --sol-azul: rgb(24, 24, 62);
@@ -15,6 +16,9 @@
     gap: 1rem;
     padding: 0.5rem;
     max-inline-size: 100%;
+
+    /* El contenedor de la vista tiene alto fijo y hace scroll: sin esto la tabla (overflow:auto) se encoge y saca su propio scrollbar vertical */
+    > * { flex-shrink: 0; }
 }
 
 .Sol-Encabezado {
@@ -103,6 +107,7 @@
     color: var(--sol-azul);
     font-weight: 700;
     text-decoration: underline;
+    white-space: nowrap;
 }
 
 /* Barra de 4 pasos; el color lo da el tono, no solo el relleno */

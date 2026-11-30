@@ -118,7 +118,7 @@
         return { blob: await resp.blob(), nombre: nombreDeArchivo(resp) };
     }
 
-    if (typeof module !== 'undefined') module.exports = { mensajeDeError };
+    if (typeof module !== 'undefined') module.exports = { mensajeDeError, pedir };
     if (typeof window === 'undefined') return;
 
     window.apiClient = {

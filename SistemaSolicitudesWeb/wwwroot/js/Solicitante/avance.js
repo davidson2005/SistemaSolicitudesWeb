@@ -12,6 +12,10 @@
         FinalizadaTecnico: 'Trabajo terminado, falta el cierre'
     };
 
+    // Un valor nuevo del enum de la API que aquí aún no tenga texto: nunca se muestra su nombre técnico ni "undefined"
+    const TEXTO_SOLICITUD_DESCONOCIDA = 'En seguimiento';
+    const TEXTO_ORDEN_DESCONOCIDA = 'En atención';
+
     const resultado = (actual, texto, tono) => ({ pasos: PASOS, actual, texto, tono });
 
     function calcular(estado, estadoOrden) {
@@ -29,15 +33,19 @@
                 if (!estadoOrden) return resultado(2, 'Aceptada, falta generar la orden', 'info');
                 if (estadoOrden === 'Cerrada') return resultado(4, 'Terminada', 'ok');
                 if (estadoOrden === 'Cancelada') return resultado(0, 'Orden cancelada', 'alto');
-                return resultado(3, TEXTO_ORDEN[estadoOrden] ?? estadoOrden, 'info');
+                // hasOwn: "constructor" o "toString" no son estados y no deben salir como texto
+                return resultado(3, Object.hasOwn(TEXTO_ORDEN, estadoOrden) ? TEXTO_ORDEN[estadoOrden] : TEXTO_ORDEN_DESCONOCIDA, 'info');
             default:
-                return resultado(0, String(estado ?? ''), 'info');
+                return resultado(0, TEXTO_SOLICITUD_DESCONOCIDA, 'info');
         }
     }
 
     // Texto legible del estado de una orden (para el detalle): el mismo que ve la lista
     const textoOrden = estadoOrden => calcular('Aceptada', estadoOrden).texto;
 
-    if (typeof window !== 'undefined') window.Avance = { calcular, textoOrden };
-    if (typeof module !== 'undefined') module.exports = { calcular, textoOrden };
+    // "1 día", "2 días"; sin valor, vacío
+    const textoDias = dias => (dias == null ? '' : dias + (dias === 1 ? ' día' : ' días'));
+
+    if (typeof window !== 'undefined') window.Avance = { calcular, textoOrden, textoDias };
+    if (typeof module !== 'undefined') module.exports = { calcular, textoOrden, textoDias };
 })();

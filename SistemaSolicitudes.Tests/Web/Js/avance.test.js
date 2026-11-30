@@ -1,7 +1,7 @@
 // Pruebas de la lógica del avance de "Mis solicitudes". Se corren con: node --test SistemaSolicitudes.Tests/Web/Js
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calcular, textoOrden } = require('../../../SistemaSolicitudesWeb/wwwroot/js/Solicitante/avance.js');
+const { calcular, textoOrden, textoDias } = require('../../../SistemaSolicitudesWeb/wwwroot/js/Solicitante/avance.js');
 
 test('PorAprobar espera el visto bueno del jefe de área en el paso 1', () => {
     const r = calcular('PorAprobar', null);
@@ -62,17 +62,20 @@ test('Rechazada y Cancelada no avanzan aunque la orden traiga un estado en curso
     }
 });
 
-test('un estado desconocido se muestra tal cual sin lanzar', () => {
-    const r = calcular('Raro', null);
-    assert.equal(r.actual, 0);
-    assert.equal(r.texto, 'Raro');
-    assert.equal(r.tono, 'info');
+// Un valor nuevo del enum de la API no debe llegar a la pantalla ni como nombre técnico ni como "undefined"
+test('un estado desconocido no lanza y se muestra con un texto neutro, nunca el nombre del enum', () => {
+    for (const estado of ['Raro', undefined, null]) {
+        const r = calcular(estado, null);
+        assert.equal(r.actual, 0);
+        assert.equal(r.texto, 'En seguimiento');
+        assert.equal(r.tono, 'info');
+    }
 });
 
-test('Aceptada con un estado de orden desconocido no lanza y queda en el paso 3', () => {
+test('Aceptada con un estado de orden desconocido no lanza, queda en el paso 3 y no muestra el nombre del enum', () => {
     const r = calcular('Aceptada', 'Nuevo');
     assert.equal(r.actual, 3);
-    assert.equal(r.texto, 'Nuevo');
+    assert.equal(r.texto, 'En atención');
 });
 
 test('siempre son 4 pasos', () => {
@@ -91,5 +94,19 @@ test('textoOrden da el texto legible de cada estado de la orden', () => {
     };
     for (const [estadoOrden, texto] of Object.entries(esperado))
         assert.equal(textoOrden(estadoOrden), texto, estadoOrden);
-    assert.equal(textoOrden('Nuevo'), 'Nuevo');
+    assert.equal(textoOrden('Nuevo'), 'En atención');
+});
+
+// El estado de la orden se busca en un objeto: "constructor" o "toString" no deben salir como texto
+test('un estado de orden con nombre de propiedad de Object no se muestra como función', () => {
+    for (const nombre of ['constructor', 'toString', '__proto__'])
+        assert.equal(calcular('Aceptada', nombre).texto, 'En atención', nombre);
+});
+
+test('textoDias concuerda en singular y plural y deja vacío lo que no hay', () => {
+    assert.equal(textoDias(1), '1 día');
+    assert.equal(textoDias(2), '2 días');
+    assert.equal(textoDias(0), '0 días');
+    assert.equal(textoDias(null), '');
+    assert.equal(textoDias(undefined), '');
 });

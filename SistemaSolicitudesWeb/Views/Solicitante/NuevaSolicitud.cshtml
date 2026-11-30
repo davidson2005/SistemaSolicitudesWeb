@@ -19,7 +19,7 @@
                 <select id="edificio" name="edificioId" class="form-select" required data-error="errEdificio">
                     <option value="">Cargando edificios...</option>
                 </select>
-                <div id="errEdificio" class="Sol-Error"><span class="visually-hidden">Error: </span>Selecciona el edificio donde está la falla.</div>
+                <div id="errEdificio" class="Sol-Error"><span class="visually-hidden">Error: </span><span id="errEdificioTexto">Selecciona el edificio donde está la falla.</span></div>
             </div>
 
             <div class="Sol-Campo">
@@ -34,17 +34,18 @@
                 <textarea id="descripcion" name="descripcion" class="form-control" rows="4" maxlength="500" required
                           placeholder="Ejemplo: el aire acondicionado hace ruido y gotea" data-error="errDescripcion"></textarea>
                 <small class="text-muted" id="contador" aria-live="off">0 de 500 caracteres</small>
-                <div id="errDescripcion" class="Sol-Error"><span class="visually-hidden">Error: </span>Describe la falla que quieres reportar.</div>
+                <div id="errDescripcion" class="Sol-Error"><span class="visually-hidden">Error: </span>Describe el servicio solicitado o la falla a reparar.</div>
             </div>
 
             <fieldset class="Sol-Campo">
                 <legend>Tipo de servicio</legend>
                 <p class="text-muted small m-0" id="ayudaEjecucion">Interno lo hace el personal de mantenimiento; externo, un proveedor.</p>
                 <div class="Sol-Opciones">
-                    <label class="Sol-Opcion"><input type="radio" name="ejecucion" value="Interno" required aria-describedby="ayudaEjecucion" /> Interno</label>
-                    <label class="Sol-Opcion"><input type="radio" name="ejecucion" value="Externo" required aria-describedby="ayudaEjecucion" /> Externo</label>
+                    <label class="Sol-Opcion"><input type="radio" name="ejecucion" value="Interno" required data-error="errEjecucion" aria-describedby="ayudaEjecucion" /> Interno</label>
+                    <label class="Sol-Opcion"><input type="radio" name="ejecucion" value="Externo" required data-error="errEjecucion" aria-describedby="ayudaEjecucion" /> Externo</label>
                 </div>
-                <div id="errEjecucion" class="Sol-Error" role="alert"><span class="visually-hidden">Error: </span>Selecciona si el servicio es interno o externo.</div>
+                <!-- Sin role="alert": un error que se muestra (no que cambia) no se anuncia de forma fiable; NuevaSolicitud.js lo agrega al aria-describedby de los radios mientras es :user-invalid -->
+                <div id="errEjecucion" class="Sol-Error"><span class="visually-hidden">Error: </span>Selecciona si el servicio es interno o externo.</div>
             </fieldset>
 
             <div class="alert alert-danger d-none" id="errorEnvio" role="alert"></div>
@@ -67,5 +68,6 @@
     </div>
 </div>
 
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
 <script src="~/js/Solicitante/formulario.js" asp-append-version="true"></script>
 <script src="~/js/Solicitante/NuevaSolicitud.js" asp-append-version="true"></script>

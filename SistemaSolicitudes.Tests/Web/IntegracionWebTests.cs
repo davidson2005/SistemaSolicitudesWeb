@@ -196,6 +196,10 @@ namespace SistemaSolicitudes.Tests.Web
             // En modo tarjeta (display:block) la tabla pierde su semántica en lectores antiguos: los roles van explícitos
             Assert.Contains("<table role=\"table\"", html);
             Assert.Contains("role=\"columnheader\"", html);
+            // Los scripts compartidos (errores con "Reintentar", pie de paginación) se cargan antes que el de la pantalla, y como <script src>
+            Assert.Matches("<script src=\"[^\"]*/js/Solicitante/aviso\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Solicitante/MisSolicitudes\\.js", html);
+            Assert.Matches("<script src=\"[^\"]*/js/Solicitante/paginacion\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Solicitante/MisSolicitudes\\.js", html);
+            Assert.DoesNotContain("Sol-Aviso", html);
         }
 
         [Fact]
@@ -215,9 +219,16 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Contains("maxlength=\"500\"", html);
             Assert.Contains("value=\"Interno\"", html);
             Assert.Contains("value=\"Externo\"", html);
-            // El error del grupo de opciones se anuncia al aparecer (los radios no llevan data-error)
-            Assert.Matches("id=\"errEjecucion\"[^>]*role=\"alert\"", html);
+            // Los dos radios enlazan su error por data-error: el script lo pone en aria-describedby solo mientras es :user-invalid
+            // (un error que aparece con role="alert" no se anuncia de forma fiable)
+            Assert.Matches("<input[^>]*value=\"Interno\"[^>]*data-error=\"errEjecucion\"", html);
+            Assert.Matches("<input[^>]*value=\"Externo\"[^>]*data-error=\"errEjecucion\"", html);
+            Assert.DoesNotMatch("id=\"errEjecucion\"[^>]*role=\"alert\"", html);
             Assert.Contains("/js/Solicitante/formulario.js", html);
+            Assert.Matches("<script src=\"[^\"]*/js/Solicitante/aviso\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Solicitante/NuevaSolicitud\\.js", html);
+            Assert.Contains("id=\"errEdificioTexto\"", html);
+            // apiClient.js manda este token en el POST a /Proxy/Solicitudes; el formulario no lleva uno propio, lo toma del layout
+            Assert.Contains("name=\"__RequestVerificationToken\"", html);
         }
 
         // La API también lo bloquearía con el JWT, pero la Web debe negar la pantalla antes

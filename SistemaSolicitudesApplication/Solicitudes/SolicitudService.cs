@@ -106,6 +106,9 @@ namespace SistemaSolicitudesApplication.Solicitudes
 
             var total = await consulta.CountAsync();
 
+            // Una página pasada del final devuelve la última (la primera si no hay nada) en vez de una página vacía con un total que no cuadra
+            pagina = Math.Min(pagina, Math.Max(1, (int)Math.Ceiling(total / (double)tamanoPagina)));
+
             var filas = await consulta
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)

@@ -9,7 +9,8 @@ namespace SolicitudesApiWeb.Controllers
     [ApiController]
     // Clase y acción se suman (hay que cumplir ambas): el grupo de la clase es el más amplio y cada acción lo reduce.
     // La clase deja el grupo más amplio: quienes crean solicitudes (edificios) y quienes asignan técnico (técnicos).
-    // Cada acción lo reduce; las que no declaran rol son solo de SUPER_ADMIN
+    // Cada acción lo reduce; las que no declaran rol heredan ese grupo completo (PermisosDeControladoresTests lo fija).
+    // Edificios lo leen quienes crean solicitudes, TECNICO incluido: así ven en qué edificio está el trabajo que van a atender
     [Authorize(Roles = Rol.CreanSolicitudes + "," + Rol.AsignanTecnico)]
     public class CatalogosController : ControllerBase
     {
