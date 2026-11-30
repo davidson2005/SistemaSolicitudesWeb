@@ -128,7 +128,60 @@
                         <ul class="TE-Decisiones" id="listaDecisiones"></ul>
                     </section>
 
-                    <section class="TE-Panel d-none" id="panelEjecucion" aria-labelledby="tituloEjecucion"></section>
+                    <section class="TE-Panel d-none" id="panelEjecucion" aria-labelledby="tituloEjecucion">
+                        <!-- En proceso: pausar o terminar -->
+                        <div id="bloqueProceso">
+                            <h4 class="h6 fw-bold" id="tituloEjecucion">Trabajo en proceso</h4>
+
+                            <form id="formPausa">
+                                <div class="Sol-Campo">
+                                    <label for="pausaMotivo">Si necesitas pausar la orden, explica por qué</label>
+                                    <textarea id="pausaMotivo" class="form-control" rows="2" maxlength="500" required
+                                              placeholder="Ejemplo: falta una refacción"></textarea>
+                                </div>
+                                <div class="alert alert-danger small d-none" id="errPausa" role="alert"></div>
+                                <div class="Sol-Acciones">
+                                    <button type="submit" class="btn btn-outline-secondary Sol-Boton TE-Accion" id="btnPausar">Pausar la orden</button>
+                                </div>
+                            </form>
+
+                            <hr />
+
+                            <form id="formTerminar">
+                                <h5 class="h6 fw-bold">Terminar el trabajo</h5>
+                                <div class="Sol-Campo">
+                                    <label for="terTrabajo">Trabajo realizado</label>
+                                    <textarea id="terTrabajo" class="form-control" rows="3" maxlength="1000" required
+                                              placeholder="Ejemplo: se cambió el capacitor y se destapó el drenaje"></textarea>
+                                </div>
+
+                                <fieldset class="Sol-Campo">
+                                    <legend>Material del almacén que usaste (opcional)</legend>
+                                    <div class="alert alert-danger small d-none" id="avisoMateriales" role="alert"></div>
+                                    <div class="TE-Material">
+                                        <label for="terMaterial" class="visually-hidden">Material</label>
+                                        <select id="terMaterial" class="form-select"><option value="">Cargando materiales...</option></select>
+                                        <label for="terCantidad" class="visually-hidden">Cantidad</label>
+                                        <input id="terCantidad" type="number" min="1" step="1" inputmode="numeric" class="form-control" placeholder="Cantidad" />
+                                        <button type="button" class="btn btn-outline-secondary Sol-Boton" id="btnAgregarMaterial">Agregar material</button>
+                                    </div>
+                                    <ul class="TE-Usados" id="listaMaterialesUsados" aria-label="Material usado"></ul>
+                                </fieldset>
+
+                                <div class="alert alert-danger small d-none" id="errTerminar" role="alert"></div>
+                                <div class="Sol-Acciones">
+                                    <button type="submit" class="btn btn-primary Sol-Boton TE-Accion" id="btnTerminar">Terminar trabajo</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- En pausa: solo reanudar -->
+                        <div class="d-none" id="panelReanudar">
+                            <h4 class="h6 fw-bold">Orden en pausa</h4>
+                            <p class="text-muted small">Cuando puedas retomar el trabajo, reanuda la orden.</p>
+                            <button type="button" class="btn btn-primary Sol-Boton TE-Accion" id="btnReanudar">Reanudar la orden</button>
+                        </div>
+                    </section>
 
                     <section class="TE-Panel d-none" id="panelInforme" aria-labelledby="tituloInforme">
                         <h4 class="h6 fw-bold" id="tituloInforme">Trabajo realizado</h4>

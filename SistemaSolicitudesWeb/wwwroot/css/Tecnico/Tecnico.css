@@ -60,3 +60,35 @@
     color: #4b5563;
     overflow-wrap: anywhere;
 }
+
+/* Elegir material: select, cantidad y botón en una fila cuando hay sitio, apilados en teléfono */
+.TE-Material {
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@container ja-maestro (inline-size >= 40rem) {
+    .TE-Material { grid-template-columns: minmax(0, 1fr) 7rem auto; align-items: start; }
+}
+
+.TE-Usados {
+    list-style: none;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.TE-Usados li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+}
+
+.TE-Usados span { overflow-wrap: anywhere; }

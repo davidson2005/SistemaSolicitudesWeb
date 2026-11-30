@@ -551,6 +551,28 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Matches("<input[^>]*name=\"dicCamino\"[^>]*value=\"compra\"", html);
         }
 
+        [Fact]
+        public async Task UnTecnicoVeLosFormulariosDeEjecucionConSusLimites()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.Tecnico);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Tecnico/MisOrdenes");
+            var html = await respuesta.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            foreach (var id in new[] { "bloqueProceso", "formPausa", "pausaMotivo", "errPausa", "btnPausar", "formTerminar", "terTrabajo", "terMaterial",
+                         "terCantidad", "btnAgregarMaterial", "listaMaterialesUsados", "errTerminar", "btnTerminar", "panelReanudar", "btnReanudar" })
+                Assert.Contains($"id=\"{id}\"", html);
+
+            // Los límites de la API, repetidos en el navegador
+            Assert.Matches("<textarea[^>]*id=\"pausaMotivo\"[^>]*maxlength=\"500\"", html);
+            Assert.Matches("<textarea[^>]*id=\"terTrabajo\"[^>]*maxlength=\"1000\"", html);
+            var cantidad = System.Text.RegularExpressions.Regex.Match(html, "<input[^>]*id=\"terCantidad\"[^>]*>").Value;
+            Assert.Contains("min=\"1\"", cantidad);
+            Assert.Contains("step=\"1\"", cantidad);
+        }
+
         [Theory]
         [InlineData("/Admin/Solicitudes")]
         [InlineData("/Solicitante/MisSolicitudes")]
