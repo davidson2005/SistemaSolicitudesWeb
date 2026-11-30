@@ -2,7 +2,7 @@
 // Se corre con: node --test SistemaSolicitudes.Tests/Web/Js
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { esExterna, ordenarPorCarga, idsConMenosCarga, hayUnoConMenosCarga, porcentajeDeCarga, textoAsignada, textoOrdenes, textoCarga } =
+const { esExterna, ordenarPorCarga, ordenarPorMasCarga, idsConMenosCarga, hayUnoConMenosCarga, porcentajeDeCarga, textoAsignada, textoOrdenes, textoCarga, textoEquipo } =
     require('../../../SistemaSolicitudesWeb/wwwroot/js/JefeOficina/asignacion.js');
 
 const tec = (tecnicoId, nombre, ordenesAbiertas) => ({ tecnicoId, nombre, ordenesAbiertas });
@@ -66,6 +66,24 @@ test('textoOrdenes concuerda en cero, singular y plural según el filtro', () =>
     assert.equal(textoOrdenes('Asignada', 0), 'No hay órdenes asignadas.');
     assert.equal(textoOrdenes('Asignada', 1), '1 orden asignada');
     assert.equal(textoOrdenes('Asignada', 2), '2 órdenes asignadas');
+});
+
+test('ordenarPorMasCarga pone primero al más cargado y desempata por nombre sin invertirlo', () => {
+    const ordenados = ordenarPorMasCarga([tec(1, 'Beto', 2), tec(2, 'Ana', 2), tec(3, 'Carla', 5), tec(4, 'Dora', 0)]);
+    assert.deepEqual(ordenados.map(t => t.nombre), ['Carla', 'Ana', 'Beto', 'Dora']);
+});
+
+test('ordenarPorMasCarga no modifica la lista que recibe y acepta una lista vacía', () => {
+    const lista = [tec(1, 'Ana', 1), tec(2, 'Beto', 4)];
+    ordenarPorMasCarga(lista);
+    assert.deepEqual(lista.map(t => t.tecnicoId), [1, 2]);
+    assert.deepEqual(ordenarPorMasCarga([]), []);
+});
+
+test('textoEquipo concuerda en cero, singular y plural', () => {
+    assert.equal(textoEquipo(0), 'No hay técnicos activos.');
+    assert.equal(textoEquipo(1), '1 técnico activo');
+    assert.equal(textoEquipo(4), '4 técnicos activos');
 });
 
 test('textoCarga concuerda en cero, singular y plural', () => {

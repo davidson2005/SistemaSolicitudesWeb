@@ -9,6 +9,11 @@
         return [...tecnicos].sort((a, b) => a.ordenesAbiertas - b.ordenesAbiertas || a.nombre.localeCompare(b.nombre, 'es'));
     }
 
+    // Para "Mi equipo": el más cargado primero; a igualdad, por nombre (no se invierte la lista de menos a más, que invertiría los nombres)
+    function ordenarPorMasCarga(tecnicos) {
+        return [...tecnicos].sort((a, b) => b.ordenesAbiertas - a.ordenesAbiertas || a.nombre.localeCompare(b.nombre, 'es'));
+    }
+
     // Los que empatan en el mínimo de órdenes abiertas
     function idsConMenosCarga(tecnicos) {
         if (tecnicos.length === 0) return [];
@@ -45,7 +50,12 @@
         return abiertas === 1 ? '1 orden abierta' : abiertas + ' órdenes abiertas';
     }
 
-    const api = { esExterna, ordenarPorCarga, idsConMenosCarga, hayUnoConMenosCarga, porcentajeDeCarga, textoAsignada, textoOrdenes, textoCarga };
+    function textoEquipo(cantidad) {
+        if (cantidad === 0) return 'No hay técnicos activos.';
+        return cantidad === 1 ? '1 técnico activo' : cantidad + ' técnicos activos';
+    }
+
+    const api = { esExterna, ordenarPorCarga, ordenarPorMasCarga, idsConMenosCarga, hayUnoConMenosCarga, porcentajeDeCarga, textoAsignada, textoOrdenes, textoCarga, textoEquipo };
     if (typeof window !== 'undefined') window.Asignacion = api;
     if (typeof module !== 'undefined') module.exports = api;
 })();

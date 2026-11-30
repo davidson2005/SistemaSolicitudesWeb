@@ -401,6 +401,46 @@ namespace SistemaSolicitudes.Tests.Web
                 Assert.Matches($"<script src=\"[^\"]*/js/{antes}\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/JefeOficina/AsignarTecnico\\.js", html);
         }
 
+        [Fact]
+        public async Task UnJefeDeOficinaAbreMiEquipoConSuTabla()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.JefeOficina);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/JefeOficina/MiEquipo");
+            var html = await respuesta.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            foreach (var id in new[] { "vistaMiEquipo", "resumenEquipo", "tbodyEquipo", "estadoLista", "avisoError" })
+                Assert.Contains($"id=\"{id}\"", html);
+            Assert.Contains("<caption", html);
+            // En modo tarjeta (display:block) la tabla pierde su semántica en lectores antiguos: los roles van explícitos
+            Assert.Contains("<table role=\"table\"", html);
+            Assert.Contains("role=\"columnheader\"", html);
+            foreach (var antes in new[] { "Solicitante/aviso", "JefeOficina/asignacion" })
+                Assert.Matches($"<script src=\"[^\"]*/js/{antes}\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/JefeOficina/MiEquipo\\.js", html);
+        }
+
+        [Fact]
+        public async Task UnJefeDeOficinaAbreTerminadasConSuTablaYSuDetalle()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.JefeOficina);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/JefeOficina/Terminadas");
+            var html = await respuesta.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            foreach (var id in new[] { "vistaTerminadas", "tbodyTerminadas", "estadoLista", "avisoError", "paginacion", "paginacionTexto", "btnAnterior",
+                         "btnSiguiente", "modalDetalle", "detFolio", "detCargando", "detError", "detDatos", "detTrabajo", "detRealizado", "detTecnico",
+                         "detSolicitante", "detLugar", "detServicio", "detFechas" })
+                Assert.Contains($"id=\"{id}\"", html);
+            Assert.Contains("<caption", html);
+            Assert.Contains("<table role=\"table\"", html);
+            foreach (var antes in new[] { "Solicitante/aviso", "Solicitante/paginacion", "Solicitante/avance" })
+                Assert.Matches($"<script src=\"[^\"]*/js/{antes}\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/JefeOficina/Terminadas\\.js", html);
+        }
+
         [Theory]
         [InlineData("/Admin/Solicitudes")]
         [InlineData("/Solicitante/MisSolicitudes")]

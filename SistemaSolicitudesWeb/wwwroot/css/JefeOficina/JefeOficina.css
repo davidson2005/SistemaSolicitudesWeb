@@ -73,11 +73,18 @@
 }
 
 .JO-Barra {
+    display: block;
     grid-column: 2;
     block-size: 8px;
     border-radius: 4px;
     background: #e5e7eb;
     overflow: hidden;
+}
+
+/* En la tabla de "Mi equipo" la barra no se estira de lado a lado */
+.Sol-Tabla .JO-Barra {
+    min-inline-size: 6rem;
+    max-inline-size: 14rem;
 }
 
 .JO-Barra > i {

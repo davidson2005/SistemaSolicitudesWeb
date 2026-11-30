@@ -26,6 +26,11 @@ test('una sola página: ningún lado disponible', () => {
     assert.equal(e.haySiguiente, false);
 });
 
+test('el texto del pie usa el sustantivo que se le pida y "solicitudes" si no se pide ninguno', () => {
+    assert.equal(estado(respuesta(1, 10, 15, 10), 'órdenes').texto, 'Mostrando 10 de 15 órdenes');
+    assert.equal(estado(respuesta(1, 10, 15, 10)).texto, 'Mostrando 10 de 15 solicitudes');
+});
+
 test('sin solicitudes el pie no se muestra', () => {
     assert.equal(estado(respuesta(1, 10, 0, 0)).visible, false);
 });
