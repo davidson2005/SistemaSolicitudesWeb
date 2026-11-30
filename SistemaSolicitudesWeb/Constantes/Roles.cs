@@ -25,7 +25,8 @@ namespace SistemaSolicitudesWeb.Constantes
             new Dictionary<string, (string, string)>
             {
                 [SuperAdmin] = ("DashBoardPrincipal", "Admin"),
-                [Solicitante] = ("MisSolicitudes", "Solicitante")
+                [Solicitante] = ("MisSolicitudes", "Solicitante"),
+                [JefeAreaSolicitante] = ("PorAprobar", "JefeArea")
             };
 
         public static bool TienePantalla(string rol) => Destinos.ContainsKey(rol);

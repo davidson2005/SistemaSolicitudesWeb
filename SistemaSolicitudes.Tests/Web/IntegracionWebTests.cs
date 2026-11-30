@@ -248,6 +248,49 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
         }
 
+        // ---- Pantallas del jefe de área ----
+
+        [Theory]
+        [InlineData("/JefeArea/PorAprobar")]
+        [InlineData("/JefeArea/Historial")]
+        public async Task UnJefeDeAreaAbreSusPantallas(string ruta)
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.JefeAreaSolicitante);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync(ruta);
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        }
+
+        [Theory]
+        [InlineData("/Admin/Solicitudes")]
+        [InlineData("/Solicitante/MisSolicitudes")]
+        public async Task UnJefeDeAreaNoEntraAAdminNiAMisSolicitudes(string ruta)
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.JefeAreaSolicitante);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync(ruta);
+
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+            Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
+        }
+
+        [Theory]
+        [InlineData("/JefeArea/PorAprobar")]
+        [InlineData("/JefeArea/Historial")]
+        public async Task UnSolicitanteNoEntraALasPantallasDelJefeDeArea(string ruta)
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.Solicitante);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync(ruta);
+
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+            Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
+        }
+
         // Un SUPER_ADMIN no tiene por qué ver las pantallas del solicitante
         [Fact]
         public async Task UnSuperAdminNoEntraAMisSolicitudes()

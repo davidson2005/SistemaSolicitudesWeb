@@ -27,6 +27,14 @@ namespace SistemaSolicitudesWeb.Services.Menu
             new("Nueva solicitud", "bi-plus-circle", "Solicitante", "NuevaSolicitud")
         };
 
+        // "Nueva solicitud" es la pantalla del solicitante: quien dirige el área también crea (queda directo para mantenimiento)
+        private static readonly OpcionMenu[] OpcionesJefeArea =
+        {
+            new("Por aprobar", "bi-inbox", "JefeArea", "PorAprobar"),
+            new("Historial", "bi-clock-history", "JefeArea", "Historial"),
+            new("Nueva solicitud", "bi-plus-circle", "Solicitante", "NuevaSolicitud")
+        };
+
         public static MenuRol Para(string rol, bool debeCambiarContrasena)
         {
             // Con contraseña temporal el middleware rechaza todo lo demás: no se ofrecen enlaces que no pueden usarse
@@ -37,6 +45,7 @@ namespace SistemaSolicitudesWeb.Services.Menu
             {
                 Roles.SuperAdmin => new MenuRol(OpcionesSuperAdmin.Append(CambiarContrasena).ToArray(), Buscador: true),
                 Roles.Solicitante => new MenuRol(OpcionesSolicitante.Append(CambiarContrasena).ToArray(), Buscador: false),
+                Roles.JefeAreaSolicitante => new MenuRol(OpcionesJefeArea.Append(CambiarContrasena).ToArray(), Buscador: false),
                 _ => new MenuRol(new[] { CambiarContrasena }, Buscador: false)
             };
         }

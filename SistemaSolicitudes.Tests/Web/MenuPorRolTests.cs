@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SistemaSolicitudesWeb.Constantes;
 using SistemaSolicitudesWeb.Controllers;
 using SistemaSolicitudesWeb.Controllers.Admin;
+using SistemaSolicitudesWeb.Controllers.JefeArea;
 using SistemaSolicitudesWeb.Controllers.Solicitante;
 using SistemaSolicitudesWeb.Services.Menu;
 
@@ -53,6 +54,30 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.True(typeof(ControladorPantalla).IsAssignableFrom(controlador));
             var autorizacion = Assert.Single(controlador.GetCustomAttributes(typeof(AuthorizeAttribute), true).Cast<AuthorizeAttribute>());
             Assert.Equal(Roles.Solicitante, autorizacion.Roles);
+        }
+
+        [Fact]
+        public void ElJefeDeAreaVePorAprobarHistorialNuevaSolicitudYCambiarContrasenaSinBuscador()
+        {
+            var menu = MenuPorRol.Para(Roles.JefeAreaSolicitante, false);
+
+            Assert.False(menu.Buscador);
+            Assert.Equal(new[] { "Por aprobar", "Historial", "Nueva solicitud", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
+            Assert.Equal(("JefeArea", "PorAprobar"), (menu.Opciones[0].Controlador, menu.Opciones[0].Accion));
+            Assert.Equal(("JefeArea", "Historial"), (menu.Opciones[1].Controlador, menu.Opciones[1].Accion));
+            Assert.Equal(("Solicitante", "NuevaSolicitud"), (menu.Opciones[2].Controlador, menu.Opciones[2].Accion));
+        }
+
+        [Fact]
+        public void ElJefeDeAreaTienePantallaYSuControladorExigeSoloEseRol()
+        {
+            Assert.True(Roles.TienePantalla(Roles.JefeAreaSolicitante));
+            Assert.Equal(("PorAprobar", "JefeArea"), Roles.Destinos[Roles.JefeAreaSolicitante]);
+
+            var controlador = typeof(JefeAreaController);
+            Assert.True(typeof(ControladorPantalla).IsAssignableFrom(controlador));
+            var autorizacion = Assert.Single(controlador.GetCustomAttributes(typeof(AuthorizeAttribute), true).Cast<AuthorizeAttribute>());
+            Assert.Equal(Roles.JefeAreaSolicitante, autorizacion.Roles);
         }
 
         [Fact]
