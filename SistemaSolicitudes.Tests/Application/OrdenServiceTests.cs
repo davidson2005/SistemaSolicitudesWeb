@@ -293,6 +293,18 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Null(d.ProveedorExterno);
         }
 
+        // El detalle lo ven roles que no ven la autorización del gasto ni el contacto del proveedor: si alguien agrega uno de estos campos al DTO, falla
+        [Fact]
+        public void ElDetalleNoTieneCamposDeAutorizacionDelGastoNiContactoDelProveedor()
+        {
+            string[] prohibidos = ["Contacto", "Partida", "Monto", "Cotizacion", "Decision", "Autorizacion", "Verific", "Aprob"];
+
+            var presentes = typeof(OrdenDetalleDto).GetProperties().Select(p => p.Name)
+                .Where(n => prohibidos.Any(x => n.Contains(x, StringComparison.OrdinalIgnoreCase))).ToArray();
+
+            Assert.Empty(presentes);
+        }
+
         [Fact]
         public async Task ElDetalleDeUnaOrdenConTecnicoTraeSuNombreYSuId()
         {
@@ -412,12 +424,14 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var (servicio, contexto) = Preparar();
             contexto.Usuarios.Add(new Usuario { Id = 10, Nombre = "Zoe", Apellido = "Sin", Rol = contexto.Roles.First(r => r.RolNombre == Rol.Tecnico), RolId = 1, FechaCreacion = Ahora });
+            // Una orden PorAsignar que ya trae técnico (aún no empieza): tampoco es carga
+            contexto.OrdenesDeTrabajo.Add(Nueva(15, EstadoOrden.PorAsignar, Tecnico5, Ahora));
             contexto.SaveChanges();
 
             var carga = Carga(await servicio.ListarCargaTecnicosAsync());
 
             Assert.Equal((10, "Zoe Sin", 0), carga.Last());
-            Assert.Equal(1, carga.Count(c => c.Id == Tecnico5 && c.Abiertas == 1));
+            Assert.Equal(1, carga.Single(c => c.Id == Tecnico5).Abiertas);
         }
 
         [Theory]
