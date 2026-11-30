@@ -291,6 +291,22 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
         }
 
+        // Nueva solicitud es la pantalla del solicitante, compartida con el jefe de área: al enviar, cada uno vuelve a su lista
+        [Theory]
+        [InlineData(Roles.JefeAreaSolicitante, "/JefeArea/Historial")]
+        [InlineData(Roles.Solicitante, "/Solicitante/MisSolicitudes")]
+        public async Task NuevaSolicitudVuelveALaListaDeQuienLaUsa(string rol, string destino)
+        {
+            await using var web = new WebDePrueba(rolConSesion: rol);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Solicitante/NuevaSolicitud");
+            var html = await respuesta.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            Assert.Contains($"data-url-mis-solicitudes=\"{destino}\"", html);
+        }
+
         // Un SUPER_ADMIN no tiene por qué ver las pantallas del solicitante
         [Fact]
         public async Task UnSuperAdminNoEntraAMisSolicitudes()

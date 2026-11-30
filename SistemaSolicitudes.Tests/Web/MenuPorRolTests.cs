@@ -45,15 +45,22 @@ namespace SistemaSolicitudes.Tests.Web
         }
 
         [Fact]
-        public void ElSolicitanteTienePantallaYSuControladorExigeSoloEseRol()
+        public void ElSolicitanteTienePantallaYSoloNuevaSolicitudLaComparteConElJefeDeArea()
         {
             Assert.True(Roles.TienePantalla(Roles.Solicitante));
             Assert.Equal(("MisSolicitudes", "Solicitante"), Roles.Destinos[Roles.Solicitante]);
 
             var controlador = typeof(SolicitanteController);
             Assert.True(typeof(ControladorPantalla).IsAssignableFrom(controlador));
-            var autorizacion = Assert.Single(controlador.GetCustomAttributes(typeof(AuthorizeAttribute), true).Cast<AuthorizeAttribute>());
-            Assert.Equal(Roles.Solicitante, autorizacion.Roles);
+
+            // MVC suma [Authorize] de clase y de acción (hay que cumplir ambos): la clase deja el grupo más amplio y MisSolicitudes lo reduce
+            var deClase = Assert.Single(controlador.GetCustomAttributes(typeof(AuthorizeAttribute), true).Cast<AuthorizeAttribute>());
+            Assert.Equal(Roles.Solicitante + "," + Roles.JefeAreaSolicitante, deClase.Roles);
+
+            var misSolicitudes = Assert.Single(controlador.GetMethod(nameof(SolicitanteController.MisSolicitudes))!
+                .GetCustomAttributes(typeof(AuthorizeAttribute), true).Cast<AuthorizeAttribute>());
+            Assert.Equal(Roles.Solicitante, misSolicitudes.Roles);
+            Assert.Empty(controlador.GetMethod(nameof(SolicitanteController.NuevaSolicitud))!.GetCustomAttributes(typeof(AuthorizeAttribute), true));
         }
 
         [Fact]
