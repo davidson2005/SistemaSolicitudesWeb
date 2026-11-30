@@ -13,6 +13,8 @@ namespace SistemaSolicitudesWeb.Controllers.Proxy
     // Igual que el mayor de los límites de la API (el dictamen con fotos): 32 MB
     [RequestSizeLimit(LimiteBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = LimiteBytes)]
+    // El cuerpo se reenvía como flujo: MVC no debe leer el formulario antes
+    [SinLecturaDelFormulario]
     public class ProxyController : Controller
     {
         private const long LimiteBytes = 32 * 1024 * 1024;

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using SistemaSolicitudesWeb.Constantes;
 using SistemaSolicitudesWeb.Middleware;
+using SistemaSolicitudesWeb.Services.Api;
 using SistemaSolicitudesWeb.Services.Login;
 
 namespace SistemaSolicitudes.Tests.Web
@@ -18,12 +19,14 @@ namespace SistemaSolicitudes.Tests.Web
     {
         // ContrasenaTemporalWeb solo sirve para ubicar el ensamblado de la Web: el Program de la Web y el de la API tienen el mismo nombre
         // rolConSesion: entra ya autenticado con ese rol (sin llamar a la API). conSesionTemporal lo deja como SUPER_ADMIN con contraseña temporal
-        private sealed class WebDePrueba(bool conSesionTemporal = false, string? rolConSesion = null) : WebApplicationFactory<ContrasenaTemporalWeb>
+        private sealed class WebDePrueba(bool conSesionTemporal = false, string? rolConSesion = null, IApiService? api = null) : WebApplicationFactory<ContrasenaTemporalWeb>
         {
             protected override void ConfigureWebHost(IWebHostBuilder builder)
             {
                 builder.UseEnvironment("Development");
                 builder.UseSetting("ApiSettings:BaseUrl", "https://api.prueba");
+                if (api is not null)
+                    builder.ConfigureTestServices(servicios => servicios.AddSingleton(api));
                 if (conSesionTemporal || rolConSesion is not null)
                     builder.ConfigureTestServices(servicios => servicios.AddSingleton<IStartupFilter>(
                         new SesionTemporalFiltro(rolConSesion ?? Roles.SuperAdmin, conSesionTemporal)));
@@ -549,6 +552,54 @@ namespace SistemaSolicitudes.Tests.Web
             // Las dos formas de resolverlo: sin compra (marcada) y con compra
             Assert.Matches("<input[^>]*name=\"dicCamino\"[^>]*value=\"sin\"[^>]*checked", html);
             Assert.Matches("<input[^>]*name=\"dicCamino\"[^>]*value=\"compra\"", html);
+        }
+
+        // Lee el cuerpo que el proxy reenvía a la API (dentro de la llamada: el flujo se cierra al terminar la petición)
+        private sealed class ApiQueLeeElCuerpo : IApiService
+        {
+            public string? CuerpoRecibido;
+            public string? ContentTypeRecibido;
+
+            public async Task<HttpResponseMessage?> ReenviarAsync(HttpMethod metodo, string rutaApi, Stream? cuerpo, string? contentType, CancellationToken cancellationToken = default)
+            {
+                ContentTypeRecibido = contentType;
+                if (cuerpo is not null)
+                    using (var lector = new StreamReader(cuerpo, leaveOpen: true)) CuerpoRecibido = await lector.ReadToEndAsync(cancellationToken);
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }
+
+            public Task<ApiResultado> GetAsync(string ruta, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+            public Task<ApiResultado> PostAsync(string ruta, object? cuerpo, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+            public Task<ApiResultado> PutAsync(string ruta, object? cuerpo, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+            public Task<ApiResultado> DeleteAsync(string ruta, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        }
+
+        // Regresión: MVC leía el formulario multipart para llenar los proveedores de valores y la API recibía el cuerpo vacío
+        // ("Unexpected end of Stream"): el dictamen con fotos no se podía enviar
+        [Fact]
+        public async Task ElProxyReenviaCompletoUnCuerpoMultipart()
+        {
+            var api = new ApiQueLeeElCuerpo();
+            await using var web = new WebDePrueba(rolConSesion: Roles.Tecnico, api: api);
+            using var cliente = web.Cliente();
+
+            var pagina = await (await cliente.GetAsync("/Tecnico/MisOrdenes")).Content.ReadAsStringAsync();
+            var token = System.Text.RegularExpressions.Regex.Match(pagina, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+            Assert.NotEmpty(token);
+
+            using var formulario = new MultipartFormDataContent
+            {
+                { new StringContent("capacitor dañado"), "descripcion" },
+                { new ByteArrayContent([1, 2, 3]) { Headers = { ContentType = new("image/png") } }, "fotos", "a.png" }
+            };
+            using var peticion = new HttpRequestMessage(HttpMethod.Post, "/Proxy/Ordenes/8/Dictamen") { Content = formulario };
+            peticion.Headers.Add("RequestVerificationToken", token);
+            using var respuesta = await cliente.SendAsync(peticion);
+
+            Assert.Equal(HttpStatusCode.NoContent, respuesta.StatusCode);
+            Assert.StartsWith("multipart/form-data", api.ContentTypeRecibido);
+            Assert.Contains("capacitor dañado", api.CuerpoRecibido);
+            Assert.Contains("filename=a.png", api.CuerpoRecibido);
         }
 
         [Fact]
