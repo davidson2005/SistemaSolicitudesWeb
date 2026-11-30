@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const RAIZ = path.join(__dirname, '../../../SistemaSolicitudesWeb/wwwroot/js');
-const CARPETAS = ['Solicitante', 'JefeArea'].map(c => path.join(RAIZ, c));
+const CARPETAS = ['Solicitante', 'JefeArea', 'JefeOficina'].map(c => path.join(RAIZ, c));
 const PROHIBIDO = /\b(innerHTML|outerHTML|insertAdjacentHTML)\b|document\s*\.\s*write\b/;
 
 // Quita los comentarios (que sí pueden mencionar innerHTML para explicar por qué no se usa) antes de buscar
