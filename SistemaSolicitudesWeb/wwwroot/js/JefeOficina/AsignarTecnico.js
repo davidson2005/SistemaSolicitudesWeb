@@ -101,7 +101,8 @@
                 const marca = document.createElement('span');
                 marca.className = 'JO-Etiqueta';
                 marca.textContent = 'Menos carga';
-                nombre.append(marca);
+                // El espacio es de texto (no solo margen): sin él el lector de pantalla lee "TorresMenos"
+                nombre.append(' ', marca);
             }
 
             const carga = document.createElement('span');
