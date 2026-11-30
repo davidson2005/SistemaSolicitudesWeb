@@ -263,6 +263,39 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         }
 
+        [Fact]
+        public async Task UnJefeDeAreaAbrePorAprobarConSusControles()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.JefeAreaSolicitante);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/JefeArea/PorAprobar");
+            var html = await respuesta.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            foreach (var id in new[] { "vistaPorAprobar", "resumenPendientes", "listaPorAprobar", "estadoLista", "avisoError", "avisoResultado",
+                         "detalleVacio", "detalleContenido", "detFolio", "detSolicitante", "detLugar", "detDescripcion", "detEjecucion",
+                         "detFecha", "btnVolverLista", "formRechazo", "motivo", "btnAprobar", "btnRechazar", "errMotivo" })
+                Assert.Contains($"id=\"{id}\"", html);
+
+            // El motivo es obligatorio y no pasa de 250 (RechazarSolicitudDto); su error se enlaza por data-error
+            var motivo = System.Text.RegularExpressions.Regex.Match(html, "<textarea[^>]*id=\"motivo\"[^>]*>").Value;
+            Assert.Contains("required", motivo);
+            Assert.Contains("maxlength=\"250\"", motivo);
+            Assert.Contains("data-error=\"errMotivo\"", motivo);
+            Assert.Contains("tendrá que crear otra solicitud", html);
+
+            // Lo que confirma cada acción ya está en la página (vacío) para que los lectores de pantalla lo anuncien al llenarlo
+            var resultado = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"avisoResultado\"[^>]*>").Value;
+            Assert.Contains("role=\"status\"", resultado);
+            Assert.DoesNotContain("d-none", resultado);
+
+            // Los scripts compartidos van antes que el de la pantalla
+            foreach (var antes in new[] { "aviso", "paginacion", "avance", "formulario" })
+                Assert.Matches($"<script src=\"[^\"]*/js/Solicitante/{antes}\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/JefeArea/PorAprobar\\.js", html);
+            Assert.Matches("<script src=\"[^\"]*/js/JefeArea/resolucion\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/JefeArea/PorAprobar\\.js", html);
+        }
+
         [Theory]
         [InlineData("/Admin/Solicitudes")]
         [InlineData("/Solicitante/MisSolicitudes")]

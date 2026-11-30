@@ -2,6 +2,74 @@
     ViewData["Title"] = "Por aprobar";
 }
 
-<div class="JA-Pagina" id="vistaPorAprobar">
-    <h2 class="fw-bold m-0">Por aprobar</h2>
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/JefeArea/JefeArea.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaPorAprobar" data-vista="lista">
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Por aprobar</h2>
+            <p class="text-muted m-0">Tu personal pidió estos trabajos. Sin tu visto bueno no llegan a mantenimiento.</p>
+        </div>
+        <p class="JA-Resumen m-0" id="resumenPendientes" role="status">Cargando...</p>
+    </div>
+
+    <div class="alert alert-danger d-none" id="avisoError" role="alert"></div>
+    <!-- Visible y vacío desde el inicio: los lectores de pantalla solo anuncian lo que cambia dentro de una región ya presente -->
+    <div id="avisoResultado" role="status"></div>
+
+    <!-- El contenedor se mide a sí mismo: lista y detalle van lado a lado si hay sitio y se alternan si no -->
+    <div class="JA-Maestro">
+        <div class="JA-Cuerpo">
+            <section class="JA-Lista Sol-Tarjeta" aria-label="Solicitudes por aprobar">
+                <p class="Sol-Estado text-muted" id="estadoLista">Cargando solicitudes...</p>
+                <ul class="JA-Items" id="listaPorAprobar"></ul>
+            </section>
+
+            <section class="JA-Detalle Sol-Tarjeta" aria-labelledby="detTitulo">
+                <button type="button" class="btn btn-outline-secondary Sol-Boton JA-Volver" id="btnVolverLista">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a la lista
+                </button>
+
+                <p class="text-muted m-0" id="detalleVacio" tabindex="-1">Elige una solicitud de la lista para verla.</p>
+
+                <div class="d-none" id="detalleContenido">
+                    <h3 class="h5 fw-bold" id="detTitulo" tabindex="-1">Solicitud <span id="detFolio"></span></h3>
+                    <p class="text-muted small m-0" id="detCargando" role="status">Cargando...</p>
+                    <div class="alert alert-danger small d-none" id="detError" role="alert"></div>
+
+                    <dl class="Sol-Detalle">
+                        <dt>Pidió</dt><dd id="detSolicitante"></dd>
+                        <dt>Fecha</dt><dd id="detFecha"></dd>
+                        <dt>Lugar</dt><dd id="detLugar"></dd>
+                        <dt>Qué falla</dt><dd id="detDescripcion"></dd>
+                        <dt>Interna o externa</dt><dd id="detEjecucion"></dd>
+                    </dl>
+
+                    <!-- Aprobar es type="button" (no valida el motivo); Rechazar envía el formulario y el navegador exige el motivo -->
+                    <form id="formRechazo" class="Sol-Campo">
+                        <label for="motivo">Si la rechazas, explica por qué</label>
+                        <p class="text-muted small m-0" id="ayudaRechazo">La persona verá tu motivo y tendrá que crear otra solicitud.</p>
+                        <textarea id="motivo" name="motivo" class="form-control" rows="3" maxlength="250" required
+                                  placeholder="Ejemplo: indica en qué aula está la falla" data-error="errMotivo"
+                                  aria-describedby="ayudaRechazo"></textarea>
+                        <small class="text-muted" id="contador" aria-live="off">0 de 250 caracteres</small>
+                        <div id="errMotivo" class="Sol-Error"><span class="visually-hidden">Error: </span>El motivo del rechazo es obligatorio.</div>
+
+                        <div class="Sol-Acciones">
+                            <button type="button" class="btn btn-primary Sol-Boton" id="btnAprobar">Aprobar y enviar a mantenimiento</button>
+                            <button type="submit" class="btn btn-outline-danger Sol-Boton" id="btnRechazar">Rechazar</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
 </div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/Solicitante/paginacion.js" asp-append-version="true"></script>
+<script src="~/js/Solicitante/avance.js" asp-append-version="true"></script>
+<script src="~/js/Solicitante/formulario.js" asp-append-version="true"></script>
+<script src="~/js/JefeArea/resolucion.js" asp-append-version="true"></script>
+<script src="~/js/JefeArea/PorAprobar.js" asp-append-version="true"></script>

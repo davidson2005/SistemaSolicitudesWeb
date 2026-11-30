@@ -1,0 +1,73 @@
+/* Pantallas del jefe de área. Usa las variables y clases de Solicitante.css (se carga antes).
+   Navegador mínimo: Chrome o Edge 120 (container queries, :has y :user-invalid) */
+
+.JA-Resumen {
+    font-weight: 700;
+    color: var(--sol-azul);
+}
+
+/* Por aprobar: el contenedor mide su propio ancho (no el de la ventana) y sus hijos cambian de disposición.
+   Angosto: se ve la lista o el detalle (data-vista en la raíz). Ancho: lado a lado. */
+.JA-Maestro {
+    container: ja-maestro / inline-size;
+}
+
+.JA-Cuerpo {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.JA-Volver {
+    display: none;
+    margin-block-end: 1rem;
+}
+
+.JA-Items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.JA-Item {
+    inline-size: 100%;
+    min-block-size: var(--sol-objetivo);
+    padding: 0.75rem 1rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #fff;
+    text-align: start;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.JA-Item-Folio { font-weight: 700; color: var(--sol-azul); }
+.JA-Item-Texto { overflow-wrap: anywhere; }
+.JA-Item-Meta { font-size: 0.85rem; color: #4b5563; }
+
+/* La selección se nota por borde grueso y fondo, no solo por color */
+.JA-Item[aria-current="true"] {
+    border-color: var(--sol-azul);
+    border-inline-start-width: 6px;
+    background: #f3f4f6;
+}
+
+#detTitulo:focus,
+#detalleVacio:focus { outline: 2px solid var(--sol-azul); outline-offset: 4px; }
+
+@container ja-maestro (inline-size >= 56rem) {
+    .JA-Cuerpo {
+        grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+        align-items: start;
+    }
+}
+
+@container ja-maestro (inline-size < 56rem) {
+    [data-vista="lista"] .JA-Detalle { display: none; }
+    [data-vista="detalle"] .JA-Lista { display: none; }
+    [data-vista="detalle"] .JA-Volver { display: inline-flex; }
+}

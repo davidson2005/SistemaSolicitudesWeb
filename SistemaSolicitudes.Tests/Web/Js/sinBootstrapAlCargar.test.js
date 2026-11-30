@@ -10,7 +10,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const CARPETA = path.join(__dirname, '../../../SistemaSolicitudesWeb/wwwroot/js/Solicitante');
+const RAIZ = path.join(__dirname, '../../../SistemaSolicitudesWeb/wwwroot/js');
+const CARPETAS = ['Solicitante', 'JefeArea'].map(c => path.join(RAIZ, c));
 
 // Un objeto que acepta cualquier propiedad, llamada, construcción o iteración y devuelve otro igual.
 // `then` no existe: así un `await` sobre él se resuelve al instante y el resto de la función corre (no se cuelga)
@@ -36,7 +37,7 @@ async function usaBootstrapAlCargar(codigo, nombre) {
         const global = comodin();
         const entorno = {
             document: global, window: global, history: global, apiClient: global, AvisoError: global,
-            Avance: global, Paginacion: global, FormularioSolicitud: global, Option: global,
+            Avance: global, Paginacion: global, FormularioSolicitud: global, Resolucion: global, Option: global,
             URLSearchParams, AbortController, setTimeout, clearTimeout, console
             // bootstrap NO se define a propósito
         };
@@ -67,10 +68,14 @@ test('un error que no es de bootstrap se relanza con su mensaje, no se acusa a b
     await assert.rejects(usaBootstrapAlCargar('globoQueNoExiste.x();', 'e.js'), /globoQueNoExiste is not defined/);
 });
 
-test('ningún script de las pantallas del solicitante usa bootstrap mientras se carga', async () => {
-    const archivos = fs.readdirSync(CARPETA).filter(f => f.endsWith('.js'));
-    assert.ok(archivos.length > 0, 'no se encontraron scripts en ' + CARPETA);
-    for (const archivo of archivos)
-        assert.equal(await usaBootstrapAlCargar(fs.readFileSync(path.join(CARPETA, archivo), 'utf8'), archivo), false,
-            'Al cargarse, ' + archivo + ' usa bootstrap, que el layout carga después');
+test('ningún script de las pantallas del solicitante ni del jefe de área usa bootstrap mientras se carga', async () => {
+    let revisados = 0;
+    for (const carpeta of CARPETAS) {
+        for (const archivo of fs.readdirSync(carpeta).filter(f => f.endsWith('.js'))) {
+            revisados++;
+            assert.equal(await usaBootstrapAlCargar(fs.readFileSync(path.join(carpeta, archivo), 'utf8'), archivo), false,
+                'Al cargarse, ' + path.basename(carpeta) + '/' + archivo + ' usa bootstrap, que el layout carga después');
+        }
+    }
+    assert.ok(revisados > 0, 'no se encontró ningún script que revisar');
 });
