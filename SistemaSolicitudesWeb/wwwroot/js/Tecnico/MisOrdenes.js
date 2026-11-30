@@ -51,6 +51,8 @@
 
     // ---- Lista ----
     function pintarLista() {
+        // Al reconstruir los botones el que tenía el foco desaparece: se devuelve al equivalente
+        const idConFoco = document.activeElement?.closest?.('.JA-Item')?.dataset.id;
         listaItems.replaceChildren(...ordenes.map(o => {
             const li = document.createElement('li');
             const boton = document.createElement('button');
@@ -78,12 +80,14 @@
         resumen.textContent = Trabajo.textoOrdenes(ordenes.length) + (hayMas ? ' (se muestran las primeras ' + TAMANO_PAGINA + ')' : '');
         estadoLista.textContent = Trabajo.textoOrdenes(0);
         estadoLista.classList.toggle('d-none', ordenes.length > 0);
+        if (idConFoco) botonDe(idConFoco)?.focus();
     }
 
     const botonDe = id => listaItems.querySelector('button[data-id="' + CSS.escape(id) + '"]');
 
     const mostrarError = (mensaje, opciones) => AvisoError.mostrarError(aviso, mensaje, cargar, opciones);
 
+    // Devuelve true si la lista quedó al día, false si falló (el aviso con Reintentar ya está en pantalla) y null si otra carga la sustituyó
     async function cargar() {
         peticion?.abort();
         peticion = new AbortController();
@@ -109,17 +113,19 @@
             if (seleccionado) botonDe(seleccionado)?.setAttribute('aria-current', 'true');
             else if (esAncho() && ordenes.length) seleccionar(ordenes[0].id, { enfocar: false });
             else vaciarDetalle();
+            return true;
         } catch (e) {
-            if (e.name === 'AbortError') return;
+            if (e.name === 'AbortError') return null;
             const enfocar = listaItems.contains(document.activeElement) || detalle.contains(document.activeElement);
-            ordenes = [];
-            listaItems.replaceChildren();
-            estadoLista.classList.add('d-none');
-            resumen.textContent = '';
-            // La lista quedó vacía: el detalle abierto ya no corresponde a nada y las acciones no deben quedar activas sobre él
-            peticionDetalle?.abort();
-            vaciarDetalle();
+            // Lo que ya estaba en pantalla se conserva: una caída de red al recargar no debe borrar la lista ni la orden abierta.
+            // Solo si no había nada que mostrar el aviso lo dice en el lugar de la lista
+            if (!ordenes.length) {
+                estadoLista.textContent = 'No se pudieron cargar las órdenes.';
+                estadoLista.classList.remove('d-none');
+                resumen.textContent = '';
+            }
             mostrarError(e.message || 'No se pudieron cargar las órdenes.', { enfocar });
+            return false;
         }
     }
 
@@ -132,6 +138,7 @@
         seleccionado = null;
         abierta = null;
         raiz.dataset.vista = 'lista';
+        $('detCargando').textContent = '';
         $('detalleContenido').classList.add('d-none');
         $('detalleVacio').classList.remove('d-none');
         $('detalleVacio').textContent = ordenes.length
@@ -155,7 +162,7 @@
             enlace.href = url;
             enlace.target = '_blank';
             enlace.rel = 'noopener';
-            enlace.setAttribute('aria-label', 'Abrir la foto ' + (i + 1) + ' del dictamen');
+            enlace.setAttribute('aria-label', 'Abrir la foto ' + (i + 1) + ' del dictamen (se abre en otra pestaña)');
             const imagen = document.createElement('img');
             imagen.src = url;
             imagen.alt = 'Foto ' + (i + 1) + ' del dictamen';
@@ -202,6 +209,11 @@
         for (const f of alMostrar) f(abierta);
     }
 
+    // Un lugar visible para el foco cuando no queda orden abierta: la primera de la lista o, sin lista, su texto de estado
+    function enfocarAlgo() {
+        (listaItems.querySelector('button') ?? (estadoLista.classList.contains('d-none') ? $('detalleVacio') : estadoLista)).focus();
+    }
+
     async function seleccionar(id, { enfocar = true } = {}) {
         peticionDetalle?.abort();
         // Cada apertura tiene su propio controlador: una respuesta de una apertura anterior no escribe en la actual
@@ -221,7 +233,7 @@
         ocultarPaneles();
         // Si lo que se oculta es el aviso de un reintento con el foco, el foco pasa al título
         AvisoError.ocultarError($('detError'), $('detTitulo'));
-        $('detCargando').classList.remove('d-none');
+        $('detCargando').textContent = 'Cargando la orden...'; // región viva que ya estaba en la página: los lectores anuncian el cambio
         bloquear(true);
 
         try {
@@ -260,17 +272,21 @@
             // selección (si la lista sigue mostrándola, Reintentar sería repetir el mismo 404)
             if (Resolucion.debeRecargar(e.status) && !recargandoPorDetalle) {
                 recargandoPorDetalle = true;
-                cargar().finally(() => {
+                cargar().then(ok => {
                     recargandoPorDetalle = false;
-                    AvisoError.mostrarError(aviso, e.message || 'La orden ya no está disponible.');
-                    if (seleccionado === id) AvisoError.mostrarError($('detError'), e.message || 'No se pudo cargar la orden.', reintentar);
+                    // Si la recarga falló, su aviso con Reintentar ya está en pantalla y este mensaje no debe taparlo
+                    if (ok !== false) AvisoError.mostrarError(aviso, e.message || 'La orden ya no está disponible.');
+                    if (seleccionado === id) {
+                        AvisoError.mostrarError($('detError'), e.message || 'No se pudo cargar la orden.', reintentar);
+                        if (enfocar) $('detTitulo').focus();
+                    } else if (enfocar) enfocarAlgo();
                 });
                 return;
             }
             // Las acciones siguen bloqueadas (no se actúa sobre lo que no se pudo ver): Reintentar es la salida
             AvisoError.mostrarError($('detError'), e.message || 'No se pudo cargar la orden.', reintentar);
         } finally {
-            if (vigente()) $('detCargando').classList.add('d-none');
+            if (vigente()) $('detCargando').textContent = '';
         }
         // El título recibe el foco para que quien navega con teclado o lector de pantalla oiga qué se abrió (y que un Enter repetido no
         // dispare la siguiente acción sin verla). Quien elige en la lista con lista y detalle a la vez no lo pide: no se le quita su lugar
@@ -296,15 +312,20 @@
     // vuelve a pedir. El mensaje de la API va al final porque cargar() quita los avisos de la lista al terminar bien
     function manejarError(id, e) {
         if (!Resolucion.debeRecargar(e.status)) {
+            // El formulario conserva lo escrito: el aviso está arriba de la página, así que recibe el foco para que se vea y se lea
+            bloquear(false);
             AvisoError.mostrarError(aviso, e.message || 'No se pudo completar la acción.');
+            aviso.focus(); // sin botón Reintentar AvisoError no mueve el foco: el aviso lo recibe (tabindex -1)
             return;
         }
+        // Las acciones siguen bloqueadas mientras se recarga: el estado en pantalla es el de antes del cambio ajeno.
         // El foco se mide ahora: al recargar se ocultan los paneles y el navegador lo suelta a <body> sin avisar
         const teniaFoco = detalle.contains(document.activeElement) || sinFoco();
-        cargar().then(() => {
+        cargar().then(ok => {
             if (seleccionado === id) seleccionar(id, { enfocar: teniaFoco });
-            else if (teniaFoco) (botonDe(seleccionado ?? '') ?? $('detalleVacio'))?.focus();
-            AvisoError.mostrarError(aviso, e.message || 'La orden cambió. Revisa cómo quedó.');
+            else if (teniaFoco) enfocarAlgo();
+            // Si la recarga falló, su aviso con Reintentar ya está en pantalla y este mensaje no debe taparlo
+            if (ok !== false) AvisoError.mostrarError(aviso, e.message || 'La orden cambió. Revisa cómo quedó.');
         });
     }
 
@@ -322,8 +343,7 @@
             await accion();
         } catch (e) {
             enviando = false;
-            bloquear(false);
-            manejarError(id, e);
+            manejarError(id, e); // desbloquea solo si no hay nada que recargar
             return false;
         }
         enviando = false;

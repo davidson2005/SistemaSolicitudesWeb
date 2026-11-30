@@ -94,6 +94,13 @@
             selectMaterial.focus();
         });
 
+        // Enter en la cantidad agrega la línea; sin esto el envío implícito del formulario terminaría la orden sin querer
+        cantidad.addEventListener('keydown', evento => {
+            if (evento.key !== 'Enter') return;
+            evento.preventDefault();
+            $('btnAgregarMaterial').click();
+        });
+
         // ---- Pausar ----
         function limpiarPausa() {
             formPausa.reset();
@@ -123,8 +130,8 @@
         formTerminar.addEventListener('submit', evento => {
             evento.preventDefault();
             ocultar(errorTerminar);
-            // Un material elegido con su cantidad pero sin agregar se perdería en silencio
-            if (selectMaterial.value && cantidad.value !== '') {
+            // Un material elegido o una cantidad escrita sin agregar se perderían en silencio
+            if (selectMaterial.value || cantidad.value !== '') {
                 mostrar(errorTerminar, 'Tienes un material sin agregar: pulsa "Agregar material" o bórralo.');
                 $('btnAgregarMaterial').focus();
                 return;

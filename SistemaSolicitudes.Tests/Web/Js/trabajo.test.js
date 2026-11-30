@@ -107,6 +107,17 @@ test('validarDictamen con compra exige un costo mayor a cero, con punto y máxim
         assert.equal(validarDictamen(dictamen({ requiereCompra: true, costo })), null, JSON.stringify(costo));
 });
 
+test('validarDictamen con compra respeta el costo máximo de la API (99999999.99) con su propio mensaje', () => {
+    assert.equal(validarDictamen(dictamen({ requiereCompra: true, costo: '99999999.99' })), null);
+    assert.equal(validarDictamen(dictamen({ requiereCompra: true, costo: '100000000' })), 'El costo estimado no puede pasar de 99999999.99.');
+    assert.equal(validarDictamen(dictamen({ requiereCompra: true, costo: '100000000.00' })), 'El costo estimado no puede pasar de 99999999.99.');
+});
+
+test('formularioDictamen sin compra no manda refacciones aunque el campo (oculto) tenga texto', () => {
+    const datos = formularioDictamen(dictamen({ requiereCompra: false, refacciones: 'Capacitor' }), [new File(['x'], 'a.jpg', { type: 'image/jpeg' })]);
+    assert.equal(datos.has('refacciones'), false);
+});
+
 test('validarDictamen sin compra no revisa el costo', () => {
     for (const costo of ['', '0', 'abc', '1,5'])
         assert.equal(validarDictamen(dictamen({ requiereCompra: false, costo })), null, JSON.stringify(costo));

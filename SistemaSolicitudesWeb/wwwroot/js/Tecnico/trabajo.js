@@ -8,6 +8,7 @@
     const TIPOS_DE_FOTO = ['image/jpeg', 'image/png'];
     const MAXIMO_DESCRIPCION = 1000;
     const MAXIMO_REFACCIONES = 500;
+    const MAXIMO_COSTO = 99999999.99; // el tope de la API (DictamenService.MaximoCosto)
     const MAXIMO_DIAS = 365;
     const MAXIMO_MOTIVO = 500;
     const MAXIMO_TRABAJO_REALIZADO = 1000;
@@ -78,6 +79,7 @@
             const costo = (d.costo ?? '').trim();
             if (!/^\d+(\.\d{1,2})?$/.test(costo) || Number(costo) <= 0)
                 return 'Escribe el costo estimado mayor a cero, con punto decimal y máximo 2 decimales (por ejemplo 1500.50).';
+            if (Number(costo) > MAXIMO_COSTO) return 'El costo estimado no puede pasar de ' + MAXIMO_COSTO + '.';
         }
 
         if ((d.refacciones ?? '').trim().length > MAXIMO_REFACCIONES)
@@ -91,8 +93,9 @@
         datos.append('descripcion', (d.descripcion ?? '').trim());
         datos.append('requiereCompra', d.requiereCompra ? 'true' : 'false');
         datos.append('diasEstimados', String(d.dias ?? '').trim());
+        // Las refacciones son del camino con compra: el campo va oculto sin ella y la API guardaría su texto igual
         const refacciones = (d.refacciones ?? '').trim();
-        if (refacciones !== '') datos.append('refacciones', refacciones);
+        if (d.requiereCompra && refacciones !== '') datos.append('refacciones', refacciones);
         if (d.requiereCompra) datos.append('costoEstimado', (d.costo ?? '').trim());
         for (const foto of fotos) datos.append('fotos', foto);
         return datos;
