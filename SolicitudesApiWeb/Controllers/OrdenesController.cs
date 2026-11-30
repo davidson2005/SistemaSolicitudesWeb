@@ -38,7 +38,7 @@ namespace SolicitudesApiWeb.Controllers
             _pdfService = pdfService;
         }
 
-        // GET api/Ordenes?pagina=1&tamanoPagina=10&orden=antiguas&fecha=2026-11-12
+        // GET api/Ordenes?pagina=1&tamanoPagina=10&orden=antiguas&fecha=2026-11-12&estado=PorAsignar,Asignada
         [HttpGet]
         public async Task<IActionResult> Listar([FromQuery] FiltroOrdenes filtro)
         {

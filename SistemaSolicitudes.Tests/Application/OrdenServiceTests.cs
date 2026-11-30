@@ -179,6 +179,80 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Equal(0, filas[1].CantidadMateriales);
         }
 
+        // ---------- Listar: filtro por estado ----------
+
+        [Fact]
+        public async Task ListarFiltraPorUnEstado()
+        {
+            var (servicio, _) = Preparar();
+
+            Assert.Equal(new[] { 1 }, Numeros(await servicio.ListarAsync(new FiltroOrdenes { Estado = "PorAsignar" })));
+        }
+
+        [Fact]
+        public async Task ListarFiltraPorVariosEstadosSinImportarMayusculasNiEspacios()
+        {
+            var (servicio, _) = Preparar();
+
+            var resultado = await servicio.ListarAsync(new FiltroOrdenes { Estado = " asignada , PORASIGNAR " });
+
+            Assert.Equal(new[] { 4, 2, 1 }, Numeros(resultado));
+            Assert.Equal(3, resultado.Valor!.Total);
+        }
+
+        [Fact]
+        public async Task ListarIgnoraLosHuecosEntreComasYLosEstadosRepetidos()
+        {
+            var (servicio, _) = Preparar();
+
+            Assert.Equal(new[] { 4, 2, 1 }, Numeros(await servicio.ListarAsync(new FiltroOrdenes { Estado = "PorAsignar,,Asignada,asignada," })));
+        }
+
+        [Theory]
+        [InlineData("Inventado")]
+        [InlineData("1")]
+        [InlineData("PorAsignar,Inventado")]
+        public async Task ListarConUnEstadoQueNoExisteEsInvalidoYNoDevuelveTodas(string estado)
+        {
+            var (servicio, _) = Preparar();
+
+            var resultado = await servicio.ListarAsync(new FiltroOrdenes { Estado = estado });
+
+            Assert.False(resultado.Exito);
+            Assert.Equal(TipoError.Invalido, resultado.Error);
+            Assert.StartsWith("Estado no válido: ", resultado.Mensaje);
+        }
+
+        [Fact]
+        public async Task ElMensajeDeEstadoInvalidoDiceCualEstado()
+        {
+            var (servicio, _) = Preparar();
+
+            Assert.Equal("Estado no válido: Inventado.", (await servicio.ListarAsync(new FiltroOrdenes { Estado = "PorAsignar, Inventado" })).Mensaje);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        [InlineData(",")]
+        public async Task ListarSinEstadoDevuelveTodas(string? estado)
+        {
+            var (servicio, _) = Preparar();
+
+            Assert.Equal(4, (await servicio.ListarAsync(new FiltroOrdenes { Estado = estado })).Valor!.Total);
+        }
+
+        [Fact]
+        public async Task ElFiltroPorEstadoRespetaLoQueElRolVe()
+        {
+            var (servicio, _) = Preparar(Rol.Tecnico, Tecnico5);
+
+            // La orden 3 está en proceso pero es del técnico 6
+            Assert.Empty((await servicio.ListarAsync(new FiltroOrdenes { Estado = "EnProceso" })).Valor!.Datos);
+            Assert.Equal(new[] { 2 }, Numeros(await servicio.ListarAsync(new FiltroOrdenes { Estado = "Asignada" })));
+        }
+
         // ---------- Materiales ----------
 
         [Fact]

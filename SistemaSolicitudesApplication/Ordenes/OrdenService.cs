@@ -14,6 +14,7 @@ namespace SistemaSolicitudesApplication.Ordenes
         public int TamanoPagina { get; set; } = 10;
         public string? Orden { get; set; }       // "recientes" (por defecto) o "antiguas"
         public DateTime? Fecha { get; set; }     // solo las órdenes de ese día; vacío = todas
+        public string? Estado { get; set; }      // nombres de EstadoOrden separados por coma ("PorAsignar,Asignada"); vacío = todos
     }
 
     public interface IOrdenService
@@ -56,7 +57,20 @@ namespace SistemaSolicitudesApplication.Ordenes
             var pagina = Math.Max(1, filtro.Pagina);
             var tamanoPagina = filtro.TamanoPagina is < 1 or > TamanoMaximoPagina ? 10 : filtro.TamanoPagina;
 
+            // Los huecos entre comas se ignoran; un nombre que no existe (o un número) es inválido: nunca se toma como "todos"
+            var estados = new List<EstadoOrden>();
+            foreach (var nombre in (filtro.Estado ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var existente = Enum.GetNames<EstadoOrden>().FirstOrDefault(n => n.Equals(nombre, StringComparison.OrdinalIgnoreCase));
+                if (existente is null)
+                    return ResultadoServicio<PaginaDto<OrdenListaDto>>.Invalido($"Estado no válido: {nombre}.");
+                estados.Add(Enum.Parse<EstadoOrden>(existente));
+            }
+
             var consulta = Visibles();
+
+            if (estados.Count > 0)
+                consulta = consulta.Where(o => estados.Contains(o.Estado));
 
             if (filtro.Fecha is { } fecha)
             {
