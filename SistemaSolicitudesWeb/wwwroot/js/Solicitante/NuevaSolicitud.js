@@ -71,7 +71,6 @@
     formulario.addEventListener('submit', async evento => {
         evento.preventDefault();
         AvisoError.ocultarError(errorEnvio);
-        const teniaFoco = document.activeElement === boton;
         boton.disabled = true;
         boton.textContent = 'Enviando...';
 
@@ -89,8 +88,9 @@
             boton.disabled = false;
             boton.textContent = textoBoton;
             // Deshabilitar el botón con el foco lo perdió (cayó a <body>): se devuelve para poder corregir y reenviar con teclado,
-            // pero solo si lo tenía: quien ya se movió a otro campo mientras se enviaba no debe perderlo
-            if (teniaFoco) boton.focus();
+            // pero se mira AHORA, cuando llega el error: quien ya se movió a otro campo mientras se enviaba no debe perder su lugar
+            // (y una barra espaciadora escribiendo en ese campo no debe disparar el envío)
+            if (document.activeElement === document.body || document.activeElement === boton) boton.focus();
             errorEnvio.scrollIntoView({ block: 'nearest' });
             return;
         }
