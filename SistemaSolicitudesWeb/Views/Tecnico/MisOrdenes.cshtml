@@ -57,7 +57,58 @@
                         <button type="button" class="btn btn-primary Sol-Boton TE-Accion" id="btnEmpezar">Empezar diagnóstico</button>
                     </section>
 
-                    <section class="TE-Panel d-none" id="panelDictamen" aria-labelledby="tituloDictamen"></section>
+                    <section class="TE-Panel d-none" id="panelDictamen" aria-labelledby="tituloDictamen">
+                        <h4 class="h6 fw-bold" id="tituloDictamen">Emitir el dictamen</h4>
+                        <p class="text-muted small">Cuenta qué encontraste y cómo se resuelve. El dictamen no se puede cambiar después de enviarlo.</p>
+
+                        <!-- Sin novalidate: el navegador exige primero lo obligatorio; el resto lo revisa PanelDictamen.js -->
+                        <form id="formDictamen">
+                            <div class="Sol-Campo">
+                                <label for="dicDescripcion">¿Qué encontraste?</label>
+                                <textarea id="dicDescripcion" class="form-control" rows="4" maxlength="1000" required
+                                          placeholder="Ejemplo: capacitor de arranque dañado y drenaje obstruido"></textarea>
+                            </div>
+
+                            <fieldset class="Sol-Campo">
+                                <legend>¿Cómo se resuelve?</legend>
+                                <div class="Sol-Opciones">
+                                    <label class="Sol-Opcion"><input type="radio" name="dicCamino" value="sin" checked /> Lo reparo con lo que hay</label>
+                                    <label class="Sol-Opcion"><input type="radio" name="dicCamino" value="compra" /> Necesita compra o proveedor</label>
+                                </div>
+                                <p class="text-muted small m-0">Con compra o proveedor, el gasto pasa por autorización antes de que empieces el trabajo.</p>
+                            </fieldset>
+
+                            <div id="grupoCompra" hidden>
+                                <div class="Sol-Campo">
+                                    <label for="dicCosto">Costo estimado en pesos (con punto decimal, por ejemplo 1500.50)</label>
+                                    <input id="dicCosto" type="text" inputmode="decimal" class="form-control" autocomplete="off" placeholder="1500.50" />
+                                </div>
+                                <div class="Sol-Campo">
+                                    <label for="dicRefacciones">Refacciones o proveedor (opcional)</label>
+                                    <textarea id="dicRefacciones" class="form-control" rows="2" maxlength="500"
+                                              placeholder="Ejemplo: capacitor 35 µF"></textarea>
+                                </div>
+                            </div>
+
+                            <div class="Sol-Campo">
+                                <label for="dicDias">Días estimados de reparación</label>
+                                <input id="dicDias" type="number" min="1" max="365" step="1" inputmode="numeric" class="form-control" required />
+                            </div>
+
+                            <div class="Sol-Campo">
+                                <label for="dicFotos">Fotos del estado en que encontraste el equipo (de 1 a 6 fotos, JPG o PNG, hasta 5 MB cada una)</label>
+                                <input id="dicFotos" type="file" class="form-control" multiple accept="image/jpeg,image/png" aria-describedby="listaFotosElegidas errDicFotos" />
+                                <ul class="TE-Elegidas" id="listaFotosElegidas" aria-label="Fotos elegidas"></ul>
+                                <div class="alert alert-danger small d-none" id="errDicFotos" role="alert"></div>
+                            </div>
+
+                            <div class="alert alert-danger small d-none" id="errDicFormulario" role="alert"></div>
+
+                            <div class="Sol-Acciones">
+                                <button type="submit" class="btn btn-primary Sol-Boton TE-Accion" id="btnDictamen">Enviar dictamen</button>
+                            </div>
+                        </form>
+                    </section>
 
                     <section class="TE-Panel d-none" id="panelDictamenLeido" aria-labelledby="tituloDictamenLeido">
                         <h4 class="h6 fw-bold" id="tituloDictamenLeido">Dictamen</h4>

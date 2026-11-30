@@ -521,6 +521,36 @@ namespace SistemaSolicitudes.Tests.Web
                 Assert.Matches($"<script src=\"[^\"]*/js/{antes}\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Tecnico/MisOrdenes\\.js", html);
         }
 
+        [Fact]
+        public async Task UnTecnicoVeElFormularioDelDictamenConSusLimites()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.Tecnico);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Tecnico/MisOrdenes");
+            var html = await respuesta.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            foreach (var id in new[] { "formDictamen", "dicDescripcion", "grupoCompra", "dicCosto", "dicRefacciones", "dicDias", "dicFotos",
+                         "listaFotosElegidas", "errDicFotos", "errDicFormulario", "btnDictamen" })
+                Assert.Contains($"id=\"{id}\"", html);
+
+            // Los límites de la API, repetidos en el navegador
+            Assert.Matches("<textarea[^>]*id=\"dicDescripcion\"[^>]*maxlength=\"1000\"", html);
+            Assert.Matches("<textarea[^>]*id=\"dicRefacciones\"[^>]*maxlength=\"500\"", html);
+            var dias = System.Text.RegularExpressions.Regex.Match(html, "<input[^>]*id=\"dicDias\"[^>]*>").Value;
+            Assert.Contains("min=\"1\"", dias);
+            Assert.Contains("max=\"365\"", dias);
+            var fotos = System.Text.RegularExpressions.Regex.Match(html, "<input[^>]*id=\"dicFotos\"[^>]*>").Value;
+            Assert.Contains("accept=\"image/jpeg,image/png\"", fotos);
+            Assert.Contains("multiple", fotos);
+            Assert.Contains("de 1 a 6 fotos", html);
+
+            // Las dos formas de resolverlo: sin compra (marcada) y con compra
+            Assert.Matches("<input[^>]*name=\"dicCamino\"[^>]*value=\"sin\"[^>]*checked", html);
+            Assert.Matches("<input[^>]*name=\"dicCamino\"[^>]*value=\"compra\"", html);
+        }
+
         [Theory]
         [InlineData("/Admin/Solicitudes")]
         [InlineData("/Solicitante/MisSolicitudes")]
