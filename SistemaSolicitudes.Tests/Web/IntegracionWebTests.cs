@@ -492,6 +492,35 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         }
 
+        [Fact]
+        public async Task UnTecnicoAbreMisOrdenesConSusControles()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.Tecnico);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Tecnico/MisOrdenes");
+            var html = await respuesta.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            foreach (var id in new[] { "vistaMisOrdenes", "resumenOrdenes", "listaOrdenes", "estadoLista", "avisoError", "avisoResultado", "detalleVacio",
+                         "detalleContenido", "btnVolverLista", "detTitulo", "detFolio", "detEstado", "detCargando", "detError", "detTrabajo", "detServicio",
+                         "detGestion", "detPrioridad", "detLugar", "detSolicitante", "detDescripcion",
+                         "panelEmpezar", "btnEmpezar", "panelEspera", "textoEspera", "panelDictamenLeido", "leDescripcion", "leResolucion", "leCosto",
+                         "leRefacciones", "leDias", "leFotos", "panelAutorizacion", "textoAutorizacion", "listaDecisiones", "panelDictamen",
+                         "panelEjecucion", "panelInforme", "leTrabajoRealizado" })
+                Assert.Contains($"id=\"{id}\"", html);
+
+            // Lo que confirma cada acción ya está en la página (vacío) para que los lectores de pantalla lo anuncien al llenarlo
+            var resultado = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"avisoResultado\"[^>]*>").Value;
+            Assert.Contains("role=\"status\"", resultado);
+            Assert.DoesNotContain("d-none", resultado);
+
+            // Los scripts compartidos y los paneles van antes que el de la pantalla
+            foreach (var antes in new[] { "Solicitante/aviso", "Solicitante/avance", "Solicitante/formulario", "JefeArea/resolucion", "Tecnico/trabajo",
+                         "Tecnico/PanelDictamen", "Tecnico/PanelEjecucion" })
+                Assert.Matches($"<script src=\"[^\"]*/js/{antes}\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Tecnico/MisOrdenes\\.js", html);
+        }
+
         [Theory]
         [InlineData("/Admin/Solicitudes")]
         [InlineData("/Solicitante/MisSolicitudes")]
