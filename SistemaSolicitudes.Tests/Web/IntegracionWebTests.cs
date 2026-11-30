@@ -296,6 +296,35 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Matches("<script src=\"[^\"]*/js/JefeArea/resolucion\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/JefeArea/PorAprobar\\.js", html);
         }
 
+        [Fact]
+        public async Task UnJefeDeAreaAbreHistorialConSusFiltros()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.JefeAreaSolicitante);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/JefeArea/Historial");
+            var html = await respuesta.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            Assert.Contains("<caption", html);
+            // En trámite = Pendiente (aprobada, espera al departamento ejecutor); no hay filtro "Por aprobar": esas viven en su pantalla
+            foreach (var estado in new[] { "", "Pendiente", "Aceptada", "Rechazada", "Cancelada" })
+                Assert.Contains($"data-estado=\"{estado}\"", html);
+            Assert.DoesNotContain("data-estado=\"PorAprobar\"", html);
+            Assert.Contains("id=\"modalDetalle\"", html);
+
+            // El aviso de "solicitud enviada" ya está en la página al cargar (vacío) para que los lectores de pantalla lo anuncien al llenarlo
+            var avisoCreada = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"avisoCreada\"[^>]*>").Value;
+            Assert.Contains("role=\"status\"", avisoCreada);
+            Assert.DoesNotContain("d-none", avisoCreada);
+            // En modo tarjeta (display:block) la tabla pierde su semántica en lectores antiguos: los roles van explícitos
+            Assert.Contains("<table role=\"table\"", html);
+            Assert.Contains("role=\"columnheader\"", html);
+
+            foreach (var antes in new[] { "aviso", "paginacion", "avance" })
+                Assert.Matches($"<script src=\"[^\"]*/js/Solicitante/{antes}\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/JefeArea/Historial\\.js", html);
+        }
+
         [Theory]
         [InlineData("/Admin/Solicitudes")]
         [InlineData("/Solicitante/MisSolicitudes")]
