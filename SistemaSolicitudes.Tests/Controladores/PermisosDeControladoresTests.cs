@@ -92,6 +92,7 @@ namespace SistemaSolicitudes.Tests.Controladores
 
             ["Ordenes.Listar"] = VenOrdenes,
             ["Ordenes.Detalle"] = VenOrdenes,
+            ["Ordenes.CargaTecnicos"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.JefeOficina),
             ["Ordenes.Materiales"] = VenOrdenes,
             ["Ordenes.ObtenerDictamen"] = VenOrdenes,
             ["Ordenes.FotoDelDictamen"] = VenOrdenes,

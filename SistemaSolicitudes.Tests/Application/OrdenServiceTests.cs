@@ -369,6 +369,85 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Equal(TipoError.NoEncontrado, (await servicio.ObtenerDetalleAsync(1)).Error);
         }
 
+        // ---------- Carga de los técnicos ----------
+
+        private static (int Id, string Nombre, int Abiertas)[] Carga(ResultadoServicio<List<CargaTecnicoDto>> resultado) =>
+            resultado.Valor!.Select(c => (c.TecnicoId, c.Nombre, c.OrdenesAbiertas)).ToArray();
+
+        [Fact]
+        public async Task LaCargaListaALosTecnicosActivosConSusOrdenesAbiertasPorNombre()
+        {
+            var (servicio, _) = Preparar();
+
+            var resultado = await servicio.ListarCargaTecnicosAsync();
+
+            Assert.True(resultado.Exito);
+            // La orden 2 está asignada a Ana y la 3 en proceso con Beto; Inés está inactiva; la 4 es externa y la 1 no tiene técnico
+            Assert.Equal([(Tecnico5, "Ana Pérez", 1), (Tecnico6, "Beto Ruiz", 1)], Carga(resultado));
+        }
+
+        [Fact]
+        public async Task LaCargaSoloCuentaLasOrdenesAbiertasDelTecnico()
+        {
+            var (servicio, contexto) = Preparar();
+            contexto.OrdenesDeTrabajo.AddRange(
+                Nueva(10, EstadoOrden.Cerrada, Tecnico5, Ahora),
+                Nueva(11, EstadoOrden.Cancelada, Tecnico5, Ahora),
+                Nueva(12, EstadoOrden.FinalizadaTecnico, Tecnico5, Ahora));
+            contexto.SaveChanges();
+
+            // Cerrada, cancelada y finalizada por el técnico (espera el cierre del jefe ejecutor) no son carga
+            Assert.Equal(1, (await servicio.ListarCargaTecnicosAsync()).Valor![0].OrdenesAbiertas);
+
+            contexto.OrdenesDeTrabajo.AddRange(
+                Nueva(13, EstadoOrden.EnDiagnostico, Tecnico5, Ahora),
+                Nueva(14, EstadoOrden.EnPausa, Tecnico5, Ahora));
+            contexto.SaveChanges();
+
+            Assert.Equal(3, (await servicio.ListarCargaTecnicosAsync()).Valor![0].OrdenesAbiertas);
+        }
+
+        [Fact]
+        public async Task UnTecnicoSinOrdenesApareceConCeroYLaOrdenPorAsignarNoEsCargaDeNadie()
+        {
+            var (servicio, contexto) = Preparar();
+            contexto.Usuarios.Add(new Usuario { Id = 10, Nombre = "Zoe", Apellido = "Sin", Rol = contexto.Roles.First(r => r.RolNombre == Rol.Tecnico), RolId = 1, FechaCreacion = Ahora });
+            contexto.SaveChanges();
+
+            var carga = Carga(await servicio.ListarCargaTecnicosAsync());
+
+            Assert.Equal((10, "Zoe Sin", 0), carga.Last());
+            Assert.Equal(1, carga.Count(c => c.Id == Tecnico5 && c.Abiertas == 1));
+        }
+
+        [Theory]
+        [InlineData(Rol.SuperAdmin)]
+        [InlineData(Rol.JefeEjecutor)]
+        [InlineData(Rol.JefeOficina)]
+        public async Task LaCargaLaVenQuienesAsignanTecnico(string rol)
+        {
+            var (servicio, _) = Preparar(rol);
+
+            Assert.True((await servicio.ListarCargaTecnicosAsync()).Exito);
+        }
+
+        [Theory]
+        [InlineData(Rol.Tecnico)]
+        [InlineData(Rol.Solicitante)]
+        [InlineData(Rol.JefeAreaSolicitante)]
+        [InlineData(Rol.SubdirAdmin)]
+        [InlineData(Rol.Finanzas)]
+        [InlineData(null)]
+        public async Task LosDemasRolesNoVenLaCarga(string? rol)
+        {
+            var (servicio, _) = Preparar(rol);
+
+            var resultado = await servicio.ListarCargaTecnicosAsync();
+
+            Assert.Equal(TipoError.Prohibido, resultado.Error);
+            Assert.Null(resultado.Valor);
+        }
+
         // ---------- Materiales ----------
 
         [Fact]

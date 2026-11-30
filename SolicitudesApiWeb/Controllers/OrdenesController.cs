@@ -45,6 +45,14 @@ namespace SolicitudesApiWeb.Controllers
             return (await _ordenService.ListarAsync(filtro)).ComoRespuesta();
         }
 
+        // GET api/Ordenes/CargaTecnicos   (cada técnico activo con sus órdenes abiertas: para elegir a quién asignar)
+        [HttpGet("CargaTecnicos")]
+        [Authorize(Roles = Rol.AsignanTecnico)]
+        public async Task<IActionResult> CargaTecnicos()
+        {
+            return (await _ordenService.ListarCargaTecnicosAsync()).ComoRespuesta();
+        }
+
         // GET api/Ordenes/12   (la orden con los datos de su solicitud; solo las que el rol ve, las demás salen como inexistentes)
         [HttpGet("{numControl:int}")]
         public async Task<IActionResult> Detalle(int numControl)

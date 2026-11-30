@@ -30,6 +30,14 @@ namespace SistemaSolicitudes.Tests.Controladores
             return Task.FromResult(ResultadoServicio<PaginaDto<OrdenListaDto>>.Ok(new PaginaDto<OrdenListaDto> { Total = 1 }));
         }
 
+        public bool CargaPedida;
+
+        public Task<ResultadoServicio<List<CargaTecnicoDto>>> ListarCargaTecnicosAsync()
+        {
+            CargaPedida = true;
+            return Task.FromResult(ResultadoServicio<List<CargaTecnicoDto>>.Ok([]));
+        }
+
         public Task<ResultadoServicio<OrdenDetalleDto>> ObtenerDetalleAsync(int numControl)
         {
             DetalleDe = numControl;

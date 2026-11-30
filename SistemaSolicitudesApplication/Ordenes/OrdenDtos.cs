@@ -45,6 +45,14 @@ namespace SistemaSolicitudesApplication.Ordenes
         public string DescripcionSolicitud { get; set; } = string.Empty;
     }
 
+    // Cuánto trabajo tiene un técnico: sus órdenes en Asignada, EnDiagnostico, EnProceso o EnPausa (lo que ayuda a elegir a quién asignar)
+    public class CargaTecnicoDto
+    {
+        public int TecnicoId { get; set; }
+        public string Nombre { get; set; } = string.Empty;
+        public int OrdenesAbiertas { get; set; }
+    }
+
     // Una línea del detalle de material de una orden
     public class OrdenMaterialDto
     {

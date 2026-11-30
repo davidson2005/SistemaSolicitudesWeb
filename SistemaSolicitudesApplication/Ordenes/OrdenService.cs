@@ -21,6 +21,7 @@ namespace SistemaSolicitudesApplication.Ordenes
     {
         Task<ResultadoServicio<PaginaDto<OrdenListaDto>>> ListarAsync(FiltroOrdenes filtro);
         Task<ResultadoServicio<OrdenDetalleDto>> ObtenerDetalleAsync(int numControl);
+        Task<ResultadoServicio<List<CargaTecnicoDto>>> ListarCargaTecnicosAsync();
         Task<ResultadoServicio<List<OrdenMaterialDto>>> ObtenerMaterialesAsync(int numControl);
         Task<List<SolicitudParaOrdenDto>> ListarSolicitudesSinOrdenAsync();
         Task<ResultadoServicio<OrdenCreadaDto>> CrearAsync(CrearOrdenDto datos);
@@ -128,6 +129,31 @@ namespace SistemaSolicitudesApplication.Ordenes
                     CantidadMateriales = f.CantidadMateriales
                 }).ToList()
             });
+        }
+
+        // Las que cuentan como trabajo del técnico: ya asignadas y sin terminar. FinalizadaTecnico espera el cierre del jefe ejecutor
+        private static readonly EstadoOrden[] EstadosDeCarga =
+            [EstadoOrden.Asignada, EstadoOrden.EnDiagnostico, EstadoOrden.EnProceso, EstadoOrden.EnPausa];
+
+        // Todos los técnicos activos con sus órdenes abiertas (también los de cero), por nombre
+        public async Task<ResultadoServicio<List<CargaTecnicoDto>>> ListarCargaTecnicosAsync()
+        {
+            // El permiso va primero y sin consultar la base: así un rol sin permiso no descubre nada
+            if (_usuario.Rol is not (Rol.SuperAdmin or Rol.JefeEjecutor or Rol.JefeOficina))
+                return ResultadoServicio<List<CargaTecnicoDto>>.Prohibido("Tu rol no puede ver la carga de los técnicos.");
+
+            var carga = await _context.Usuarios
+                .Where(u => u.activo && u.Rol!.RolNombre == Rol.Tecnico)
+                .OrderBy(u => u.Nombre).ThenBy(u => u.Apellido)
+                .Select(u => new CargaTecnicoDto
+                {
+                    TecnicoId = u.Id,
+                    Nombre = (u.Nombre + " " + u.Apellido).Trim(),
+                    OrdenesAbiertas = _context.OrdenesDeTrabajo.Count(o => o.TecnicoIdAsignado == u.Id && EstadosDeCarga.Contains(o.Estado))
+                })
+                .ToListAsync();
+
+            return ResultadoServicio<List<CargaTecnicoDto>>.Ok(carga);
         }
 
         public async Task<ResultadoServicio<OrdenDetalleDto>> ObtenerDetalleAsync(int numControl)
