@@ -2,7 +2,7 @@
 // API para no mandar nada inválido. Se corre con: node --test SistemaSolicitudes.Tests/Web/Js
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { textoEstado, notaDe, mensajeConMotivo, opcionesHerramientas, opcionesOrdenes, leerCantidad, validarLineas, validarPedido, resumenDelEnvio, cuerpoPedido, MAXIMO_CANTIDAD, MAXIMO_LINEAS } =
+const { textoEstado, notaDe, mensajeConMotivo, opcionesHerramientas, opcionesOrdenes, leerCantidad, validarLineas, validarPedido, anuncioDeLinea, resumenDelEnvio, cuerpoPedido, MAXIMO_CANTIDAD, MAXIMO_LINEAS } =
     require('../../../SistemaSolicitudesWeb/wwwroot/js/Tecnico/herramientas.js');
 
 const herramienta = (extra = {}) => ({ id: 5, nombre: 'Taladro', marca: 'Bosch', estado: 'Activa', disponibles: 3, ...extra });
@@ -109,6 +109,16 @@ test('validarPedido pide la orden y al menos una herramienta', () => {
 test('validarPedido revisa las líneas con las reglas de validarLineas', () => {
     assert.equal(validarPedido(12, [linea(), linea()]), 'No repitas la misma herramienta: suma sus piezas en una sola línea.');
     assert.equal(validarPedido(12, [linea({ cantidad: 9 })]), 'Solo hay 3 pieza(s) disponibles de Taladro.');
+});
+
+// ---- Anuncio para lectores de pantalla ----
+
+test('anuncioDeLinea dice qué cambió en el pedido y cuántas herramientas lleva', () => {
+    assert.equal(anuncioDeLinea('agregada', 'Taladro', 1), 'Agregaste Taladro al pedido. Llevas 1 herramienta.');
+    assert.equal(anuncioDeLinea('agregada', 'Taladro', 3), 'Agregaste Taladro al pedido. Llevas 3 herramientas.');
+    assert.equal(anuncioDeLinea('quitada', 'Taladro', 2), 'Quitaste Taladro del pedido. Llevas 2 herramientas.');
+    assert.equal(anuncioDeLinea('quitada', 'Taladro', 1), 'Quitaste Taladro del pedido. Llevas 1 herramienta.');
+    assert.equal(anuncioDeLinea('quitada', 'Taladro', 0), 'Quitaste Taladro del pedido. El pedido está vacío.');
 });
 
 // ---- Resumen del envío ----

@@ -23,6 +23,7 @@
     const botonPedir = $('btnPedir');
     const botonAgregar = $('btnAgregarHerramienta');
     const listaLineas = $('pedLineas');
+    const anuncio = $('pedAnuncio');
 
     // bootstrap.bundle se carga al final del layout: se toma al abrir, no al correr el script
     const modal = () => bootstrap.Modal.getOrCreateInstance(modalEl);
@@ -90,6 +91,7 @@
                 if (enviando) return;
                 lineas = lineas.filter(l => l.codHerramientas !== linea.codHerramientas);
                 pintarLineas();
+                anuncio.textContent = Herramientas.anuncioDeLinea('quitada', linea.nombre, lineas.length);
                 selHerramienta.focus(); // el botón que tenía el foco desaparece: el foco pasa al select
             });
             li.append(texto, quitar);
@@ -108,19 +110,21 @@
         if (problema) { mostrarError(problema, 'envio'); cantidad.focus(); return; }
         lineas.push(nueva);
         pintarLineas();
+        anuncio.textContent = Herramientas.anuncioDeLinea('agregada', nueva.nombre, lineas.length);
         selHerramienta.value = '';
         cantidad.value = '';
         actualizarDisponibles();
         selHerramienta.focus();
     }
 
-    async function cargarOpciones() {
+    // bloquear: el envío espera a las opciones. Tras un fallo parcial las opciones ya están cargadas: se refrescan sin bloquear el reenvío
+    async function cargarOpciones({ bloquear = true } = {}) {
         carga?.abort();
         // Cada carga tiene su propio controlador: una respuesta de una carga anterior no escribe en la actual
         const mia = new AbortController();
         carga = mia;
         cargando.textContent = 'Cargando órdenes y herramientas...';
-        marcarListo(false);
+        if (bloquear) marcarListo(false);
 
         try {
             // shortcut: primeras 50 órdenes abiertas (tope de la API); subir si un técnico llega a tener más
@@ -180,12 +184,15 @@
                     await apiClient.post('/Proxy/Prestamos', Herramientas.cuerpoPedido({ numControl, codHerramientas: linea.codHerramientas, cantidad: linea.cantidad }));
                     resultados.push({ nombre: linea.nombre, error: null });
                 } catch (e) {
+                    // apiClient ya está llevando a la persona al login: seguir mandando solo sumaría 401 y un aviso engañoso
+                    if (e.message === 'Sesión expirada') return;
                     resultados.push({ nombre: linea.nombre, error: e.message || 'No se pudo enviar el pedido.' });
                 }
             }
         } finally {
             enviando = false;
             cargando.textContent = '';
+            marcarListo(true); // solo se envía con las opciones cargadas; así el botón no queda muerto si la tanda se corta
         }
 
         const resumen = Herramientas.resumenDelEnvio(resultados);
@@ -208,7 +215,7 @@
         pintarLineas();
         motivoEnvio = resumen.texto;
         mostrarError(resumen.texto, 'envio');
-        cargarOpciones();
+        cargarOpciones({ bloquear: false });
         window.MisHerramientasLista?.recargar();
     });
 

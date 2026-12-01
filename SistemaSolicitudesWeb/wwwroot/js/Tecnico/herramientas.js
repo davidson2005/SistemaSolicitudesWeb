@@ -76,6 +76,13 @@
         return validarLineas(lineas);
     }
 
+    // Lo que oye quien usa un lector de pantalla cuando una línea entra o sale del pedido (el foco vuelve al select y no dice nada)
+    function anuncioDeLinea(accion, nombre, total) {
+        const que = accion === 'agregada' ? 'Agregaste ' + nombre + ' al pedido.' : 'Quitaste ' + nombre + ' del pedido.';
+        const cuantas = total === 0 ? 'El pedido está vacío.' : 'Llevas ' + total + (total === 1 ? ' herramienta.' : ' herramientas.');
+        return que + ' ' + cuantas;
+    }
+
     // resultados: una entrada por línea enviada, { nombre, error } con error null si salió bien
     function resumenDelEnvio(resultados) {
         const fallos = resultados.filter(r => r.error !== null);
@@ -98,7 +105,7 @@
         return { numControl: Number(numControl), codHerramientas: Number(codHerramientas), cantidad: Number(String(cantidad).trim()) };
     }
 
-    const api = { MAXIMO_CANTIDAD, MAXIMO_LINEAS, textoEstado, notaDe, mensajeConMotivo, opcionesHerramientas, opcionesOrdenes, leerCantidad, validarLineas, validarPedido, resumenDelEnvio, cuerpoPedido };
+    const api = { MAXIMO_CANTIDAD, MAXIMO_LINEAS, textoEstado, notaDe, mensajeConMotivo, opcionesHerramientas, opcionesOrdenes, leerCantidad, validarLineas, validarPedido, anuncioDeLinea, resumenDelEnvio, cuerpoPedido };
     if (typeof window !== 'undefined') window.Herramientas = api;
     if (typeof module !== 'undefined') module.exports = api;
 })();

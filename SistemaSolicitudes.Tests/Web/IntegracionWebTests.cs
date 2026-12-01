@@ -692,7 +692,7 @@ namespace SistemaSolicitudes.Tests.Web
 
             Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
             foreach (var id in new[] { "btnPedir", "modalPedir", "modalPedirTitulo", "formPedir", "pedOrden", "pedHerramienta", "pedCantidad",
-                         "pedDisponibles", "pedCargando", "errPedido", "btnEnviarPedido", "btnAgregarHerramienta", "pedLineas" })
+                         "pedDisponibles", "pedCargando", "errPedido", "btnEnviarPedido", "btnAgregarHerramienta", "pedLineas", "pedAnuncio" })
                 Assert.Contains($"id=\"{id}\"", html);
 
             var cantidad = System.Text.RegularExpressions.Regex.Match(html, "<input[^>]*id=\"pedCantidad\"[^>]*>").Value;
