@@ -168,6 +168,8 @@
         }
 
         enviando = true;
+        marcarListo(false);
+        cargando.textContent = 'Enviando pedido...';
         const numControl = selOrden.value;
         const enviadas = [...lineas];
         const resultados = [];
@@ -183,6 +185,7 @@
             }
         } finally {
             enviando = false;
+            cargando.textContent = '';
         }
 
         const resumen = Herramientas.resumenDelEnvio(resultados);
@@ -237,8 +240,13 @@
         evento.preventDefault();
         if (listo) enviar();
         // Sin esto, pulsar Enviar mientras cargan las opciones no dice nada (si ya hay un aviso, ese basta)
-        else if (cargando.textContent && !tipoError) mostrarError('Espera a que terminen de cargar las órdenes y las herramientas.', 'envio');
+        else if (cargando.textContent && !tipoError)
+            mostrarError(enviando ? 'Espera a que termine el envío del pedido.' : 'Espera a que terminen de cargar las órdenes y las herramientas.', 'envio');
     });
+
+    // Mientras salen las peticiones el modal no se cierra (Esc, fondo, X o Cancelar): el resultado de la tanda se escribe en él y
+    // reabrirlo a la mitad mezclaría el pedido anterior con el nuevo
+    modalEl.addEventListener('hide.bs.modal', evento => { if (enviando) evento.preventDefault(); });
 
     // Bootstrap solo devuelve el foco al botón que abrió el modal cuando se abre con data-bs-toggle, no con show() desde código
     modalEl.addEventListener('shown.bs.modal', () => selOrden.focus());
