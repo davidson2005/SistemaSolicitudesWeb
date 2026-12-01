@@ -11,6 +11,10 @@
             <h2 class="fw-bold m-0">Mis herramientas</h2>
             <p class="text-muted m-0">Lo que has pedido y tienes prestado del almacén. El Encargado entrega y recibe en persona.</p>
         </div>
+        <!-- Sin data-bs-toggle: PedirHerramienta.js abre el modal para cargar antes las órdenes y las herramientas -->
+        <button type="button" class="btn btn-primary Sol-Boton" id="btnPedir">
+            <i class="bi bi-plus-circle" aria-hidden="true"></i> Pedir herramienta
+        </button>
     </div>
 
     <!-- Visible y vacío desde el inicio: los lectores de pantalla solo anuncian lo que cambia dentro de una región ya presente -->
@@ -55,10 +59,51 @@
             <button type="button" class="btn btn-outline-secondary" id="btnSiguiente" aria-label="Página siguiente"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
         </div>
     </div>
+
+    <!-- Pedir una herramienta para una de mis órdenes abiertas -->
+    <div class="modal fade" id="modalPedir" tabindex="-1" aria-labelledby="modalPedirTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="modalPedirTitulo" tabindex="-1">Pedir herramienta</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <!-- Sin novalidate: el navegador exige primero lo obligatorio; el resto lo revisa PedirHerramienta.js -->
+                <form id="formPedir">
+                    <div class="modal-body">
+                        <p class="text-muted small" id="pedCargando" role="status"></p>
+
+                        <div class="Sol-Campo">
+                            <label for="pedOrden">Para la orden</label>
+                            <select id="pedOrden" class="form-select" required></select>
+                        </div>
+
+                        <div class="Sol-Campo">
+                            <label for="pedHerramienta">Herramienta</label>
+                            <select id="pedHerramienta" class="form-select" required aria-describedby="pedDisponibles"></select>
+                            <p class="text-muted small m-0" id="pedDisponibles"></p>
+                        </div>
+
+                        <div class="Sol-Campo">
+                            <label for="pedCantidad">Cantidad</label>
+                            <input id="pedCantidad" type="number" min="1" step="1" inputmode="numeric" class="form-control" required />
+                        </div>
+
+                        <div class="alert alert-danger small d-none" id="errPedido" role="alert"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary Sol-Boton" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary Sol-Boton" id="btnEnviarPedido">Enviar pedido</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
 <script src="~/js/Solicitante/paginacion.js" asp-append-version="true"></script>
 <script src="~/js/JefeArea/resolucion.js" asp-append-version="true"></script>
 <script src="~/js/Tecnico/herramientas.js" asp-append-version="true"></script>
+<script src="~/js/Tecnico/PedirHerramienta.js" asp-append-version="true"></script>
 <script src="~/js/Tecnico/MisHerramientas.js" asp-append-version="true"></script>

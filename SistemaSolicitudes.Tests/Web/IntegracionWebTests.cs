@@ -681,6 +681,29 @@ namespace SistemaSolicitudes.Tests.Web
                 Assert.Matches($"<script src=\"[^\"]*/js/{antes}\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Tecnico/MisHerramientas\\.js", html);
         }
 
+        [Fact]
+        public async Task UnTecnicoVeElModalParaPedirHerramienta()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.Tecnico);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Tecnico/MisHerramientas");
+            var html = await respuesta.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            foreach (var id in new[] { "btnPedir", "modalPedir", "modalPedirTitulo", "formPedir", "pedOrden", "pedHerramienta", "pedCantidad",
+                         "pedDisponibles", "pedCargando", "errPedido", "btnEnviarPedido" })
+                Assert.Contains($"id=\"{id}\"", html);
+
+            var cantidad = System.Text.RegularExpressions.Regex.Match(html, "<input[^>]*id=\"pedCantidad\"[^>]*>").Value;
+            foreach (var atributo in new[] { "type=\"number\"", "min=\"1\"", "step=\"1\"", "required" })
+                Assert.Contains(atributo, cantidad);
+            foreach (var id in new[] { "pedOrden", "pedHerramienta" })
+                Assert.Contains("required", System.Text.RegularExpressions.Regex.Match(html, $"<select[^>]*id=\"{id}\"[^>]*>").Value);
+
+            Assert.Matches("<script src=\"[^\"]*/js/Tecnico/PedirHerramienta\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Tecnico/MisHerramientas\\.js", html);
+        }
+
         [Theory]
         [InlineData(Roles.SuperAdmin)]
         [InlineData(Roles.JefeEjecutor)]
