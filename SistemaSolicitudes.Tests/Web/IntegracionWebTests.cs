@@ -629,6 +629,7 @@ namespace SistemaSolicitudes.Tests.Web
         [InlineData("/Solicitante/MisSolicitudes")]
         [InlineData("/JefeArea/PorAprobar")]
         [InlineData("/JefeOficina/AsignarTecnico")]
+        [InlineData("/JefeOficina/Terminadas")]
         public async Task UnTecnicoNoEntraALasPantallasDeOtrosRoles(string ruta)
         {
             await using var web = new WebDePrueba(rolConSesion: Roles.Tecnico);
@@ -654,6 +655,58 @@ namespace SistemaSolicitudes.Tests.Web
             using var cliente = web.Cliente();
 
             using var respuesta = await cliente.GetAsync("/Tecnico/MisOrdenes");
+
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+            Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
+        }
+
+        // Terminadas del técnico es la vista del jefe de oficina con su propio subtítulo
+        [Fact]
+        public async Task UnTecnicoAbreTerminadasConSuTablaYSuSubtitulo()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.Tecnico);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Tecnico/Terminadas");
+            // Razor escapa las tildes del subtítulo (&#xF3;): se compara el texto que ve la persona
+            var html = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            foreach (var id in new[] { "vistaTerminadas", "tbodyTerminadas", "modalDetalle" })
+                Assert.Contains($"id=\"{id}\"", html);
+            Assert.Contains("Tus órdenes cerradas", html);
+            Assert.DoesNotContain("Las órdenes que el jefe ejecutor ya cerró", html);
+            foreach (var antes in new[] { "Solicitante/aviso", "Solicitante/paginacion", "Solicitante/avance" })
+                Assert.Matches($"<script src=\"[^\"]*/js/{antes}\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/JefeOficina/Terminadas\\.js", html);
+        }
+
+        [Fact]
+        public async Task UnJefeDeOficinaSigueViendoSuSubtituloEnTerminadas()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.JefeOficina);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/JefeOficina/Terminadas");
+            var html = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+
+            Assert.Contains("Las órdenes que el jefe ejecutor ya cerró", html);
+            Assert.DoesNotContain("Tus órdenes cerradas", html);
+        }
+
+        [Theory]
+        [InlineData(Roles.SuperAdmin)]
+        [InlineData(Roles.JefeEjecutor)]
+        [InlineData(Roles.Solicitante)]
+        [InlineData(Roles.JefeAreaSolicitante)]
+        [InlineData(Roles.JefeOficina)]
+        [InlineData(Roles.SubdirAdmin)]
+        [InlineData(Roles.Finanzas)]
+        public async Task LosDemasRolesNoEntranATerminadasDelTecnico(string rol)
+        {
+            await using var web = new WebDePrueba(rolConSesion: rol);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Tecnico/Terminadas");
 
             Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
             Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);

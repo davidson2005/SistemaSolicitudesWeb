@@ -113,13 +113,14 @@ namespace SistemaSolicitudes.Tests.Web
         }
 
         [Fact]
-        public void ElTecnicoVeMisOrdenesYCambiarContrasenaSinBuscador()
+        public void ElTecnicoVeSusPantallasYCambiarContrasenaSinBuscador()
         {
             var menu = MenuPorRol.Para(Roles.Tecnico, false);
 
             Assert.False(menu.Buscador);
-            Assert.Equal(new[] { "Mis órdenes", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
+            Assert.Equal(new[] { "Mis órdenes", "Terminadas", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
             Assert.Equal(("Tecnico", "MisOrdenes"), (menu.Opciones[0].Controlador, menu.Opciones[0].Accion));
+            Assert.Equal(("Tecnico", "Terminadas"), (menu.Opciones[1].Controlador, menu.Opciones[1].Accion));
         }
 
         [Fact]

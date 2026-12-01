@@ -10,5 +10,13 @@ namespace SistemaSolicitudesWeb.Controllers.Tecnico
     {
         [HttpGet]
         public IActionResult MisOrdenes() => VistaPantalla();
+
+        // Misma vista que Terminadas del jefe de oficina (la API ya devuelve solo las órdenes de este técnico); solo cambia el subtítulo
+        [HttpGet]
+        public IActionResult Terminadas()
+        {
+            ViewData["Subtitulo"] = "Tus órdenes cerradas, de la más reciente a la más antigua.";
+            return VistaPantalla("~/Views/JefeOficina/Terminadas.cshtml");
+        }
     }
 }
