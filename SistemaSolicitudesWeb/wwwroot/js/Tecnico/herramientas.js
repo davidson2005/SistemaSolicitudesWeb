@@ -21,10 +21,17 @@
 
     // Lo que el Encargado dejó dicho: el motivo de un rechazo o el monto de una pérdida o un cobro
     function notaDe(prestamo) {
-        if (prestamo.estado === 'Rechazada' && prestamo.observaciones) return 'Motivo: ' + prestamo.observaciones;
+        const motivo = (prestamo.observaciones ?? '').trim();
+        if (prestamo.estado === 'Rechazada' && motivo) return 'Motivo: ' + motivo;
         if ((prestamo.estado === 'Perdida' || prestamo.estado === 'Cobrada') && prestamo.montoCobrado != null)
             return 'Cobrado: ' + Number(prestamo.montoCobrado).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
         return '';
+    }
+
+    // Un aviso nuevo no debe borrar por qué falló el envío anterior (por ejemplo el 409 de la API)
+    function mensajeConMotivo(motivo, mensaje) {
+        const previo = (motivo ?? '').trim();
+        return previo ? previo + ' ' + mensaje : mensaje;
     }
 
     // Solo se pide lo que el almacén puede entregar: activa y con piezas sin prestar
@@ -60,7 +67,7 @@
         return { numControl: Number(numControl), codHerramientas: Number(codHerramientas), cantidad: Number(String(cantidad).trim()) };
     }
 
-    const api = { MAXIMO_CANTIDAD, textoEstado, notaDe, opcionesHerramientas, opcionesOrdenes, validarPedido, cuerpoPedido };
+    const api = { MAXIMO_CANTIDAD, textoEstado, notaDe, mensajeConMotivo, opcionesHerramientas, opcionesOrdenes, validarPedido, cuerpoPedido };
     if (typeof window !== 'undefined') window.Herramientas = api;
     if (typeof module !== 'undefined') module.exports = api;
 })();

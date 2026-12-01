@@ -127,6 +127,11 @@
         mostrarResultado(texto) {
             resultado.className = 'alert alert-success';
             resultado.textContent = texto;
+        },
+        // Un aviso viejo no se queda al filtrar o al pedir otra cosa; vacío primero, así un texto igual se vuelve a anunciar
+        limpiarResultado() {
+            resultado.className = '';
+            resultado.textContent = '';
         }
     };
 
@@ -134,10 +139,11 @@
         raiz.querySelectorAll('.Sol-Filtro').forEach(b => b.setAttribute('aria-pressed', String(b === boton)));
         estado = boton.dataset.estado;
         pagina = 1;
+        window.MisHerramientasLista.limpiarResultado();
         cargar();
     }));
-    botonAnterior.addEventListener('click', () => { if (estaDisponible(botonAnterior)) { pagina--; cargar(); } });
-    botonSiguiente.addEventListener('click', () => { if (estaDisponible(botonSiguiente)) { pagina++; cargar(); } });
+    botonAnterior.addEventListener('click', () => { if (estaDisponible(botonAnterior)) { pagina--; window.MisHerramientasLista.limpiarResultado(); cargar(); } });
+    botonSiguiente.addEventListener('click', () => { if (estaDisponible(botonSiguiente)) { pagina++; window.MisHerramientasLista.limpiarResultado(); cargar(); } });
 
     cargar();
 })();

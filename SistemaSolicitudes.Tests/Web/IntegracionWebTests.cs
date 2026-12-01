@@ -701,6 +701,9 @@ namespace SistemaSolicitudes.Tests.Web
             foreach (var id in new[] { "pedOrden", "pedHerramienta" })
                 Assert.Contains("required", System.Text.RegularExpressions.Regex.Match(html, $"<select[^>]*id=\"{id}\"[^>]*>").Value);
 
+            // PedirHerramienta.js usa Resolucion.unaALaVez al cargar: sus dependencias van antes
+            foreach (var antes in new[] { "Solicitante/aviso", "JefeArea/resolucion", "Tecnico/herramientas" })
+                Assert.Matches($"<script src=\"[^\"]*/js/{antes}\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Tecnico/PedirHerramienta\\.js", html);
             Assert.Matches("<script src=\"[^\"]*/js/Tecnico/PedirHerramienta\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Tecnico/MisHerramientas\\.js", html);
         }
 

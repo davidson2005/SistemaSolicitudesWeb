@@ -30,14 +30,17 @@
     let listo = false; // hay orden y herramienta que elegir
     window.__pedirHerramientaCancelar = () => carga?.abort();
 
-    // Un aviso con "Reintentar" es de la carga de opciones: si el reintento sale bien se quita. Los demás (validación, la API) no se tocan
-    let errorDeCarga = false;
-    const mostrarError = (mensaje, reintentar) => {
-        errorDeCarga = Boolean(reintentar);
+    // Qué muestra el aviso: 'carga' (con Reintentar), 'info' (no hay órdenes o herramientas) o 'envio' (validación o respuesta de la API).
+    // Los de carga e info se quitan cuando una carga sale bien; el de envío, cuando la persona corrige el formulario
+    let tipoError = '';
+    let motivoEnvio = ''; // lo que dijo la API al fallar el envío: no se pierde si la recarga trae otro aviso
+    const mostrarError = (mensaje, tipo, reintentar) => {
+        tipoError = tipo;
         AvisoError.mostrarError(errorCaja, mensaje, reintentar);
     };
     const ocultarError = () => {
-        errorDeCarga = false;
+        tipoError = '';
+        motivoEnvio = '';
         AvisoError.ocultarError(errorCaja, botonEnviar);
     };
 
@@ -94,14 +97,15 @@
             actualizarDisponibles();
 
             cargando.textContent = '';
-            if (errorDeCarga) ocultarError();
-            if (!opcionesOrden.length) mostrarError('No tienes órdenes abiertas para pedir herramientas.');
-            else if (!opcionesHerr.length) mostrarError('No hay herramientas disponibles por ahora.');
+            const motivo = motivoEnvio;
+            if (tipoError === 'carga' || tipoError === 'info') ocultarError();
+            if (!opcionesOrden.length) mostrarError(Herramientas.mensajeConMotivo(motivo, 'No tienes órdenes abiertas para pedir herramientas.'), 'info');
+            else if (!opcionesHerr.length) mostrarError(Herramientas.mensajeConMotivo(motivo, 'No hay herramientas disponibles por ahora.'), 'info');
             marcarListo(opcionesOrden.length > 0 && opcionesHerr.length > 0);
         } catch (e) {
             if (e.name === 'AbortError' || carga !== mia) return;
             cargando.textContent = '';
-            mostrarError(e.message || 'No se pudieron cargar las órdenes y las herramientas.', cargarOpciones);
+            mostrarError(Herramientas.mensajeConMotivo(motivoEnvio, e.message || 'No se pudieron cargar las órdenes y las herramientas.'), 'carga', cargarOpciones);
         }
     }
 
@@ -111,7 +115,7 @@
         const datos = { numControl: selOrden.value, codHerramientas: selHerramienta.value, cantidad: cantidad.value };
         const invalido = Herramientas.validarPedido({ ...datos, disponibles: h?.disponibles ?? 0 });
         if (invalido) {
-            mostrarError(invalido);
+            mostrarError(invalido, 'envio');
             return;
         }
 
@@ -120,7 +124,8 @@
         } catch (e) {
             // El formulario conserva lo elegido. Un 404/409 es que algo cambió (la orden, las piezas o ya hay una petición igual):
             // se muestra el mensaje de la API y se ponen al día las opciones y la lista, sin esperarlas
-            mostrarError(e.message || 'No se pudo enviar el pedido.');
+            motivoEnvio = e.message || 'No se pudo enviar el pedido.';
+            mostrarError(motivoEnvio, 'envio');
             if (Resolucion.debeRecargar(e.status)) {
                 cargarOpciones();
                 window.MisHerramientasLista?.recargar();
@@ -137,6 +142,7 @@
     });
 
     botonPedir.addEventListener('click', () => {
+        window.MisHerramientasLista?.limpiarResultado();
         ocultarError();
         modal().show();
         cargarOpciones();
@@ -144,9 +150,16 @@
 
     selHerramienta.addEventListener('change', actualizarDisponibles);
 
+    // Un error de validación o de la API deja de valer en cuanto la persona corrige algo
+    const corregido = () => { if (tipoError === 'envio') ocultarError(); };
+    formulario.addEventListener('input', corregido);
+    formulario.addEventListener('change', corregido);
+
     formulario.addEventListener('submit', evento => {
         evento.preventDefault();
         if (listo) enviar();
+        // Sin esto, pulsar Enviar mientras cargan las opciones no dice nada (si ya hay un aviso, ese basta)
+        else if (cargando.textContent && !tipoError) mostrarError('Espera a que terminen de cargar las órdenes y las herramientas.', 'envio');
     });
 
     // Bootstrap solo devuelve el foco al botón que abrió el modal cuando se abre con data-bs-toggle, no con show() desde código

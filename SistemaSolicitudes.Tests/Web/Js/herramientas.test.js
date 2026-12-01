@@ -2,7 +2,7 @@
 // API para no mandar nada inválido. Se corre con: node --test SistemaSolicitudes.Tests/Web/Js
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { textoEstado, notaDe, opcionesHerramientas, opcionesOrdenes, validarPedido, cuerpoPedido, MAXIMO_CANTIDAD } =
+const { textoEstado, notaDe, mensajeConMotivo, opcionesHerramientas, opcionesOrdenes, validarPedido, cuerpoPedido, MAXIMO_CANTIDAD } =
     require('../../../SistemaSolicitudesWeb/wwwroot/js/Tecnico/herramientas.js');
 
 const herramienta = (extra = {}) => ({ id: 5, nombre: 'Taladro', marca: 'Bosch', estado: 'Activa', disponibles: 3, ...extra });
@@ -26,6 +26,18 @@ test('notaDe muestra el motivo del rechazo y el monto cobrado, y nada más', () 
     assert.equal(notaDe({ estado: 'Perdida', montoCobrado: 1500.5 }), 'Cobrado: $1,500.50');
     assert.equal(notaDe({ estado: 'Cobrada', montoCobrado: null }), '');
     assert.equal(notaDe({ estado: 'Prestada', observaciones: 'Nota', montoCobrado: 10 }), '');
+});
+
+test('notaDe ignora un motivo de rechazo en blanco', () => {
+    assert.equal(notaDe({ estado: 'Rechazada', observaciones: '   ' }), '');
+    assert.equal(notaDe({ estado: 'Rechazada', observaciones: '  En reparación  ' }), 'Motivo: En reparación');
+});
+
+test('mensajeConMotivo conserva el motivo del fallo cuando llega un aviso nuevo', () => {
+    assert.equal(mensajeConMotivo('Esa herramienta ya está pedida.', 'No hay herramientas disponibles por ahora.'),
+        'Esa herramienta ya está pedida. No hay herramientas disponibles por ahora.');
+    for (const sinMotivo of ['', '   ', null, undefined])
+        assert.equal(mensajeConMotivo(sinMotivo, 'Aviso'), 'Aviso', String(sinMotivo));
 });
 
 // ---- Opciones del modal ----
