@@ -4,6 +4,8 @@
 
     // PrestamoService.MaximoPiezasPorPeticion
     const MAXIMO_CANTIDAD = 1000;
+    // Como el material de "Terminar trabajo"
+    const MAXIMO_LINEAS = 30;
 
     const ESTADOS = {
         Solicitada: 'Pedida, esperando al almacén',
@@ -51,15 +53,44 @@
 
     const esEnteroPositivo = valor => Number.isInteger(Number(valor)) && Number(valor) > 0;
 
-    // `cantidad` llega como texto del input; `disponibles` son las piezas de la herramienta elegida. null = todo bien
-    function validarPedido({ numControl, codHerramientas, cantidad, disponibles }) {
-        if (!esEnteroPositivo(numControl ?? 0)) return 'Elige la orden para la que pides la herramienta.';
-        if (!esEnteroPositivo(codHerramientas ?? 0)) return 'Elige la herramienta.';
-        const texto = String(cantidad ?? '').trim();
-        if (!/^\d+$/.test(texto) || Number(texto) < 1) return 'La cantidad debe ser un número entero mayor a cero.';
-        if (Number(texto) > disponibles) return 'Solo hay ' + disponibles + ' pieza(s) disponibles.';
-        if (Number(texto) > MAXIMO_CANTIDAD) return 'La cantidad no puede pasar de ' + MAXIMO_CANTIDAD + '.';
+    // El entero si el texto son solo dígitos; NaN si no (vacío, negativo, decimal, notación científica...)
+    function leerCantidad(texto) {
+        const limpio = String(texto ?? '').trim();
+        return /^\d+$/.test(limpio) ? Number(limpio) : NaN;
+    }
+
+    // Las líneas de un pedido: { codHerramientas, nombre, cantidad (número), disponibles }. null = todo bien (la lista vacía la rechaza validarPedido)
+    function validarLineas(lineas) {
+        if (lineas.length > MAXIMO_LINEAS) return 'Un pedido no puede llevar más de ' + MAXIMO_LINEAS + ' herramientas.';
+        if (lineas.some(l => !Number.isInteger(l.cantidad) || l.cantidad < 1)) return 'La cantidad debe ser un número entero mayor a cero.';
+        if (new Set(lineas.map(l => l.codHerramientas)).size !== lineas.length) return 'No repitas la misma herramienta: suma sus piezas en una sola línea.';
+        const corta = lineas.find(l => l.cantidad > l.disponibles);
+        if (corta) return 'Solo hay ' + corta.disponibles + ' pieza(s) disponibles de ' + corta.nombre + '.';
+        if (lineas.some(l => l.cantidad > MAXIMO_CANTIDAD)) return 'La cantidad no puede pasar de ' + MAXIMO_CANTIDAD + '.';
         return null;
+    }
+
+    function validarPedido(numControl, lineas) {
+        if (!esEnteroPositivo(numControl ?? 0)) return 'Elige la orden para la que pides la herramienta.';
+        if (lineas.length === 0) return 'Agrega al menos una herramienta.';
+        return validarLineas(lineas);
+    }
+
+    // resultados: una entrada por línea enviada, { nombre, error } con error null si salió bien
+    function resumenDelEnvio(resultados) {
+        const fallos = resultados.filter(r => r.error !== null);
+        if (fallos.length === 0) {
+            return {
+                todasOk: true,
+                texto: resultados.length === 1
+                    ? 'Petición enviada. El Encargado la entregará.'
+                    : resultados.length + ' peticiones enviadas. El Encargado las entregará.'
+            };
+        }
+        const salieron = resultados.length - fallos.length;
+        const prefijo = salieron > 0 ? salieron + ' de ' + resultados.length + ' peticiones enviadas. ' : '';
+        const motivos = fallos.map(f => 'No se pudo pedir ' + f.nombre + ': ' + f.error + (f.error.endsWith('.') ? '' : '.'));
+        return { todasOk: false, texto: prefijo + motivos.join(' ') };
     }
 
     // El cuerpo del POST api/Prestamos
@@ -67,7 +98,7 @@
         return { numControl: Number(numControl), codHerramientas: Number(codHerramientas), cantidad: Number(String(cantidad).trim()) };
     }
 
-    const api = { MAXIMO_CANTIDAD, textoEstado, notaDe, mensajeConMotivo, opcionesHerramientas, opcionesOrdenes, validarPedido, cuerpoPedido };
+    const api = { MAXIMO_CANTIDAD, MAXIMO_LINEAS, textoEstado, notaDe, mensajeConMotivo, opcionesHerramientas, opcionesOrdenes, leerCantidad, validarLineas, validarPedido, resumenDelEnvio, cuerpoPedido };
     if (typeof window !== 'undefined') window.Herramientas = api;
     if (typeof module !== 'undefined') module.exports = api;
 })();

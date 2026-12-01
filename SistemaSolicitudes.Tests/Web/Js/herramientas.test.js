@@ -2,11 +2,11 @@
 // API para no mandar nada inválido. Se corre con: node --test SistemaSolicitudes.Tests/Web/Js
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { textoEstado, notaDe, mensajeConMotivo, opcionesHerramientas, opcionesOrdenes, validarPedido, cuerpoPedido, MAXIMO_CANTIDAD } =
+const { textoEstado, notaDe, mensajeConMotivo, opcionesHerramientas, opcionesOrdenes, leerCantidad, validarLineas, validarPedido, resumenDelEnvio, cuerpoPedido, MAXIMO_CANTIDAD, MAXIMO_LINEAS } =
     require('../../../SistemaSolicitudesWeb/wwwroot/js/Tecnico/herramientas.js');
 
 const herramienta = (extra = {}) => ({ id: 5, nombre: 'Taladro', marca: 'Bosch', estado: 'Activa', disponibles: 3, ...extra });
-const pedido = (extra = {}) => ({ numControl: 12, codHerramientas: 5, cantidad: '2', disponibles: 3, ...extra });
+const linea = (extra = {}) => ({ codHerramientas: 5, nombre: 'Taladro', cantidad: 2, disponibles: 3, ...extra });
 
 // ---- Textos ----
 
@@ -59,30 +59,82 @@ test('opcionesOrdenes arma el texto con el folio y el servicio', () => {
     assert.deepEqual(opcionesOrdenes(null), []);
 });
 
-// ---- Validación del pedido ----
+// ---- Validación del pedido (varias líneas) ----
 
-test('validarPedido acepta un pedido completo', () => {
-    assert.equal(validarPedido(pedido()), null);
-    assert.equal(validarPedido(pedido({ cantidad: '3' })), null);
+test('leerCantidad devuelve el entero si el texto son solo dígitos y NaN en cualquier otro caso', () => {
+    assert.equal(leerCantidad('2'), 2);
+    assert.equal(leerCantidad(' 12 '), 12);
+    assert.equal(leerCantidad('0'), 0);
+    for (const mala of ['', '-1', '2.5', '1e2', 'abc', ' ', null, undefined])
+        assert.ok(Number.isNaN(leerCantidad(mala)), String(mala));
 });
 
-test('validarPedido pide la orden y la herramienta', () => {
-    for (const vacio of ['', 0, '0', null, undefined])
-        assert.equal(validarPedido(pedido({ numControl: vacio })), 'Elige la orden para la que pides la herramienta.', String(vacio));
-    for (const vacio of ['', 0, null, undefined])
-        assert.equal(validarPedido(pedido({ codHerramientas: vacio })), 'Elige la herramienta.', String(vacio));
+test('validarLineas acepta líneas válidas y no opina de la lista vacía', () => {
+    assert.equal(validarLineas([linea()]), null);
+    assert.equal(validarLineas([linea(), linea({ codHerramientas: 6, nombre: 'Llave' })]), null);
+    assert.equal(validarLineas([]), null);
 });
 
-test('validarPedido rechaza una cantidad que no es un entero mayor a cero', () => {
-    for (const mala of ['', '0', '-1', '2.5', '1e2', 'abc', ' ', null, undefined])
-        assert.equal(validarPedido(pedido({ cantidad: mala })), 'La cantidad debe ser un número entero mayor a cero.', String(mala));
+test('validarLineas limita el pedido a 30 líneas', () => {
+    const lineas = n => Array.from({ length: n }, (_, i) => linea({ codHerramientas: i + 1 }));
+    assert.equal(validarLineas(lineas(30)), null);
+    assert.equal(validarLineas(lineas(31)), 'Un pedido no puede llevar más de 30 herramientas.');
+    assert.equal(MAXIMO_LINEAS, 30);
 });
 
-test('validarPedido rechaza más piezas que las disponibles o que el máximo de la API', () => {
-    assert.equal(validarPedido(pedido({ cantidad: '4', disponibles: 3 })), 'Solo hay 3 pieza(s) disponibles.');
+test('validarLineas rechaza una cantidad que no es un entero mayor a cero', () => {
+    for (const mala of [NaN, 0, -1, 2.5])
+        assert.equal(validarLineas([linea({ cantidad: mala })]), 'La cantidad debe ser un número entero mayor a cero.', String(mala));
+});
+
+test('validarLineas rechaza la misma herramienta dos veces', () => {
+    assert.equal(validarLineas([linea(), linea({ cantidad: 1 })]), 'No repitas la misma herramienta: suma sus piezas en una sola línea.');
+});
+
+test('validarLineas rechaza más piezas que las disponibles o que el máximo de la API', () => {
+    assert.equal(validarLineas([linea({ cantidad: 4, disponibles: 3 })]), 'Solo hay 3 pieza(s) disponibles de Taladro.');
     assert.equal(MAXIMO_CANTIDAD, 1000);
-    assert.equal(validarPedido(pedido({ cantidad: '1001', disponibles: 5000 })), 'La cantidad no puede pasar de 1000.');
-    assert.equal(validarPedido(pedido({ cantidad: '1000', disponibles: 5000 })), null);
+    assert.equal(validarLineas([linea({ cantidad: 1001, disponibles: 5000 })]), 'La cantidad no puede pasar de 1000.');
+    assert.equal(validarLineas([linea({ cantidad: 1000, disponibles: 5000 })]), null);
+});
+
+test('validarPedido pide la orden y al menos una herramienta', () => {
+    assert.equal(validarPedido(12, [linea()]), null);
+    assert.equal(validarPedido('12', [linea()]), null);
+    for (const vacio of ['', 0, '0', null, undefined])
+        assert.equal(validarPedido(vacio, [linea()]), 'Elige la orden para la que pides la herramienta.', String(vacio));
+    assert.equal(validarPedido(12, []), 'Agrega al menos una herramienta.');
+});
+
+test('validarPedido revisa las líneas con las reglas de validarLineas', () => {
+    assert.equal(validarPedido(12, [linea(), linea()]), 'No repitas la misma herramienta: suma sus piezas en una sola línea.');
+    assert.equal(validarPedido(12, [linea({ cantidad: 9 })]), 'Solo hay 3 pieza(s) disponibles de Taladro.');
+});
+
+// ---- Resumen del envío ----
+
+test('resumenDelEnvio avisa cuando todo salió bien, en singular y en plural', () => {
+    assert.deepEqual(resumenDelEnvio([{ nombre: 'Taladro', error: null }]), { todasOk: true, texto: 'Petición enviada. El Encargado la entregará.' });
+    assert.deepEqual(resumenDelEnvio([1, 2, 3].map(n => ({ nombre: 'H' + n, error: null }))),
+        { todasOk: true, texto: '3 peticiones enviadas. El Encargado las entregará.' });
+});
+
+test('resumenDelEnvio dice cuántas salieron y por qué falló cada una', () => {
+    const resumen = resumenDelEnvio([
+        { nombre: 'Taladro', error: null },
+        { nombre: 'Llave', error: 'Esa herramienta ya está pedida en esta orden y espera la entrega.' },
+        { nombre: 'Pinza', error: 'Sin piezas' }
+    ]);
+    assert.deepEqual(resumen, {
+        todasOk: false,
+        texto: '1 de 3 peticiones enviadas. No se pudo pedir Llave: Esa herramienta ya está pedida en esta orden y espera la entrega. No se pudo pedir Pinza: Sin piezas.'
+    });
+});
+
+test('resumenDelEnvio no pone el prefijo cuando ninguna salió', () => {
+    assert.deepEqual(resumenDelEnvio([{ nombre: 'Taladro', error: 'Sin piezas.' }]), { todasOk: false, texto: 'No se pudo pedir Taladro: Sin piezas.' });
+    assert.deepEqual(resumenDelEnvio([{ nombre: 'A', error: 'Uno' }, { nombre: 'B', error: 'Dos.' }]),
+        { todasOk: false, texto: 'No se pudo pedir A: Uno. No se pudo pedir B: Dos.' });
 });
 
 test('cuerpoPedido manda los tres campos como números', () => {
