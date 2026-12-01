@@ -78,16 +78,19 @@
                             <select id="pedOrden" class="form-select" required></select>
                         </div>
 
-                        <div class="Sol-Campo">
-                            <label for="pedHerramienta">Herramienta</label>
-                            <select id="pedHerramienta" class="form-select" required aria-describedby="pedDisponibles"></select>
+                        <!-- Sin required en la herramienta ni en la cantidad: con la lista armada, la línea en curso vacía no debe bloquear el envío -->
+                        <fieldset class="Sol-Campo">
+                            <legend>Herramientas del pedido</legend>
+                            <div class="TE-Material">
+                                <label for="pedHerramienta" class="visually-hidden">Herramienta</label>
+                                <select id="pedHerramienta" class="form-select" aria-describedby="pedDisponibles"></select>
+                                <label for="pedCantidad" class="visually-hidden">Cantidad</label>
+                                <input id="pedCantidad" type="number" min="1" step="1" inputmode="numeric" class="form-control" placeholder="Cantidad" />
+                                <button type="button" class="btn btn-outline-secondary Sol-Boton" id="btnAgregarHerramienta">Agregar herramienta</button>
+                            </div>
                             <p class="text-muted small m-0" id="pedDisponibles"></p>
-                        </div>
-
-                        <div class="Sol-Campo">
-                            <label for="pedCantidad">Cantidad</label>
-                            <input id="pedCantidad" type="number" min="1" step="1" inputmode="numeric" class="form-control" required />
-                        </div>
+                            <ul class="TE-Usados" id="pedLineas" aria-label="Herramientas del pedido"></ul>
+                        </fieldset>
 
                         <div class="alert alert-danger small d-none" id="errPedido" role="alert"></div>
                     </div>

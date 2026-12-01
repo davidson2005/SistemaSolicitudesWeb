@@ -692,14 +692,16 @@ namespace SistemaSolicitudes.Tests.Web
 
             Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
             foreach (var id in new[] { "btnPedir", "modalPedir", "modalPedirTitulo", "formPedir", "pedOrden", "pedHerramienta", "pedCantidad",
-                         "pedDisponibles", "pedCargando", "errPedido", "btnEnviarPedido" })
+                         "pedDisponibles", "pedCargando", "errPedido", "btnEnviarPedido", "btnAgregarHerramienta", "pedLineas" })
                 Assert.Contains($"id=\"{id}\"", html);
 
             var cantidad = System.Text.RegularExpressions.Regex.Match(html, "<input[^>]*id=\"pedCantidad\"[^>]*>").Value;
-            foreach (var atributo in new[] { "type=\"number\"", "min=\"1\"", "step=\"1\"", "required" })
+            foreach (var atributo in new[] { "type=\"number\"", "min=\"1\"", "step=\"1\"" })
                 Assert.Contains(atributo, cantidad);
-            foreach (var id in new[] { "pedOrden", "pedHerramienta" })
-                Assert.Contains("required", System.Text.RegularExpressions.Regex.Match(html, $"<select[^>]*id=\"{id}\"[^>]*>").Value);
+            // Con la lista armada, un campo vacío de la línea en curso no debe bloquear el envío: solo la orden es obligatoria
+            Assert.DoesNotContain("required", cantidad);
+            Assert.DoesNotContain("required", System.Text.RegularExpressions.Regex.Match(html, "<select[^>]*id=\"pedHerramienta\"[^>]*>").Value);
+            Assert.Contains("required", System.Text.RegularExpressions.Regex.Match(html, "<select[^>]*id=\"pedOrden\"[^>]*>").Value);
 
             // PedirHerramienta.js usa Resolucion.unaALaVez al cargar: sus dependencias van antes
             foreach (var antes in new[] { "Solicitante/aviso", "JefeArea/resolucion", "Tecnico/herramientas" })
