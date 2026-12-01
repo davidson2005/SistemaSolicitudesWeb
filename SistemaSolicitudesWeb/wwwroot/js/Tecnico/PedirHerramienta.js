@@ -30,8 +30,16 @@
     let listo = false; // hay orden y herramienta que elegir
     window.__pedirHerramientaCancelar = () => carga?.abort();
 
-    const mostrarError = (mensaje, reintentar) => AvisoError.mostrarError(errorCaja, mensaje, reintentar);
-    const ocultarError = () => AvisoError.ocultarError(errorCaja, botonEnviar);
+    // Un aviso con "Reintentar" es de la carga de opciones: si el reintento sale bien se quita. Los demás (validación, la API) no se tocan
+    let errorDeCarga = false;
+    const mostrarError = (mensaje, reintentar) => {
+        errorDeCarga = Boolean(reintentar);
+        AvisoError.mostrarError(errorCaja, mensaje, reintentar);
+    };
+    const ocultarError = () => {
+        errorDeCarga = false;
+        AvisoError.ocultarError(errorCaja, botonEnviar);
+    };
 
     // Sin `disabled`: un botón que se deshabilita con el foco lo pierde. El envío se ignora en el listener
     function marcarListo(hay) {
@@ -86,6 +94,7 @@
             actualizarDisponibles();
 
             cargando.textContent = '';
+            if (errorDeCarga) ocultarError();
             if (!opcionesOrden.length) mostrarError('No tienes órdenes abiertas para pedir herramientas.');
             else if (!opcionesHerr.length) mostrarError('No hay herramientas disponibles por ahora.');
             marcarListo(opcionesOrden.length > 0 && opcionesHerr.length > 0);
