@@ -41,10 +41,10 @@ namespace SistemaSolicitudesWeb.Services.Menu
             new("Terminadas", "bi-check2-circle", "JefeOficina", "Terminadas")
         };
 
-        // "Mis herramientas" llega con su pantalla
         private static readonly OpcionMenu[] OpcionesTecnico =
         {
             new("Mis órdenes", "bi-wrench-adjustable", "Tecnico", "MisOrdenes"),
+            new("Mis herramientas", "bi-tools", "Tecnico", "MisHerramientas"),
             new("Terminadas", "bi-check2-circle", "Tecnico", "Terminadas")
         };
 

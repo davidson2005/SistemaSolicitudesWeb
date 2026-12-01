@@ -118,9 +118,10 @@ namespace SistemaSolicitudes.Tests.Web
             var menu = MenuPorRol.Para(Roles.Tecnico, false);
 
             Assert.False(menu.Buscador);
-            Assert.Equal(new[] { "Mis órdenes", "Terminadas", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
+            Assert.Equal(new[] { "Mis órdenes", "Mis herramientas", "Terminadas", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
             Assert.Equal(("Tecnico", "MisOrdenes"), (menu.Opciones[0].Controlador, menu.Opciones[0].Accion));
-            Assert.Equal(("Tecnico", "Terminadas"), (menu.Opciones[1].Controlador, menu.Opciones[1].Accion));
+            Assert.Equal(("Tecnico", "MisHerramientas"), (menu.Opciones[1].Controlador, menu.Opciones[1].Accion));
+            Assert.Equal(("Tecnico", "Terminadas"), (menu.Opciones[2].Controlador, menu.Opciones[2].Accion));
         }
 
         [Fact]

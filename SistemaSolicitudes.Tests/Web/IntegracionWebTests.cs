@@ -660,6 +660,46 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
         }
 
+        [Fact]
+        public async Task UnTecnicoAbreMisHerramientasConSusControles()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.Tecnico);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Tecnico/MisHerramientas");
+            var html = await respuesta.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            foreach (var id in new[] { "vistaMisHerramientas", "avisoError", "avisoResultado", "tbodyPrestamos", "estadoLista", "paginacion",
+                         "paginacionTexto", "btnAnterior", "btnSiguiente" })
+                Assert.Contains($"id=\"{id}\"", html);
+            foreach (var estado in new[] { "", "Solicitada", "Prestada", "Devuelta", "Rechazada", "Perdida", "Cobrada" })
+                Assert.Contains($"data-estado=\"{estado}\"", html);
+            Assert.Contains("<caption", html);
+            Assert.Contains("<table role=\"table\"", html);
+            foreach (var antes in new[] { "Solicitante/aviso", "Solicitante/paginacion", "JefeArea/resolucion", "Tecnico/herramientas" })
+                Assert.Matches($"<script src=\"[^\"]*/js/{antes}\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Tecnico/MisHerramientas\\.js", html);
+        }
+
+        [Theory]
+        [InlineData(Roles.SuperAdmin)]
+        [InlineData(Roles.JefeEjecutor)]
+        [InlineData(Roles.Solicitante)]
+        [InlineData(Roles.JefeAreaSolicitante)]
+        [InlineData(Roles.JefeOficina)]
+        [InlineData(Roles.SubdirAdmin)]
+        [InlineData(Roles.Finanzas)]
+        public async Task LosDemasRolesNoEntranAMisHerramientas(string rol)
+        {
+            await using var web = new WebDePrueba(rolConSesion: rol);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Tecnico/MisHerramientas");
+
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+            Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
+        }
+
         // Terminadas del técnico es la vista del jefe de oficina con su propio subtítulo
         [Fact]
         public async Task UnTecnicoAbreTerminadasConSuTablaYSuSubtitulo()

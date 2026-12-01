@@ -11,6 +11,9 @@ namespace SistemaSolicitudesWeb.Controllers.Tecnico
         [HttpGet]
         public IActionResult MisOrdenes() => VistaPantalla();
 
+        [HttpGet]
+        public IActionResult MisHerramientas() => VistaPantalla();
+
         // Misma vista que Terminadas del jefe de oficina (la API ya devuelve solo las órdenes de este técnico); solo cambia el subtítulo
         [HttpGet]
         public IActionResult Terminadas()
