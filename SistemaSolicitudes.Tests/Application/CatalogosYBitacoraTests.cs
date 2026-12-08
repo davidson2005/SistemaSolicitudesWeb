@@ -151,6 +151,100 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Equal(TipoError.NoEncontrado, (await s.EliminarAsync("edificios", libre.Id)).Error);
         }
 
+        // ---------- Lugares (cada uno dentro de un edificio) ----------
+
+        private static async Task<(int A, int B)> DosEdificios(CatalogoAdminService s) =>
+            ((await s.CrearAsync("edificios", new GuardarCatalogoDto { Nombre = "Edificio A" })).Valor!.Id,
+             (await s.CrearAsync("edificios", new GuardarCatalogoDto { Nombre = "Edificio B" })).Valor!.Id);
+
+        private static GuardarCatalogoDto Lugar(string nombre, int? edificioId, bool? activo = null) =>
+            new() { Nombre = nombre, EdificioId = edificioId, Activo = activo };
+
+        private static void SolicitudEn(AplicacionDbContext c, int edificioId, int lugarId)
+        {
+            c.Areas.Add(new Area { Id = 50, Nombre = "Sistemas" });
+            c.Solicitudes.Add(Solicitud.Crear("SOL-26-001", "Falla", 50, Admin, SistemaSolicitudesCore.Entidades.Ordenes.TipoEjecucion.Interno,
+                Ahora, requiereAprobacion: false, edificioId, "Aula 1", lugarId));
+            c.SaveChanges();
+        }
+
+        [Fact]
+        public async Task CreaUnLugarEnSuEdificioYLoListaConElNombreDelEdificio()
+        {
+            var (c, s) = Preparar();
+            var (a, _) = await DosEdificios(s);
+
+            var r = await s.CrearAsync("lugares", Lugar(" Aula 1 ", a));
+
+            Assert.True(r.Exito);
+            var item = Assert.Single((await s.ListarAsync("lugares")).Valor!);
+            Assert.Equal(("Aula 1", (int?)a, "Edificio A", (bool?)true), (item.Nombre, item.EdificioId, item.Edificio, item.Activo));
+            Assert.Contains(await c.Bitacora.ToListAsync(), b => b.Clave == $"lugares:{r.Valor!.Id}" && b.Accion == AccionBitacora.CatalogoCreado);
+        }
+
+        [Fact]
+        public async Task UnLugarNecesitaUnEdificioQueExista()
+        {
+            var (_, s) = Preparar();
+
+            var sinEdificio = await s.CrearAsync("lugares", Lugar("Aula 1", null));
+            var inexistente = await s.CrearAsync("lugares", Lugar("Aula 1", 99));
+
+            Assert.Equal((TipoError.Invalido, "Selecciona el edificio del lugar."), (sinEdificio.Error, sinEdificio.Mensaje));
+            Assert.Equal((TipoError.Invalido, "El edificio seleccionado no existe."), (inexistente.Error, inexistente.Mensaje));
+        }
+
+        [Fact]
+        public async Task ElNombreDelLugarNoSeRepiteEnElMismoEdificioPeroSiEnOtro()
+        {
+            var (_, s) = Preparar();
+            var (a, b) = await DosEdificios(s);
+            await s.CrearAsync("lugares", Lugar("Aula 1", a));
+
+            Assert.Equal(TipoError.Conflicto, (await s.CrearAsync("lugares", Lugar(" aula 1 ", a))).Error);
+            Assert.True((await s.CrearAsync("lugares", Lugar("Aula 1", b))).Exito);
+            Assert.Equal(TipoError.Invalido, (await s.CrearAsync("lugares", Lugar(new string('a', 101), a))).Error);
+            Assert.True((await s.CrearAsync("lugares", Lugar(new string('a', 100), a))).Exito);
+        }
+
+        [Fact]
+        public async Task UnLugarEnUsoNoSeEliminaSeDesactivaYNoCambiaDeEdificio()
+        {
+            var (c, s) = Preparar();
+            var (a, b) = await DosEdificios(s);
+            var lugar = (await s.CrearAsync("lugares", Lugar("Aula 1", a))).Valor!;
+            SolicitudEn(c, a, lugar.Id);
+
+            Assert.Equal(1, (await s.ListarAsync("lugares")).Valor!.Single().EnUso);
+            Assert.Equal(TipoError.Conflicto, (await s.EliminarAsync("lugares", lugar.Id)).Error);
+            Assert.Equal(TipoError.Conflicto, (await s.ActualizarAsync("lugares", lugar.Id, Lugar("Aula 1", b))).Error);
+            var desactivado = await s.ActualizarAsync("lugares", lugar.Id, Lugar("Aula 1", a, activo: false));
+            Assert.Equal(false, desactivado.Valor!.Activo);
+        }
+
+        [Fact]
+        public async Task UnLugarSinUsoCambiaDeEdificioYSeElimina()
+        {
+            var (c, s) = Preparar();
+            var (a, b) = await DosEdificios(s);
+            var lugar = (await s.CrearAsync("lugares", Lugar("Aula 1", a))).Valor!;
+
+            Assert.Equal(b, (await s.ActualizarAsync("lugares", lugar.Id, Lugar("Aula 1", b))).Valor!.EdificioId);
+            Assert.True((await s.EliminarAsync("lugares", lugar.Id)).Exito);
+            Assert.Empty(c.Lugares);
+        }
+
+        [Fact]
+        public async Task UnEdificioConLugaresCuentaComoEnUso()
+        {
+            var (_, s) = Preparar();
+            var (a, _) = await DosEdificios(s);
+            await s.CrearAsync("lugares", Lugar("Aula 1", a));
+
+            Assert.Equal(1, (await s.ListarAsync("edificios")).Valor!.Single(i => i.Id == a).EnUso);
+            Assert.Equal(TipoError.Conflicto, (await s.EliminarAsync("edificios", a)).Error);
+        }
+
         [Fact]
         public async Task UnTipoDeServicioEnUsoSeDesactivaEnLugarDeEliminarse()
         {

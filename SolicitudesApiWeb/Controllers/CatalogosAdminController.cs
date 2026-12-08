@@ -5,7 +5,7 @@ using SistemaSolicitudesCore.Entidades.Usuarios;
 
 namespace SolicitudesApiWeb.Controllers
 {
-    // Administración de los catálogos (RF-004). {catalogo}: edificios, tipos-servicio, categorias, condiciones o estados
+    // Administración de los catálogos (RF-004). {catalogo}: edificios, lugares, tipos-servicio, categorias, condiciones o estados
     [Route("api/CatalogosAdmin/{catalogo}")]
     [ApiController]
     [Authorize(Roles = Rol.SuperAdmin)]
@@ -24,7 +24,7 @@ namespace SolicitudesApiWeb.Controllers
             return (await _catalogos.ListarAsync(catalogo)).ComoRespuesta();
         }
 
-        // POST api/CatalogosAdmin/edificios   { nombre, ubicacion, descripcion }   o   { nombre, activo }
+        // POST api/CatalogosAdmin/edificios   { nombre, ubicacion, descripcion }; lugares   { nombre, edificioId, activo }; los demás   { nombre, activo }
         [HttpPost]
         public async Task<IActionResult> Crear(string catalogo, [FromBody] GuardarCatalogoDto datos)
         {

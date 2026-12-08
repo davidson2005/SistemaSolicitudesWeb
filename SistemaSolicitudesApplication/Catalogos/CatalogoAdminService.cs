@@ -13,9 +13,11 @@ namespace SistemaSolicitudesApplication.Catalogos
     {
         public int Id { get; set; }
         public string Nombre { get; set; } = string.Empty;
-        public bool? Activo { get; set; }                     // solo tipos de servicio y categorías
+        public bool? Activo { get; set; }                     // solo tipos de servicio, categorías y lugares
         public string? Ubicacion { get; set; }                // solo edificios
         public string? Descripcion { get; set; }              // solo edificios
+        public int? EdificioId { get; set; }                  // solo lugares
+        public string? Edificio { get; set; }                 // solo lugares: nombre del edificio
         public int EnUso { get; set; }                        // registros que lo usan: si es mayor que 0 no se puede eliminar
     }
 
@@ -26,18 +28,19 @@ namespace SistemaSolicitudesApplication.Catalogos
         public bool? Activo { get; set; }                     // se ignora en los catálogos que no lo tienen
         public string? Ubicacion { get; set; }
         public string? Descripcion { get; set; }
+        public int? EdificioId { get; set; }                  // solo lugares: obligatorio al crear; al editar, sin él se queda el actual
     }
 
     public interface ICatalogoAdminService
     {
-        // catalogo: edificios, tipos-servicio, categorias, condiciones o estados
+        // catalogo: edificios, lugares, tipos-servicio, categorias, condiciones o estados
         Task<ResultadoServicio<List<CatalogoItemDto>>> ListarAsync(string catalogo);
         Task<ResultadoServicio<CatalogoItemDto>> CrearAsync(string catalogo, GuardarCatalogoDto datos);
         Task<ResultadoServicio<CatalogoItemDto>> ActualizarAsync(string catalogo, int id, GuardarCatalogoDto datos);
         Task<ResultadoServicio> EliminarAsync(string catalogo, int id);
     }
 
-    // Administración de los catálogos (RF-004): edificios, tipos de servicio, categorías y las condiciones y estados de herramienta. Solo
+    // Administración de los catálogos (RF-004): edificios, lugares (aulas, laboratorios... de cada edificio), tipos de servicio, categorías y las condiciones y estados de herramienta. Solo
     // SUPER_ADMIN. Lo que ya usa algún registro no se elimina (los tipos de servicio y las categorías se desactivan); el estado "Activa"
     // de las herramientas no se renombra ni se elimina porque la lógica de préstamos lo necesita
     public class CatalogoAdminService : ICatalogoAdminService
@@ -58,6 +61,7 @@ namespace SistemaSolicitudesApplication.Catalogos
         private sealed record Definicion(string Clave, int MaximoNombre, bool TieneActivo);
 
         private static readonly Definicion Edificios = new("edificios", 50, false);
+        private static readonly Definicion Lugares = new("lugares", 100, true);
         private static readonly Definicion Tipos = new("tipos-servicio", 50, true);
         private static readonly Definicion Categorias = new("categorias", 50, true);
         private static readonly Definicion Condiciones = new("condiciones", 20, false);
@@ -66,6 +70,7 @@ namespace SistemaSolicitudesApplication.Catalogos
         private static Definicion? Buscar(string? catalogo) => catalogo?.Trim().ToLowerInvariant() switch
         {
             "edificios" => Edificios,
+            "lugares" => Lugares,
             "tipos-servicio" => Tipos,
             "categorias" => Categorias,
             "condiciones" => Condiciones,
@@ -73,8 +78,9 @@ namespace SistemaSolicitudesApplication.Catalogos
             _ => null
         };
 
-        private static ResultadoServicio<T> NoExiste<T>() =>
-            ResultadoServicio<T>.NoEncontrado("El catálogo debe ser edificios, tipos-servicio, categorias, condiciones o estados.");
+        private const string MensajeNoExiste = "El catálogo debe ser edificios, lugares, tipos-servicio, categorias, condiciones o estados.";
+
+        private static ResultadoServicio<T> NoExiste<T>() => ResultadoServicio<T>.NoEncontrado(MensajeNoExiste);
 
         // ---------- Listar ----------
 
@@ -87,6 +93,7 @@ namespace SistemaSolicitudesApplication.Catalogos
             var items = def.Clave switch
             {
                 "edificios" => await _context.Edificios.AsNoTracking().OrderBy(e => e.Nombre).Select(e => new CatalogoItemDto { Id = e.Id, Nombre = e.Nombre, Ubicacion = e.Ubicacion, Descripcion = e.Descripcion }).ToListAsync(),
+                "lugares" => await _context.Lugares.AsNoTracking().OrderBy(l => l.Edificio!.Nombre).ThenBy(l => l.Nombre).Select(l => new CatalogoItemDto { Id = l.Id, Nombre = l.Nombre, Activo = l.Activo, EdificioId = l.EdificioId, Edificio = l.Edificio!.Nombre }).ToListAsync(),
                 "tipos-servicio" => await _context.TiposDeServicio.AsNoTracking().OrderBy(t => t.Nombre).Select(t => new CatalogoItemDto { Id = t.Id, Nombre = t.Nombre, Activo = t.Activo }).ToListAsync(),
                 "categorias" => await _context.Categorias.AsNoTracking().OrderBy(c => c.Nombre).Select(c => new CatalogoItemDto { Id = c.Id, Nombre = c.Nombre, Activo = c.Activo }).ToListAsync(),
                 "condiciones" => await _context.CondicionesHerramienta.AsNoTracking().OrderBy(c => c.Nombre).Select(c => new CatalogoItemDto { Id = c.Id, Nombre = c.Nombre }).ToListAsync(),
@@ -112,6 +119,7 @@ namespace SistemaSolicitudesApplication.Catalogos
             object entidad = def.Clave switch
             {
                 "edificios" => new Edificio { Nombre = nombre, Ubicacion = Opcional(datos.Ubicacion), Descripcion = Opcional(datos.Descripcion) },
+                "lugares" => new Lugar { Nombre = nombre, EdificioId = datos.EdificioId!.Value, Activo = datos.Activo ?? true },
                 "tipos-servicio" => new TipoServicio { Nombre = nombre, Activo = datos.Activo ?? true },
                 "categorias" => new Categoria { Nombre = nombre, Activo = datos.Activo ?? true },
                 "condiciones" => new CondicionHerramienta { Nombre = nombre },
@@ -120,6 +128,7 @@ namespace SistemaSolicitudesApplication.Catalogos
             switch (entidad)
             {
                 case Edificio e: _context.Edificios.Add(e); break;
+                case Lugar l: _context.Lugares.Add(l); break;
                 case TipoServicio t: _context.TiposDeServicio.Add(t); break;
                 case Categoria c: _context.Categorias.Add(c); break;
                 case CondicionHerramienta c: _context.CondicionesHerramienta.Add(c); break;
@@ -164,6 +173,19 @@ namespace SistemaSolicitudesApplication.Catalogos
                     var e = await _context.Edificios.FirstAsync(x => x.Id == id);
                     e.Nombre = nombre; e.Ubicacion = Opcional(datos.Ubicacion); e.Descripcion = Opcional(datos.Descripcion);
                     break;
+                case "lugares":
+                    var l = await _context.Lugares.FirstAsync(x => x.Id == id);
+                    // Las solicitudes que ya lo usan quedaron en su edificio: si cambiara, apuntarían a un lugar de otro edificio
+                    if (datos.EdificioId is { } nuevoEdificio && nuevoEdificio != l.EdificioId)
+                    {
+                        var usos = await EnUsoAsync(def, id);
+                        if (usos > 0)
+                            return ResultadoServicio<CatalogoItemDto>.Conflicto(
+                                $"Lo usan {usos} solicitud(es): no puede cambiar de edificio. Desactívalo y crea uno nuevo en el otro edificio.");
+                        l.EdificioId = nuevoEdificio;
+                    }
+                    l.Nombre = nombre; l.Activo = datos.Activo ?? l.Activo;
+                    break;
                 case "tipos-servicio":
                     var t = await _context.TiposDeServicio.FirstAsync(x => x.Id == id);
                     t.Nombre = nombre; t.Activo = datos.Activo ?? t.Activo;
@@ -200,7 +222,7 @@ namespace SistemaSolicitudesApplication.Catalogos
             var (error, usuarioId) = await AccesoPorRol.ComprobarAsync(_context, _usuario, Rol.SuperAdmin, "Solo el administrador gestiona los catálogos.");
             if (error is not null) return error;
             if (Buscar(catalogo) is not { } def)
-                return ResultadoServicio.NoEncontrado("El catálogo debe ser edificios, tipos-servicio, categorias, condiciones o estados.");
+                return ResultadoServicio.NoEncontrado(MensajeNoExiste);
 
             var nombre = await NombreActualAsync(def, id);
             if (nombre is null) return ResultadoServicio.NoEncontrado($"No existe el elemento {id}.");
@@ -216,6 +238,7 @@ namespace SistemaSolicitudesApplication.Catalogos
             switch (def.Clave)
             {
                 case "edificios": _context.Edificios.Remove(await _context.Edificios.FirstAsync(x => x.Id == id)); break;
+                case "lugares": _context.Lugares.Remove(await _context.Lugares.FirstAsync(x => x.Id == id)); break;
                 case "tipos-servicio": _context.TiposDeServicio.Remove(await _context.TiposDeServicio.FirstAsync(x => x.Id == id)); break;
                 case "categorias": _context.Categorias.Remove(await _context.Categorias.FirstAsync(x => x.Id == id)); break;
                 case "condiciones": _context.CondicionesHerramienta.Remove(await _context.CondicionesHerramienta.FirstAsync(x => x.Id == id)); break;
@@ -258,11 +281,29 @@ namespace SistemaSolicitudesApplication.Catalogos
             if ((datos.Ubicacion?.Trim().Length ?? 0) > MaximoUbicacion) return ResultadoServicio.Invalido($"La ubicación no puede pasar de {MaximoUbicacion} caracteres.");
             if ((datos.Descripcion?.Trim().Length ?? 0) > MaximoUbicacion) return ResultadoServicio.Invalido($"La descripción no puede pasar de {MaximoUbicacion} caracteres.");
 
-            // SQL Server compara sin distinguir mayúsculas; los índices únicos lo respaldan donde existen
+            // Un lugar vive en un edificio: al crear hay que decir cuál; al editar, sin él se queda el actual
+            int? edificioDelLugar = null;
+            if (def == Lugares)
+            {
+                if (datos.EdificioId is { } edificioId)
+                {
+                    if (!await _context.Edificios.AnyAsync(e => e.Id == edificioId))
+                        return ResultadoServicio.Invalido("El edificio seleccionado no existe.");
+                    edificioDelLugar = edificioId;
+                }
+                else if (idActual is null)
+                    return ResultadoServicio.Invalido("Selecciona el edificio del lugar.");
+                else
+                    edificioDelLugar = await _context.Lugares.Where(x => x.Id == idActual).Select(x => (int?)x.EdificioId).FirstOrDefaultAsync();
+            }
+
+            // SQL Server compara sin distinguir mayúsculas; los índices únicos lo respaldan donde existen.
+            // Los lugares solo no se repiten dentro de su edificio
             var minusculas = nombre.ToLower();
             var repetido = def.Clave switch
             {
                 "edificios" => await _context.Edificios.AnyAsync(x => x.Nombre.ToLower() == minusculas && x.Id != idActual),
+                "lugares" => await _context.Lugares.AnyAsync(x => x.EdificioId == edificioDelLugar && x.Nombre.ToLower() == minusculas && x.Id != idActual),
                 "tipos-servicio" => await _context.TiposDeServicio.AnyAsync(x => x.Nombre.ToLower() == minusculas && x.Id != idActual),
                 "categorias" => await _context.Categorias.AnyAsync(x => x.Nombre.ToLower() == minusculas && x.Id != idActual),
                 "condiciones" => await _context.CondicionesHerramienta.AnyAsync(x => x.Nombre.ToLower() == minusculas && x.Id != idActual),
@@ -274,6 +315,7 @@ namespace SistemaSolicitudesApplication.Catalogos
         private async Task<string?> NombreActualAsync(Definicion def, int id) => def.Clave switch
         {
             "edificios" => await _context.Edificios.AsNoTracking().Where(x => x.Id == id).Select(x => x.Nombre).FirstOrDefaultAsync(),
+            "lugares" => await _context.Lugares.AsNoTracking().Where(x => x.Id == id).Select(x => x.Nombre).FirstOrDefaultAsync(),
             "tipos-servicio" => await _context.TiposDeServicio.AsNoTracking().Where(x => x.Id == id).Select(x => x.Nombre).FirstOrDefaultAsync(),
             "categorias" => await _context.Categorias.AsNoTracking().Where(x => x.Id == id).Select(x => x.Nombre).FirstOrDefaultAsync(),
             "condiciones" => await _context.CondicionesHerramienta.AsNoTracking().Where(x => x.Id == id).Select(x => x.Nombre).FirstOrDefaultAsync(),
@@ -283,7 +325,9 @@ namespace SistemaSolicitudesApplication.Catalogos
         // Cuántos registros usan el elemento (cuentan también los que el catálogo no muestra)
         private async Task<int> EnUsoAsync(Definicion def, int id) => def.Clave switch
         {
-            "edificios" => await _context.Areas.CountAsync(a => a.EdificioId == id) + await _context.Solicitudes.CountAsync(s => s.EdificioId == id),
+            "edificios" => await _context.Areas.CountAsync(a => a.EdificioId == id) + await _context.Solicitudes.CountAsync(s => s.EdificioId == id)
+                + await _context.Lugares.CountAsync(l => l.EdificioId == id),
+            "lugares" => await _context.Solicitudes.CountAsync(s => s.LugarId == id),
             "tipos-servicio" => await _context.OrdenesDeTrabajo.CountAsync(o => o.TipoServicioId == id),
             "categorias" => await _context.Materiales.CountAsync(m => m.CategoriaId == id) + await _context.Herramientas.CountAsync(h => h.CategoriaId == id),
             "condiciones" => await _context.Herramientas.CountAsync(h => h.CondicionId == id),
@@ -296,7 +340,9 @@ namespace SistemaSolicitudesApplication.Catalogos
             var conteos = def.Clave switch
             {
                 "edificios" => (await _context.Areas.Where(a => a.EdificioId != null).GroupBy(a => a.EdificioId!.Value).Select(g => new { Id = g.Key, N = g.Count() }).ToListAsync())
-                    .Concat(await _context.Solicitudes.Where(s => s.EdificioId != null).GroupBy(s => s.EdificioId!.Value).Select(g => new { Id = g.Key, N = g.Count() }).ToListAsync()),
+                    .Concat(await _context.Solicitudes.Where(s => s.EdificioId != null).GroupBy(s => s.EdificioId!.Value).Select(g => new { Id = g.Key, N = g.Count() }).ToListAsync())
+                    .Concat(await _context.Lugares.GroupBy(l => l.EdificioId).Select(g => new { Id = g.Key, N = g.Count() }).ToListAsync()),
+                "lugares" => await _context.Solicitudes.Where(s => s.LugarId != null).GroupBy(s => s.LugarId!.Value).Select(g => new { Id = g.Key, N = g.Count() }).ToListAsync(),
                 "tipos-servicio" => await _context.OrdenesDeTrabajo.GroupBy(o => o.TipoServicioId).Select(g => new { Id = g.Key, N = g.Count() }).ToListAsync(),
                 "categorias" => (await _context.Materiales.Where(m => m.CategoriaId != null).GroupBy(m => m.CategoriaId!.Value).Select(g => new { Id = g.Key, N = g.Count() }).ToListAsync())
                     .Concat(await _context.Herramientas.Where(h => h.CategoriaId != null).GroupBy(h => h.CategoriaId!.Value).Select(g => new { Id = g.Key, N = g.Count() }).ToListAsync()),
