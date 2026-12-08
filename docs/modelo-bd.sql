@@ -14,6 +14,13 @@ CREATE TABLE Edificios (
     Ubicacion nvarchar(100) NULL
 );
 
+CREATE TABLE Lugares (
+    Id int NOT NULL PRIMARY KEY,
+    Nombre nvarchar(100) NOT NULL,
+    EdificioId int NOT NULL,
+    Activo bit NOT NULL
+);
+
 CREATE TABLE Categorias (
     Id int NOT NULL PRIMARY KEY,
     Nombre varchar(50) NOT NULL,
@@ -97,7 +104,8 @@ CREATE TABLE Solicitudes (
     FechaRespuesta datetime2 NULL,
     AreaID_Solicitante int NOT NULL,
     UsuarioId_Solicitante int NOT NULL,
-    EdificioId int NULL
+    EdificioId int NULL,
+    LugarId int NULL
 );
 
 CREATE TABLE OrdenesDeTrabajo (
@@ -208,6 +216,8 @@ ALTER TABLE Areas ADD FOREIGN KEY (AreaPadreId) REFERENCES Areas (Id);
 ALTER TABLE Areas ADD FOREIGN KEY (EdificioId) REFERENCES Edificios (Id);
 ALTER TABLE Areas ADD FOREIGN KEY (JefeId) REFERENCES Usuarios (Id);
 
+ALTER TABLE Lugares ADD FOREIGN KEY (EdificioId) REFERENCES Edificios (Id);
+
 ALTER TABLE Usuarios ADD FOREIGN KEY (RolId) REFERENCES Roles (Id);
 ALTER TABLE Usuarios ADD FOREIGN KEY (AreaId) REFERENCES Areas (Id);
 
@@ -216,6 +226,7 @@ ALTER TABLE Bitacora ADD FOREIGN KEY (UsuarioId) REFERENCES Usuarios (Id);
 ALTER TABLE Solicitudes ADD FOREIGN KEY (AreaID_Solicitante) REFERENCES Areas (Id);
 ALTER TABLE Solicitudes ADD FOREIGN KEY (UsuarioId_Solicitante) REFERENCES Usuarios (Id);
 ALTER TABLE Solicitudes ADD FOREIGN KEY (EdificioId) REFERENCES Edificios (Id);
+ALTER TABLE Solicitudes ADD FOREIGN KEY (LugarId) REFERENCES Lugares (Id);
 
 ALTER TABLE OrdenesDeTrabajo ADD FOREIGN KEY (Folio_Solicitud) REFERENCES Solicitudes (Folio);
 ALTER TABLE OrdenesDeTrabajo ADD FOREIGN KEY (TipoServicioId) REFERENCES TiposDeServicio (Id);

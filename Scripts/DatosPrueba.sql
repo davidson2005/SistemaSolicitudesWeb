@@ -37,6 +37,23 @@ BEGIN TRY
     DECLARE @EdificioBId INT = (SELECT Id FROM [dbo].[Edificios] WHERE Nombre LIKE N'%Cómputo%');
     DECLARE @EdificioCId INT = (SELECT Id FROM [dbo].[Edificios] WHERE Nombre LIKE N'%Talleres%');
 
+    -- 2b. LUGARES de cada edificio (la lista "Aula, laboratorio o lugar" de Nueva solicitud; los mismos de Scripts\LugaresEjemplo.sql)
+    INSERT INTO [dbo].[Lugares] ([Nombre], [EdificioId], [Activo])
+    VALUES
+        (N'Dirección', @EdificioAId, 1),
+        (N'Sala de juntas', @EdificioAId, 1),
+        (N'Recursos Humanos', @EdificioAId, 1),
+        (N'Servicios Escolares', @EdificioAId, 1),
+        (N'Laboratorio de Redes', @EdificioBId, 1),
+        (N'Centro de Cómputo 1', @EdificioBId, 1),
+        (N'Centro de Cómputo 2', @EdificioBId, 1),
+        (N'Aula B-101', @EdificioBId, 1),
+        (N'Aula B-102', @EdificioBId, 1),
+        (N'Taller de Electrónica', @EdificioCId, 1),
+        (N'Taller de Máquinas y Herramientas', @EdificioCId, 1),
+        (N'Almacén de talleres', @EdificioCId, 1),
+        (N'Aula C-101', @EdificioCId, 1);
+
     -- 3. ÁREAS
     INSERT INTO [dbo].[Areas] ([Nombre], [EdificioId])
     VALUES 

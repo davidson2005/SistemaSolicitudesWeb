@@ -19,7 +19,7 @@ Nota: las tablas `DecisionesAutorizacion` y `CotizacionesOrden` y las columnas `
 
 | Grupo | Tablas |
 |---|---|
-| Usuarios y organización | `Roles`, `Usuarios`, `Areas`, `Edificios` |
+| Usuarios y organización | `Roles`, `Usuarios`, `Areas`, `Edificios`, `Lugares` |
 | Solicitudes y órdenes | `Solicitudes`, `OrdenesDeTrabajo`, `Dictamenes`, `EvidenciasDictamen`, `DecisionesAutorizacion`, `CotizacionesOrden`, `TiposDeServicio` |
 | Inventario | `Categorias`, `Materiales`, `Herramientas`, `CondicionesHerramienta`, `EstadosHerramienta`, `OrdenMateriales`, `OrdenHerramientas`, `MovimientosInventario` |
 | Auditoría | `Bitacora` |
@@ -102,6 +102,18 @@ Catálogo de edificios del plantel.
 | `Descripcion` | nvarchar(100), opcional | Descripción. |
 | `Ubicacion` | nvarchar(100), opcional | Dónde está. |
 
+### Lugares
+Aulas, laboratorios, talleres y demás espacios de cada edificio. Es la lista "Aula, laboratorio o lugar" de "Nueva solicitud": al elegir el edificio solo se ofrecen sus lugares activos, más "Otro" para escribir uno que no esté. Se administra en `api/CatalogosAdmin/lugares` (SUPER_ADMIN).
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `Nombre` | nvarchar(100) | Nombre del lugar (mismo largo que `Solicitudes.LugarFalla`). |
+| `EdificioId` | int, FK | Edificio donde está (`Edificios`, `Restrict`: un edificio con lugares no se borra). |
+| `Activo` | bit | Si se ofrece en la lista. Un lugar que ya usa alguna solicitud no se borra: se desactiva. |
+
+Regla: índice único `IX_Lugares_EdificioId_Nombre`, el nombre no se repite dentro del mismo edificio (sí entre edificios). Un lugar en uso no cambia de edificio.
+
 ---
 
 ## Solicitudes y órdenes
@@ -116,12 +128,13 @@ Reporte de una falla o necesidad de mantenimiento. Es el punto de entrada del pr
 | `Descripcion_Servicio` | nvarchar(500) | Qué falla o servicio se pide. |
 | `Estado` | nvarchar(20) | Ver estados abajo. También es token de concurrencia. |
 | `Ejecucion` | nvarchar(10), opcional | `Interno` o `Externo`. |
-| `LugarFalla` | nvarchar(100), opcional | Aula, laboratorio, pasillo. |
+| `LugarFalla` | nvarchar(100), opcional | Aula, laboratorio, pasillo. Es el texto que se muestra: el nombre del lugar del catálogo cuando se eligió de la lista (copiado al crear; renombrar el lugar después no lo cambia) o lo escrito en "Otro". |
 | `MotivoRechazo` | nvarchar(250), opcional | Obligatorio al rechazar. |
 | `FechaRespuesta` | datetime2, opcional | Cuándo se aceptó o rechazó. |
 | `AreaID_Solicitante` | int, FK | Área de quien reporta (`Areas`). |
 | `UsuarioId_Solicitante` | int, FK | Quien reporta (`Usuarios`). |
 | `EdificioId` | int, FK, opcional | Edificio de la falla (`Edificios`). |
+| `LugarId` | int, FK, opcional | Lugar del catálogo (`Lugares`, `Restrict`), si se eligió de la lista; vacío con "Otro" y en las solicitudes anteriores al catálogo. La API exige que sea de `EdificioId` y esté activo. |
 
 Estados: `PorAprobar` (espera al jefe del área; se salta si quien reporta es jefe o SUPER_ADMIN), `Pendiente` (espera al departamento ejecutor), `Aceptada`, `Rechazada`, `Cancelada` (solo antes de `Aceptada`).
 
@@ -357,4 +370,4 @@ Registro de quién hizo qué y cuándo con una solicitud u orden. Solo se agrega
 
 - `Usuarios` es el centro del modelo: aparece como solicitante, jefe de área, técnico, aprobador, verificador, autor de dictámenes, de movimientos y de bitácora.
 - La mayoría de las llaves foráneas usan `Restrict`: no se puede borrar un registro que otros usan. Borran en cascada: `OrdenMateriales` y `OrdenHerramientas` (con su orden), `Usuarios.RolId`, `Solicitudes.AreaID_Solicitante`, `OrdenesDeTrabajo.TipoServicioId` y `Herramientas.CondicionId` y `EstadoActualId`. Las FK opcionales sin regla explícita (`Usuarios.AreaId`, `Areas.EdificioId`, `Herramientas.AreaId`) quedan con el comportamiento por defecto de EF.
-- `OrdenesDeTrabajo.TecnicoIdAsignado` y `Solicitudes.EdificioId` son opcionales a propósito: la orden se crea antes de asignar técnico y no toda solicitud indica edificio.
+- `OrdenesDeTrabajo.TecnicoIdAsignado`, `Solicitudes.EdificioId` y `Solicitudes.LugarId` son opcionales a propósito: la orden se crea antes de asignar técnico, las solicitudes anteriores no indican edificio y con "Otro" el lugar se escribe en vez de elegirse.
