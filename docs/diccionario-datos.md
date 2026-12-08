@@ -21,7 +21,7 @@ Nota: las tablas `DecisionesAutorizacion` y `CotizacionesOrden` y las columnas `
 |---|---|
 | Usuarios y organización | `Roles`, `Usuarios`, `Areas`, `Edificios`, `Lugares` |
 | Solicitudes y órdenes | `Solicitudes`, `OrdenesDeTrabajo`, `Dictamenes`, `EvidenciasDictamen`, `DecisionesAutorizacion`, `CotizacionesOrden`, `TiposDeServicio` |
-| Inventario | `Categorias`, `Materiales`, `Herramientas`, `CondicionesHerramienta`, `EstadosHerramienta`, `OrdenMateriales`, `OrdenHerramientas`, `MovimientosInventario` |
+| Inventario | `Categorias`, `Materiales`, `Herramientas`, `CondicionesHerramienta`, `EstadosHerramienta`, `OrdenMateriales`, `OrdenHerramientas`, `MovimientosInventario`, `Compras`, `CompraPartidas` |
 | Auditoría | `Bitacora` |
 
 ---
@@ -277,7 +277,7 @@ Equipo reutilizable que se presta a los técnicos y debe volver.
 | `Nombre_Herramientas` | varchar(20) | Nombre. |
 | `Marca` | varchar(20) | Marca. |
 | `Numero_Serie` | nvarchar(20), opcional | Solo se permite con una pieza o ninguna, si se perdieron todas (`CK_Herramienta_NumeroSerie`: `Cantidad <= 1`). |
-| `Cantidad` | int | Piezas totales de este registro (las prestadas cuentan; las perdidas y dadas de baja ya no). No puede ser negativa (`CK_Herramienta_Cantidad`). |
+| `Cantidad` | int | Piezas totales de este registro (las prestadas cuentan; las perdidas y dadas de baja ya no). No puede ser negativa (`CK_Herramienta_Cantidad`). Una herramienta sin número de serie puede darse de alta con 0 piezas: es el catálogo, y las piezas llegan con una compra. |
 | `ValorReposicion` | decimal(10,2) | Cuánto cuesta reponer una pieza; con él se cobran las que se pierden (RF-013). |
 | `Version` | rowversion | Token de concurrencia del total de piezas. |
 | `Fecha_Adquisicion` | datetime2 | Cuándo se compró. |
@@ -342,8 +342,40 @@ Historial de entradas y salidas del almacén. Sirve de rastro de quién movió q
 | `MaterialId` | int, FK, opcional | Material movido (`Materiales`). |
 | `Cod_Herramientas` | int, FK, opcional | Herramienta movida (`Herramientas`). |
 | `UsuarioId` | int, FK | Quien hizo el movimiento (`Usuarios`). |
+| `CompraId` | int, FK, opcional | Compra recibida de la que viene la entrada (`Compras`, `Restrict`); vacío en los demás movimientos. |
 
 Regla: `CK_MovimientoInventario_Articulo`, el movimiento es de un material o de una herramienta, nunca de ambos ni de ninguno.
+
+### Compras
+Compras recibidas en el almacén de Mantenimiento. El proceso de compra (requisición, orden de compra y pago) lo hacen Recursos Materiales y Financieros fuera del sistema; aquí se registra lo que llegó, y cada partida sube la existencia o las piezas en el mismo acto. La registran y consultan el jefe ejecutor y el SUPER_ADMIN (`api/Compras`).
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `FechaRecepcion` | date | Cuándo llegó (no futura, de hasta un año atrás). |
+| `Proveedor` | nvarchar(100) | Quién la vendió. |
+| `NumeroFactura` | nvarchar(30) | Factura o remisión. |
+| `NumeroOrdenCompra` | nvarchar(30), opcional | Orden de compra de Recursos Materiales. |
+| `Num_Control` | int, FK, opcional | Orden de trabajo para la que se compró (`OrdenesDeTrabajo`, no cancelada). |
+| `Observaciones` | nvarchar(300), opcional | Notas de la recepción. |
+| `UsuarioId` | int, FK | Quién la registró (`Usuarios`). |
+| `FechaRegistro` | datetime2 | Cuándo se registró. |
+
+Reglas: índice único `IX_Compras_Proveedor_NumeroFactura` (la misma factura del mismo proveedor no se registra dos veces); el trigger `TR_Compras_Inmutable` impide modificarla o borrarla (error 50034). Todas sus llaves son `Restrict`.
+
+### CompraPartidas
+Lo que trajo cada compra: un material o una herramienta del catálogo con su cantidad.
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `Id` | int, PK | Identificador. |
+| `CompraId` | int, FK | Compra a la que pertenece (`Compras`, `Restrict`). |
+| `MaterialId` | int, FK, opcional | Material recibido (`Materiales`). |
+| `Cod_Herramientas` | int, FK, opcional | Herramienta que recibe piezas (`Herramientas`; sin número de serie ni dada de baja). |
+| `Cantidad` | int | Mayor que 0 (`CK_CompraPartida_Cantidad`). |
+| `CostoUnitario` | decimal(12,2), opcional | Si se indica, mayor que 0 (`CK_CompraPartida_Costo`). |
+
+Reglas: `CK_CompraPartida_Articulo`, la partida es de un material o de una herramienta, nunca de ambos ni de ninguno; de 1 a 50 partidas por compra y sin repetir artículo (lo revisa la API); el trigger `TR_CompraPartidas_Inmutable` impide modificarlas o borrarlas (error 50035).
 
 ---
 

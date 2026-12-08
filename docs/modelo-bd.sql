@@ -208,7 +208,29 @@ CREATE TABLE MovimientosInventario (
     Fecha datetime2 NOT NULL,
     MaterialId int NULL,
     Cod_Herramientas int NULL,
-    UsuarioId int NOT NULL
+    UsuarioId int NOT NULL,
+    CompraId int NULL
+);
+
+CREATE TABLE Compras (
+    Id int NOT NULL PRIMARY KEY,
+    FechaRecepcion date NOT NULL,
+    Proveedor nvarchar(100) NOT NULL,
+    NumeroFactura nvarchar(30) NOT NULL,
+    NumeroOrdenCompra nvarchar(30) NULL,
+    Num_Control int NULL,
+    Observaciones nvarchar(300) NULL,
+    UsuarioId int NOT NULL,
+    FechaRegistro datetime2 NOT NULL
+);
+
+CREATE TABLE CompraPartidas (
+    Id int NOT NULL PRIMARY KEY,
+    CompraId int NOT NULL,
+    MaterialId int NULL,
+    Cod_Herramientas int NULL,
+    Cantidad int NOT NULL,
+    CostoUnitario decimal(12,2) NULL
 );
 
 -- Llaves foráneas
@@ -256,6 +278,13 @@ ALTER TABLE OrdenHerramientas ADD FOREIGN KEY (TecnicoId) REFERENCES Usuarios (I
 ALTER TABLE MovimientosInventario ADD FOREIGN KEY (MaterialId) REFERENCES Materiales (Id);
 ALTER TABLE MovimientosInventario ADD FOREIGN KEY (Cod_Herramientas) REFERENCES Herramientas (Cod_Herramientas);
 ALTER TABLE MovimientosInventario ADD FOREIGN KEY (UsuarioId) REFERENCES Usuarios (Id);
+ALTER TABLE MovimientosInventario ADD FOREIGN KEY (CompraId) REFERENCES Compras (Id);
+
+ALTER TABLE Compras ADD FOREIGN KEY (Num_Control) REFERENCES OrdenesDeTrabajo (Num_control);
+ALTER TABLE Compras ADD FOREIGN KEY (UsuarioId) REFERENCES Usuarios (Id);
+ALTER TABLE CompraPartidas ADD FOREIGN KEY (CompraId) REFERENCES Compras (Id);
+ALTER TABLE CompraPartidas ADD FOREIGN KEY (MaterialId) REFERENCES Materiales (Id);
+ALTER TABLE CompraPartidas ADD FOREIGN KEY (Cod_Herramientas) REFERENCES Herramientas (Cod_Herramientas);
 
 -- Reglas que no entran en el diagrama (CHECK, únicos y notas del modelo)
 -- Areas: CK_Area_PadreDistinto (AreaPadreId IS NULL OR AreaPadreId <> Id); jerarquía con AreaPadreId, JefeId = jefe del área.

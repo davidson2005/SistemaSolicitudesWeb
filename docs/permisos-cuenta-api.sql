@@ -23,6 +23,9 @@ EXEC(N'DENY UPDATE, DELETE, ALTER ON OBJECT::dbo.EvidenciasDictamen TO ' + @q);
 -- Decisiones de autorización del gasto y cotizaciones: lo mismo (evidencia de auditoría; la purga de la bitácora no las toca).
 EXEC(N'DENY UPDATE, DELETE, ALTER ON OBJECT::dbo.DecisionesAutorizacion TO ' + @q);
 EXEC(N'DENY UPDATE, DELETE, ALTER ON OBJECT::dbo.CotizacionesOrden TO ' + @q);
+-- Compras recibidas y sus partidas: evidencia de inventario (sus triggers ya impiden UPDATE y DELETE; esto impide quitarlos).
+EXEC(N'DENY UPDATE, DELETE, ALTER ON OBJECT::dbo.Compras TO ' + @q);
+EXEC(N'DENY UPDATE, DELETE, ALTER ON OBJECT::dbo.CompraPartidas TO ' + @q);
 
 -- Verificación: debe dar 1 en las dos primeras columnas (ejecutar la purga e insertar bitácora) y 0 en el resto.
 DECLARE @literal nvarchar(300) = N'''' + REPLACE(@Cuenta, N'''', N'''''') + N'''';

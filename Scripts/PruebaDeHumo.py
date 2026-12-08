@@ -183,6 +183,21 @@ def main():
     estado, material = llamar("POST", f"Materiales/{material['id']}/Entradas", {"cantidad": 10, "observaciones": "Compra"}, admin)
     verifica("entrada de material", (estado, material["cantidadDisponible"]), (200, 60))
 
+    paso("Compra recibida")
+    # Una herramienta sin número de serie se da de alta sin piezas: las trae la compra
+    estado, martillo = llamar("POST", "Herramientas", {"nombre": f"Martillo {sufijo}", "marca": "Humo", "cantidad": 0, "valorReposicion": 150,
+                                                      "fechaAdquisicion": "2026-01-01T00:00:00", "condicionId": cond[0]["id"], "estadoId": activa["id"]}, admin)
+    verifica("alta de herramienta sin piezas", (estado, martillo.get("cantidad") if isinstance(martillo, dict) else None), (200, 0))
+    compra = {"fechaRecepcion": time.strftime("%Y-%m-%d"), "proveedor": f"Proveedor {sufijo}", "numeroFactura": f"F-{sufijo}", "numeroOrdenCompra": "OC-HUMO",
+              "partidas": [{"materialId": material["id"], "cantidad": 15, "costoUnitario": 9.5}, {"codHerramientas": martillo["id"], "cantidad": 4}]}
+    verifica("el técnico no registra compras", llamar("POST", "Compras", compra, usuarios["tecnico"]["token"])[0], 403)
+    estado, recibida = llamar("POST", "Compras", compra, usuarios["jefe_ejecutor"]["token"])
+    verifica("el jefe ejecutor registra la compra", (estado, recibida.get("total") if isinstance(recibida, dict) else None), (200, 142.5))
+    verifica("la compra sube la existencia del material", llamar("GET", f"Materiales/{material['id']}", token=admin)[1]["cantidadDisponible"], 75)
+    verifica("la compra trae las piezas de la herramienta", llamar("GET", f"Herramientas/{martillo['id']}", token=admin)[1]["cantidad"], 4)
+    verifica("la misma factura no se registra dos veces", llamar("POST", "Compras", compra, usuarios["jefe_ejecutor"]["token"])[0], 409)
+    verifica("la compra sale en la lista", llamar("GET", f"Compras?texto=F-{sufijo}", token=admin)[1]["total"], 1)
+
     paso("Solicitud")
     s = usuarios["solicitante"]["token"]
     estado, sol = llamar("POST", "Solicitudes", {"edificioId": edificio["id"], "lugarFalla": "Aula 4", "descripcion": "No hay luz en el aula", "ejecucion": "Interno"}, s)
@@ -222,7 +237,7 @@ def main():
     exito("el técnico reanuda", llamar("PUT", f"Ordenes/{n}/Reanudar", token=tec))
     exito("el técnico finaliza con material", llamar("PUT", f"Ordenes/{n}/Finalizar", {"trabajoRealizado": "Se cambió el breaker", "materiales": [{"materialId": material["id"], "cantidad": 4}]}, tec))
     estado, mat = llamar("GET", f"Materiales/{material['id']}", token=admin)
-    verifica("el material bajó", (estado, mat["cantidadDisponible"]), (200, 56))
+    verifica("el material bajó", (estado, mat["cantidadDisponible"]), (200, 71))   # 50 iniciales + 10 de entrada + 15 de la compra - 4 usados
     verifica("no se cierra con la herramienta sin devolver", llamar("PUT", f"Ordenes/{n}/Cierre", {"contrasena": DEFINITIVA}, je)[0], 409)
     estado, _ = llamar("PUT", f"Prestamos/{prestamo['id']}/Devolucion", {"observaciones": "Sin novedades"}, je)
     verifica("el Encargado recibe la herramienta", estado, 200)
