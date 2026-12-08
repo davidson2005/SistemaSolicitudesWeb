@@ -54,9 +54,13 @@ namespace SistemaSolicitudesApplication.Solicitudes
         [Range(1, int.MaxValue, ErrorMessage = "Selecciona el edificio donde está la falla.")]
         public int EdificioId { get; set; }
 
-        [Required(ErrorMessage = "Escribe el lugar de la falla (aula, laboratorio, pasillo...).")]
+        // Lugar del catálogo (aula, laboratorio...) elegido de la lista del edificio. Sin él ("Otro" o clientes anteriores),
+        // LugarFalla es obligatorio; con él, LugarFalla se ignora y se guarda el nombre del catálogo. Sin [Required] en LugarFalla:
+        // [ApiController] respondería 400 antes de llegar al servicio, que es quien decide cuál de los dos hace falta
+        public int? LugarId { get; set; }
+
         [StringLength(100, ErrorMessage = "El lugar no puede pasar de 100 caracteres.")]
-        public string LugarFalla { get; set; } = string.Empty;
+        public string? LugarFalla { get; set; }
 
         [Required(ErrorMessage = "Describe el servicio solicitado o la falla a reparar.")]
         [StringLength(500, ErrorMessage = "La descripción no puede pasar de 500 caracteres.")]

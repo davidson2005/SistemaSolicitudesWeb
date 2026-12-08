@@ -33,7 +33,11 @@ namespace SistemaSolicitudes.Tests.Application
         private static AplicacionDbContext Base(AplicacionDbContext? contexto = null)
         {
             contexto ??= BaseDePrueba.Nueva();
-            contexto.Edificios.Add(new Edificio { Id = 1, Nombre = "Edificio A" });
+            contexto.Edificios.AddRange(new Edificio { Id = 1, Nombre = "Edificio A" }, new Edificio { Id = 2, Nombre = "Edificio B" });
+            contexto.Lugares.AddRange(
+                new Lugar { Id = 1, Nombre = "Aula B-101", EdificioId = 1 },
+                new Lugar { Id = 2, Nombre = "Taller", EdificioId = 2 },
+                new Lugar { Id = 3, Nombre = "Bodega", EdificioId = 1, Activo = false });
             contexto.TiposDeServicio.Add(new TipoServicio { Id = 1, Nombre = "Electricidad" });
             contexto.Areas.AddRange(
                 new Area { Id = 1, Nombre = "Dirección", JefeId = JefeDireccionId },
@@ -70,11 +74,12 @@ namespace SistemaSolicitudes.Tests.Application
             contexto.Solicitudes.AsNoTracking().Single(s => s.Folio == folio);
 
         private static CrearSolicitudDto Datos(string descripcion = "Aire descompuesto", string ejecucion = "Interno",
-            string lugar = "Aula 3", int edificio = 1, int? areaId = null) => new()
+            string lugar = "Aula 3", int edificio = 1, int? areaId = null, int? lugarId = null) => new()
             {
                 Descripcion = descripcion,
                 Ejecucion = ejecucion,
                 LugarFalla = lugar,
+                LugarId = lugarId,
                 EdificioId = edificio,
                 AreaId = areaId
             };
@@ -315,6 +320,68 @@ namespace SistemaSolicitudes.Tests.Application
 
             Assert.Equal(TipoError.Invalido, (await servicio.CrearAsync(Datos(lugar: new string('a', 101)), "u6@t.mx")).Error);
             Assert.True((await servicio.CrearAsync(Datos(lugar: new string('a', 100)), "u6@t.mx")).Exito);
+        }
+
+        [Fact]
+        public async Task ConUnLugarDelEdificioGuardaSuIdYSuNombre()
+        {
+            var contexto = Base();
+
+            var resultado = await Servicio(contexto, Rol.Solicitante, SolicitanteId).CrearAsync(Datos(lugar: "lo que sea", lugarId: 1), "u6@t.mx");
+
+            Assert.True(resultado.Exito);
+            var solicitud = Leer(contexto, resultado.Valor!.Folio);
+            Assert.Equal(1, solicitud.LugarId);
+            Assert.Equal("Aula B-101", solicitud.LugarFalla);
+        }
+
+        [Fact]
+        public async Task ConLugarDelCatalogoNoHaceFaltaEscribirElLugar()
+        {
+            var contexto = Base();
+
+            var resultado = await Servicio(contexto, Rol.Solicitante, SolicitanteId).CrearAsync(Datos(lugar: "", lugarId: 1), "u6@t.mx");
+
+            Assert.True(resultado.Exito);
+            Assert.Equal("Aula B-101", Leer(contexto, resultado.Valor!.Folio).LugarFalla);
+        }
+
+        [Fact]
+        public async Task SinLugarDelCatalogoSeGuardaElTextoEscritoYElLugarIdQuedaNulo()
+        {
+            var contexto = Base();
+
+            var resultado = await Servicio(contexto, Rol.Solicitante, SolicitanteId).CrearAsync(Datos(lugar: " Pasillo norte "), "u6@t.mx");
+
+            var solicitud = Leer(contexto, resultado.Valor!.Folio);
+            Assert.Null(solicitud.LugarId);
+            Assert.Equal("Pasillo norte", solicitud.LugarFalla);
+        }
+
+        [Fact]
+        public async Task UnLugarDeOtroEdificioSeRechaza()
+        {
+            var contexto = Base();
+
+            var resultado = await Servicio(contexto, Rol.Solicitante, SolicitanteId).CrearAsync(Datos(edificio: 1, lugarId: 2), "u6@t.mx");
+
+            Assert.Equal(TipoError.Invalido, resultado.Error);
+            Assert.Equal("El lugar seleccionado no es de ese edificio.", resultado.Mensaje);
+            Assert.Empty(contexto.Solicitudes);
+        }
+
+        [Theory]
+        [InlineData(99)]
+        [InlineData(3)]
+        public async Task UnLugarQueNoExisteOInactivoSeRechaza(int lugarId)
+        {
+            var contexto = Base();
+
+            var resultado = await Servicio(contexto, Rol.Solicitante, SolicitanteId).CrearAsync(Datos(lugarId: lugarId), "u6@t.mx");
+
+            Assert.Equal(TipoError.Invalido, resultado.Error);
+            Assert.Equal("El lugar seleccionado no existe o ya no está disponible.", resultado.Mensaje);
+            Assert.Empty(contexto.Solicitudes);
         }
 
         [Fact]

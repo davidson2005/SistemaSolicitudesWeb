@@ -295,14 +295,32 @@ namespace SistemaSolicitudesApplication.Solicitudes
             if (!Enum.TryParse<TipoEjecucion>(datos.Ejecucion, true, out var ejecucion) || !Enum.IsDefined(ejecucion))
                 return ResultadoServicio<SolicitudCreadaDto>.Invalido("Selecciona si el servicio es interno o externo.");
 
-            var lugar = datos.LugarFalla?.Trim();
-            if (string.IsNullOrEmpty(lugar))
-                return ResultadoServicio<SolicitudCreadaDto>.Invalido("Escribe el lugar de la falla (aula, laboratorio, pasillo...).");
-            if (lugar.Length > 100)
-                return ResultadoServicio<SolicitudCreadaDto>.Invalido("El lugar no puede pasar de 100 caracteres.");
-
             if (!await _context.Edificios.AnyAsync(e => e.Id == datos.EdificioId))
                 return ResultadoServicio<SolicitudCreadaDto>.Invalido("El edificio seleccionado no existe.");
+
+            // El lugar se elige de la lista del edificio (se guarda su nombre del catálogo, no el texto del cliente) o se escribe en "Otro"
+            string lugar;
+            if (datos.LugarId is { } lugarId)
+            {
+                var delCatalogo = await _context.Lugares.AsNoTracking()
+                    .Where(l => l.Id == lugarId && l.Activo)
+                    .Select(l => new { l.EdificioId, l.Nombre })
+                    .FirstOrDefaultAsync();
+                if (delCatalogo is null)
+                    return ResultadoServicio<SolicitudCreadaDto>.Invalido("El lugar seleccionado no existe o ya no está disponible.");
+                if (delCatalogo.EdificioId != datos.EdificioId)
+                    return ResultadoServicio<SolicitudCreadaDto>.Invalido("El lugar seleccionado no es de ese edificio.");
+                lugar = delCatalogo.Nombre;
+            }
+            else
+            {
+                var escrito = datos.LugarFalla?.Trim();
+                if (string.IsNullOrEmpty(escrito))
+                    return ResultadoServicio<SolicitudCreadaDto>.Invalido("Escribe el lugar de la falla (aula, laboratorio, pasillo...).");
+                if (escrito.Length > 100)
+                    return ResultadoServicio<SolicitudCreadaDto>.Invalido("El lugar no puede pasar de 100 caracteres.");
+                lugar = escrito;
+            }
 
             // Se usa el Id del token; el correo solo cuando el token no lo trae (tokens anteriores), porque si alguien
             // cambia su correo, el correo viejo podría caer en otro usuario
@@ -352,7 +370,7 @@ namespace SistemaSolicitudesApplication.Solicitudes
                         $"Se alcanzó el máximo de {Solicitud.MaximoFoliosPorAnio} folios del año.");
 
                 var solicitud = Solicitud.Crear(folio, descripcion, areaId.Value, solicitante.Id, ejecucion, Ahora(), requiereAprobacion,
-                    datos.EdificioId, lugar);
+                    datos.EdificioId, lugar, datos.LugarId);
                 var registro = RegistroBitacora.Crear(EntidadBitacora.Solicitud, folio, AccionBitacora.Creada, solicitante.Id, Ahora(),
                     requiereAprobacion ? "Espera la aprobación del jefe del área." : null);
                 _context.Solicitudes.Add(solicitud);
