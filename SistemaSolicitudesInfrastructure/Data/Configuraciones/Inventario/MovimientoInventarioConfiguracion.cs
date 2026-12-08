@@ -29,6 +29,11 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Inventario
                 .WithMany(h => h.Movimientos)
                 .HasForeignKey(m => m.Cod_Herramientas)
                 .OnDelete(DeleteBehavior.Restrict);
+            // La compra de la que viene la entrada (Restrict: una compra tampoco se borra)
+            e.HasOne(m => m.Compra)
+                .WithMany(c => c.Movimientos)
+                .HasForeignKey(m => m.CompraId)
+                .OnDelete(DeleteBehavior.Restrict);
             e.HasOne(m => m.Usuario)
                 .WithMany(u => u.MovimientosInventario)
                 .HasForeignKey(m => m.UsuarioId)

@@ -234,6 +234,106 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("TiposDeServicio");
                 });
 
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.Compra", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("FechaRecepcion")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("FechaRegistro")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("Num_Control")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NumeroFactura")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("NumeroOrdenCompra")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Proveedor")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Num_Control");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("Proveedor", "NumeroFactura")
+                        .IsUnique();
+
+                    b.ToTable("Compras", null, t =>
+                        {
+                            t.HasTrigger("TR_Compras_Inmutable");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.CompraPartida", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Cod_Herramientas")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CompraId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("CostoUnitario")
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<int?>("MaterialId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Cod_Herramientas");
+
+                    b.HasIndex("CompraId");
+
+                    b.HasIndex("MaterialId");
+
+                    b.ToTable("CompraPartidas", null, t =>
+                        {
+                            t.HasTrigger("TR_CompraPartidas_Inmutable");
+
+                            t.HasCheckConstraint("CK_CompraPartida_Articulo", "([MaterialId] IS NULL AND [Cod_Herramientas] IS NOT NULL) OR ([MaterialId] IS NOT NULL AND [Cod_Herramientas] IS NULL)");
+
+                            t.HasCheckConstraint("CK_CompraPartida_Cantidad", "[Cantidad] > 0");
+
+                            t.HasCheckConstraint("CK_CompraPartida_Costo", "[CostoUnitario] IS NULL OR [CostoUnitario] > 0");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.CondicionHerramienta", b =>
                 {
                     b.Property<int>("Id")
@@ -398,6 +498,9 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Property<int?>("Cod_Herramientas")
                         .HasColumnType("int");
 
+                    b.Property<int?>("CompraId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("Fecha")
                         .HasColumnType("datetime2");
 
@@ -414,6 +517,8 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Cod_Herramientas");
+
+                    b.HasIndex("CompraId");
 
                     b.HasIndex("MaterialId");
 
@@ -1101,6 +1206,49 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Navigation("Edificio");
                 });
 
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.Compra", b =>
+                {
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Ordenes.OrdenDeTrabajo", "Orden")
+                        .WithMany()
+                        .HasForeignKey("Num_Control")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Orden");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.CompraPartida", b =>
+                {
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Inventario.Herramienta", "Herramienta")
+                        .WithMany()
+                        .HasForeignKey("Cod_Herramientas")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Inventario.Compra", "Compra")
+                        .WithMany("Partidas")
+                        .HasForeignKey("CompraId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Inventario.Material", "Material")
+                        .WithMany()
+                        .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Compra");
+
+                    b.Navigation("Herramienta");
+
+                    b.Navigation("Material");
+                });
+
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.Herramienta", b =>
                 {
                     b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.Area", "Area")
@@ -1150,6 +1298,11 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .HasForeignKey("Cod_Herramientas")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Inventario.Compra", "Compra")
+                        .WithMany("Movimientos")
+                        .HasForeignKey("CompraId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SistemaSolicitudesCore.Entidades.Inventario.Material", "Material")
                         .WithMany("Movimientos")
                         .HasForeignKey("MaterialId")
@@ -1160,6 +1313,8 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Compra");
 
                     b.Navigation("Herramienta");
 
@@ -1409,6 +1564,13 @@ namespace SistemaSolicitudesInfrastructure.Migrations
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.TipoServicio", b =>
                 {
                     b.Navigation("OrdenesDeTrabajo");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.Compra", b =>
+                {
+                    b.Navigation("Movimientos");
+
+                    b.Navigation("Partidas");
                 });
 
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.CondicionHerramienta", b =>

@@ -34,6 +34,8 @@ namespace SistemaSolicitudesInfrastructure.Data
         public DbSet<Material> Materiales { get; set; }
         public DbSet<OrdenMaterial> OrdenMateriales { get; set; }
         public DbSet<MovimientoInventario> MovimientosInventario { get; set; }
+        public DbSet<Compra> Compras { get; set; }
+        public DbSet<CompraPartida> CompraPartidas { get; set; }
         public DbSet<RegistroBitacora> Bitacora { get; set; }
         public DbSet<Dictamen> Dictamenes { get; set; }
         public DbSet<EvidenciaDictamen> EvidenciasDictamen { get; set; }

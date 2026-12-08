@@ -28,6 +28,8 @@ namespace SistemaSolicitudesApplication.Common.Interfaces
         DbSet<Material> Materiales { get; }
         DbSet<OrdenMaterial> OrdenMateriales { get; }
         DbSet<MovimientoInventario> MovimientosInventario { get; }
+        DbSet<Compra> Compras { get; }
+        DbSet<CompraPartida> CompraPartidas { get; }
         DbSet<RegistroBitacora> Bitacora { get; }
         DbSet<Dictamen> Dictamenes { get; }
         DbSet<EvidenciaDictamen> EvidenciasDictamen { get; }

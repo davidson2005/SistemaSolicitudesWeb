@@ -33,6 +33,10 @@ namespace SistemaSolicitudesCore.Entidades.Inventario
         public int? Cod_Herramientas { get; private set; }
         public Herramienta? Herramienta { get; private set; }
 
+        // La compra recibida de la que viene esta entrada; null en las demás (entradas sueltas, altas, consumos, bajas)
+        public int? CompraId { get; private set; }
+        public Compra? Compra { get; private set; }
+
         public TipoMovimiento Tipo { get; private set; }
 
         public int Cantidad { get; private set; }
