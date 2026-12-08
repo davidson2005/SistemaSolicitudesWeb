@@ -27,6 +27,7 @@ namespace SistemaSolicitudesApplication
             services.AddScoped<IDashboardService, DashboardService>();
             services.AddScoped<IBusquedaService, BusquedaService>();
             services.AddScoped<IOrdenService, OrdenService>();
+            services.AddScoped<ICompraService, CompraService>();
             services.AddScoped<IDictamenService, DictamenService>();
             services.AddScoped<IEjecucionService, EjecucionService>();
             services.AddScoped<IAutorizacionService, AutorizacionService>();

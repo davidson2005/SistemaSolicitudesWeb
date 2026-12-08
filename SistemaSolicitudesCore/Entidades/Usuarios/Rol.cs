@@ -43,6 +43,8 @@ namespace SistemaSolicitudesCore.Entidades.Usuarios
         public const string AdministranInventario = SuperAdmin;
         public const string VenInventario = SuperAdmin + "," + JefeEjecutor + "," + Tecnico;
         public const string GestionanPrestamos = SuperAdmin + "," + JefeEjecutor;
+        // Compras recibidas en el almacén: las registra y consulta quien maneja el almacén (el jefe de Mantenimiento) y el administrador
+        public const string RegistranCompras = SuperAdmin + "," + JefeEjecutor;
         public const string PidenHerramientas = SuperAdmin + "," + JefeEjecutor + "," + Tecnico;
         // Reportes de órdenes, préstamos y consumo de materiales (RF-019)
         public const string GeneranReportes = SuperAdmin + "," + JefeEjecutor;

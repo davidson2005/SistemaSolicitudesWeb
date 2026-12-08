@@ -53,6 +53,7 @@ namespace SistemaSolicitudesCore.Entidades.Auditoria
         public const string Usuario = "Usuario";
         public const string Herramienta = "Herramienta";
         public const string Material = "Material";
+        public const string Compra = "Compra";
         public const string Catalogo = "Catalogo";
     }
 
@@ -101,6 +102,7 @@ namespace SistemaSolicitudesCore.Entidades.Auditoria
         public const string MaterialCreado = "Material creado";
         public const string MaterialActualizado = "Material actualizado";
         public const string EntradaDeMaterial = "Entrada de material";
+        public const string CompraRegistrada = "Compra registrada";
         public const string HerramientaSolicitada = "Herramienta solicitada";
         public const string HerramientaPrestada = "Herramienta prestada";
         public const string PeticionDeHerramientaRechazada = "Petición de herramienta rechazada";
