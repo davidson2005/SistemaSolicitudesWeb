@@ -30,6 +30,9 @@ namespace SistemaSolicitudesApplication.Reportes
         public string? Estado { get; set; }
         public int? TecnicoId { get; set; }
         public int? AreaId { get; set; }
+        // Dónde está la falla (de la solicitud). Una falla escrita en "Otro" no tiene lugar del catálogo: solo sale por su edificio
+        public int? EdificioId { get; set; }
+        public int? LugarId { get; set; }
     }
 
     public interface IReporteService
@@ -81,6 +84,9 @@ namespace SistemaSolicitudesApplication.Reportes
             if (estado is { } e) consulta = consulta.Where(o => o.Estado == e);
             if (filtro.TecnicoId is { } t) consulta = consulta.Where(o => o.TecnicoIdAsignado == t);
             if (filtro.AreaId is { } a) consulta = consulta.Where(o => o.Solicitud.AreaID_Solicitante == a);
+            if (await UbicacionInvalidaAsync(filtro) is { } errorUbicacion) return ResultadoServicio<ReporteDto>.DesdeError(errorUbicacion);
+            if (filtro.EdificioId is { } ed) consulta = consulta.Where(o => o.Solicitud.EdificioId == ed);
+            if (filtro.LugarId is { } lu) consulta = consulta.Where(o => o.Solicitud.LugarId == lu);
 
             var total = await consulta.CountAsync();
             if (total > MaximoFilas) return ResultadoServicio<ReporteDto>.Invalido(MensajeDemasiadas(total));
@@ -132,6 +138,9 @@ namespace SistemaSolicitudesApplication.Reportes
             if (estado is { } e) consulta = consulta.Where(oh => oh.Estado == e);
             if (filtro.TecnicoId is { } t) consulta = consulta.Where(oh => oh.TecnicoId == t);
             if (filtro.AreaId is { } a) consulta = consulta.Where(oh => oh.OrdenDeTrabajo.Solicitud.AreaID_Solicitante == a);
+            if (await UbicacionInvalidaAsync(filtro) is { } errorUbicacion) return ResultadoServicio<ReporteDto>.DesdeError(errorUbicacion);
+            if (filtro.EdificioId is { } ed) consulta = consulta.Where(oh => oh.OrdenDeTrabajo.Solicitud.EdificioId == ed);
+            if (filtro.LugarId is { } lu) consulta = consulta.Where(oh => oh.OrdenDeTrabajo.Solicitud.LugarId == lu);
 
             var total = await consulta.CountAsync();
             if (total > MaximoFilas) return ResultadoServicio<ReporteDto>.Invalido(MensajeDemasiadas(total));
@@ -180,6 +189,9 @@ namespace SistemaSolicitudesApplication.Reportes
             if (estado is { } e) visibles = visibles.Where(o => o.Estado == e);
             if (filtro.TecnicoId is { } t) visibles = visibles.Where(o => o.TecnicoIdAsignado == t);
             if (filtro.AreaId is { } a) visibles = visibles.Where(o => o.Solicitud.AreaID_Solicitante == a);
+            if (await UbicacionInvalidaAsync(filtro) is { } errorUbicacion) return ResultadoServicio<ReporteDto>.DesdeError(errorUbicacion);
+            if (filtro.EdificioId is { } ed) visibles = visibles.Where(o => o.Solicitud.EdificioId == ed);
+            if (filtro.LugarId is { } lu) visibles = visibles.Where(o => o.Solicitud.LugarId == lu);
 
             // Las líneas de consumo de las órdenes que pasaron los filtros (se parte de las líneas, no de las órdenes: una orden tiene varias)
             var numeros = visibles.Select(o => o.Num_control);
@@ -278,7 +290,20 @@ namespace SistemaSolicitudesApplication.Reportes
                 filtros.Add("Técnico: " + (await _context.Usuarios.Where(u => u.Id == t).Select(u => u.Nombre + " " + u.Apellido).FirstOrDefaultAsync() ?? t.ToString()));
             if (filtro.AreaId is { } a)
                 filtros.Add("Área: " + (await _context.Areas.Where(x => x.Id == a).Select(x => x.Nombre).FirstOrDefaultAsync() ?? a.ToString()));
+            if (filtro.EdificioId is { } ed)
+                filtros.Add("Edificio: " + (await _context.Edificios.Where(x => x.Id == ed).Select(x => x.Nombre).FirstOrDefaultAsync() ?? ed.ToString()));
+            if (filtro.LugarId is { } lu)
+                filtros.Add("Lugar: " + (await _context.Lugares.Where(x => x.Id == lu).Select(x => x.Nombre).FirstOrDefaultAsync() ?? lu.ToString()));
             return filtros;
+        }
+
+        // Con edificio y lugar a la vez, el lugar tiene que ser de ese edificio (si no, el reporte saldría vacío sin explicar por qué).
+        // Un lugar o un edificio que no existen no son error: el reporte sale vacío y el encabezado los nombra por su número, como el área
+        private async Task<ResultadoServicio?> UbicacionInvalidaAsync(FiltroReporte filtro)
+        {
+            if (filtro.EdificioId is not { } edificio || filtro.LugarId is not { } lugar) return null;
+            var edificioDelLugar = await _context.Lugares.AsNoTracking().Where(l => l.Id == lugar).Select(l => (int?)l.EdificioId).FirstOrDefaultAsync();
+            return edificioDelLugar is { } e && e != edificio ? ResultadoServicio.Invalido("El lugar no es de ese edificio.") : null;
         }
 
         private static string MensajeDemasiadas(int total) =>

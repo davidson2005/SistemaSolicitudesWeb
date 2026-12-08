@@ -25,10 +25,13 @@ namespace SistemaSolicitudes.Tests.Application
                 c.Usuarios.Add(new Usuario { Id = id, Nombre = "U" + id, Apellido = "A" + id, Correo = $"u{id}@t.mx", Contrasena = "x", RolId = rolId, FechaCreacion = Hoy });
             c.Areas.AddRange(new Area { Id = 1, Nombre = "Mantenimiento" }, new Area { Id = 2, Nombre = "Dirección" });
             c.TiposDeServicio.Add(new TipoServicio { Id = 1, Nombre = "Eléctrico" });
+            // Dónde está cada falla: la 1 en el Aula 1 (Edificio A), la 2 en el Taller (Edificio B) y la 3 en el Edificio A escrita en "Otro"
+            c.Edificios.AddRange(new Edificio { Id = 1, Nombre = "Edificio A" }, new Edificio { Id = 2, Nombre = "Edificio B" });
+            c.Lugares.AddRange(new Lugar { Id = 1, Nombre = "Aula 1", EdificioId = 1 }, new Lugar { Id = 2, Nombre = "Taller", EdificioId = 2 });
             c.Solicitudes.AddRange(
-                Solicitud.Crear("SOL-26-001", "Falla uno", 1, Ana, TipoEjecucion.Interno, Hoy.AddDays(-9), false),
-                Solicitud.Crear("SOL-26-002", "Falla dos", 2, Ana, TipoEjecucion.Interno, Hoy.AddDays(-5), false),
-                Solicitud.Crear("SOL-26-003", "Falla tres", 1, Ana, TipoEjecucion.Interno, Hoy.AddDays(-60), false));
+                Solicitud.Crear("SOL-26-001", "Falla uno", 1, Ana, TipoEjecucion.Interno, Hoy.AddDays(-9), false, 1, "Aula 1", 1),
+                Solicitud.Crear("SOL-26-002", "Falla dos", 2, Ana, TipoEjecucion.Interno, Hoy.AddDays(-5), false, 2, "Taller", 2),
+                Solicitud.Crear("SOL-26-003", "Falla tres", 1, Ana, TipoEjecucion.Interno, Hoy.AddDays(-60), false, 1, "Pasillo"));
             c.OrdenesDeTrabajo.AddRange(
                 new OrdenDePrueba { Num_control = 1, Folio_Solicitud = "SOL-26-001", TipoServicioId = 1, TecnicoIdAsignado = Perez, FechaRealizacion = Hoy.AddDays(-8), Estado = EstadoOrden.Cerrada, MontoAutorizado = 1500m },
                 new OrdenDePrueba { Num_control = 2, Folio_Solicitud = "SOL-26-002", TipoServicioId = 1, TecnicoIdAsignado = Torres, FechaRealizacion = Hoy.AddDays(-4), Estado = EstadoOrden.EnProceso },
@@ -232,6 +235,54 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         // ---------- PDF ----------
+
+        // ---------- Por edificio y lugar de la falla ----------
+
+        private static string[] Ordenes(ResultadoServicio<ReporteDto> r) => r.Valor!.Filas.Select(f => f[0]).Distinct().ToArray();
+
+        [Fact]
+        public async Task LosReportesFiltranPorEdificio()
+        {
+            var (servicio, _) = Preparar();
+            var desde = Hoy.AddDays(-70);
+
+            Assert.Equal(new[] { "3", "1" }, Ordenes(await servicio.OrdenesAsync(new FiltroReporte { Desde = desde, EdificioId = 1 })));
+            Assert.Equal(new[] { "2" }, Ordenes(await servicio.OrdenesAsync(new FiltroReporte { Desde = desde, EdificioId = 2 })));
+            Assert.Equal(new[] { "1" }, Ordenes(await servicio.PrestamosAsync(new FiltroReporte { EdificioId = 1 })));
+            Assert.Equal(new[] { "2" }, Ordenes(await servicio.ConsumoDeMaterialesAsync(new FiltroReporte { EdificioId = 2 })));
+        }
+
+        // La falla escrita en "Otro" no tiene lugar del catálogo: sale por su edificio, no por lugar
+        [Fact]
+        public async Task LosReportesFiltranPorLugar()
+        {
+            var (servicio, _) = Preparar();
+
+            Assert.Equal(new[] { "1" }, Ordenes(await servicio.OrdenesAsync(new FiltroReporte { Desde = Hoy.AddDays(-70), LugarId = 1 })));
+            Assert.Equal(new[] { "2" }, Ordenes(await servicio.PrestamosAsync(new FiltroReporte { LugarId = 2 })));
+            Assert.Equal(new[] { "1" }, Ordenes(await servicio.ConsumoDeMaterialesAsync(new FiltroReporte { EdificioId = 1, LugarId = 1 })));
+        }
+
+        [Fact]
+        public async Task ElLugarDeOtroEdificioEsInvalido()
+        {
+            var (servicio, _) = Preparar();
+            var filtro = new FiltroReporte { EdificioId = 2, LugarId = 1 };
+
+            foreach (var r in new[] { await servicio.OrdenesAsync(filtro), await servicio.PrestamosAsync(filtro), await servicio.ConsumoDeMaterialesAsync(filtro) })
+                Assert.Equal((TipoError.Invalido, "El lugar no es de ese edificio."), (r.Error, r.Mensaje));
+        }
+
+        [Fact]
+        public async Task ElEncabezadoNombraEdificioYLugar()
+        {
+            var (servicio, _) = Preparar();
+
+            var filtros = (await servicio.OrdenesAsync(new FiltroReporte { EdificioId = 1, LugarId = 1 })).Valor!.Filtros;
+
+            Assert.Contains("Edificio: Edificio A", filtros);
+            Assert.Contains("Lugar: Aula 1", filtros);
+        }
 
         [Fact]
         public async Task ElPdfEsUnPdfConNombreSinAcentosYDeLaFechaDelReporte()
