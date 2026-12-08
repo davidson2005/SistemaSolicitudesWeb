@@ -181,6 +181,13 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
             return await ReenviarGetApi("api/Catalogos/Edificios");
         }
 
+        // Lugares activos del edificio elegido en el modal (int: no deja meter otra ruta en la de la API)
+        [HttpGet]
+        public async Task<IActionResult> ObtenerLugares(int edificioId)
+        {
+            return await ReenviarGetApi($"api/Catalogos/Edificios/{edificioId}/Lugares");
+        }
+
         // Registrar una solicitud nueva: folio, fecha, estado y solicitante (el usuario del JWT) los pone la API
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -190,6 +197,7 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
             {
                 areaId = peticion?.AreaId,
                 edificioId = peticion?.EdificioId ?? 0,
+                lugarId = peticion?.LugarId,
                 lugarFalla = peticion?.LugarFalla,
                 descripcion = peticion?.Descripcion,
                 ejecucion = peticion?.Ejecucion

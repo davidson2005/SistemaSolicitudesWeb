@@ -8,6 +8,7 @@
      data-bs-backdrop="static"
      data-url-areas="@Url.Action("ObtenerAreas", "Admin")"
      data-url-edificios="@Url.Action("ObtenerEdificios", "Admin")"
+     data-url-lugares="@Url.Action("ObtenerLugares", "Admin")"
      data-url-crear="@Url.Action("CrearSolicitud", "Admin")">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
@@ -59,8 +60,19 @@
                         <div class="col-md-6">
                             <div class="FormatoCampo h-100">
                                 <label for="nuevaLugar" class="form-label">Lugar de la falla</label>
-                                <input type="text" class="form-control" id="nuevaLugar" maxlength="100" required
-                                       placeholder="Aula, laboratorio, pasillo..." />
+                                <!-- Los lugares del edificio se cargan al elegirlo; "Otro (escríbelo)" muestra el campo de abajo -->
+                                <select class="form-select" id="nuevaLugar" required disabled>
+                                    <option value="">Primero selecciona el edificio</option>
+                                </select>
+                                <div class="invalid-feedback" id="nuevaLugarError">Selecciona el lugar de la falla, o elige "Otro" para escribirlo.</div>
+                            </div>
+                        </div>
+                        <!-- Solo con "Otro": oculto queda deshabilitado y no se valida ni se envía -->
+                        <div class="col-12" id="nuevaCampoLugarOtro" hidden>
+                            <div class="FormatoCampo">
+                                <label for="nuevaLugarOtro" class="form-label">Escribe el lugar</label>
+                                <input type="text" class="form-control" id="nuevaLugarOtro" maxlength="100" required disabled
+                                       placeholder="Ejemplo: pasillo junto a la cafetería" />
                                 <div class="invalid-feedback">Escribe el lugar de la falla.</div>
                             </div>
                         </div>
@@ -129,4 +141,6 @@
     </div>
 </div>
 
+@* formulario.js trae la lista de lugares con "Otro" y lo que se envía, igual que en la pantalla del solicitante *@
+<script src="~/js/Solicitante/formulario.js" asp-append-version="true"></script>
 <script src="~/js/Admin/NuevaSolicitud.js" asp-append-version="true"></script>
