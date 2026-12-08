@@ -28,11 +28,28 @@ namespace SistemaSolicitudes.Tests.Core
         [Theory]
         [InlineData("", 1, 0)]
         [InlineData("   ", 1, 0)]
-        [InlineData("Taladro", 0, 0)]
+        [InlineData("Taladro", -1, 0)]
         [InlineData("Taladro", 1, -1)]
         public void CrearHerramientaInvalidaLanza(string nombre, int cantidad, int valor)
         {
             Assert.ThrowsAny<ArgumentException>(() => Herramienta.Crear(nombre, "M", null, cantidad, valor, Ahora, 1, 1, null, null, Ahora, 1));
+        }
+
+        // Primero el catálogo, después la compra trae las piezas (sin movimiento: no entró nada)
+        [Fact]
+        public void CrearSinSerieConCeroPiezasNoDejaMovimiento()
+        {
+            var h = Herramienta.Crear("Taladro", "M", null, 0, 850m, Ahora, 1, 1, null, null, Ahora, 1);
+
+            Assert.Equal(0, h.Cantidad);
+            Assert.Empty(h.Movimientos);
+        }
+
+        // Una herramienta con número de serie es una pieza única: se da de alta con ella
+        [Fact]
+        public void CrearConSerieSigueExigiendoUnaPieza()
+        {
+            Assert.ThrowsAny<ArgumentException>(() => Herramienta.Crear("Taladro", "M", "SN-1", 0, 850m, Ahora, 1, 1, null, null, Ahora, 1));
         }
 
         [Fact]

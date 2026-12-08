@@ -18,7 +18,8 @@ namespace SistemaSolicitudesCore.Entidades.Inventario
             DateTime fechaAdquisicion, int condicionId, int estadoId, int? areaId, int? categoriaId, DateTime fecha, int usuarioId)
         {
             if (string.IsNullOrWhiteSpace(nombre)) throw new ArgumentException("El nombre es requerido.", nameof(nombre));
-            if (cantidad < 1) throw new ArgumentOutOfRangeException(nameof(cantidad), "Tiene que haber al menos una pieza.");
+            // Sin número de serie se puede dar de alta con 0 piezas: es el catálogo, y las piezas llegan después con una compra
+            if (cantidad < 0) throw new ArgumentOutOfRangeException(nameof(cantidad), "La cantidad no puede ser negativa.");
             if (valorReposicion < 0) throw new ArgumentOutOfRangeException(nameof(valorReposicion), "El valor de reposición no puede ser negativo.");
             var serie = string.IsNullOrWhiteSpace(numeroSerie) ? null : numeroSerie.Trim();
             if (serie is not null && cantidad != 1) throw new ArgumentException("El número de serie solo se registra cuando hay una sola pieza.", nameof(numeroSerie));
@@ -36,8 +37,8 @@ namespace SistemaSolicitudesCore.Entidades.Inventario
                 AreaId = areaId,
                 CategoriaId = categoriaId
             };
-            // El alta es una entrada: así el historial explica de dónde salió cada pieza
-            herramienta.Registrar(TipoMovimiento.Entrada, cantidad, fecha, usuarioId);
+            // El alta con piezas es una entrada: así el historial explica de dónde salió cada pieza
+            if (cantidad > 0) herramienta.Registrar(TipoMovimiento.Entrada, cantidad, fecha, usuarioId);
             return herramienta;
         }
 

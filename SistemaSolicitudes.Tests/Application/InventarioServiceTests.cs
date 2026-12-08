@@ -141,7 +141,8 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Equal(TipoError.Invalido, await Con(d => d.Nombre = new string('a', 21)));
             Assert.Equal(TipoError.Invalido, await Con(d => d.Marca = new string('a', 21)));
             Assert.Equal(TipoError.Invalido, await Con(d => d.NumeroSerie = "SN"));
-            Assert.Equal(TipoError.Invalido, await Con(d => d.Cantidad = 0));
+            Assert.Equal(TipoError.Invalido, await Con(d => d.Cantidad = -1));
+            Assert.Equal(TipoError.Invalido, await Con(d => { d.Cantidad = 0; d.NumeroSerie = "SN-0"; }));
             Assert.Equal(TipoError.Invalido, await Con(d => d.ValorReposicion = -1));
             Assert.Equal(TipoError.Invalido, await Con(d => d.ValorReposicion = 100_000_000m));
             Assert.Equal(TipoError.Invalido, await Con(d => d.CondicionId = 99));
@@ -152,6 +153,24 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Equal(TipoError.Invalido, await Con(d => d.FechaAdquisicion = default));
             Assert.Equal(antes, await contexto.Herramientas.CountAsync());
             Assert.Equal(TipoError.Ninguno, await Con(d => { d.Cantidad = 1; d.NumeroSerie = "SN-1"; }));
+        }
+
+        // Primero el catálogo, después la compra trae las piezas
+        [Fact]
+        public async Task UnaHerramientaSinSerieSePuedeDarDeAltaSinPiezas()
+        {
+            var (contexto, _) = Escenario();
+            var servicio = Herramientas(contexto, ComoAdmin());
+            var movimientosAntes = await contexto.MovimientosInventario.CountAsync();
+            var d = NuevaHerramienta();
+            d.Cantidad = 0;
+
+            var r = await servicio.CrearAsync(d);
+
+            Assert.True(r.Exito);
+            Assert.Equal(0, r.Valor!.Cantidad);
+            Assert.Equal(movimientosAntes, await contexto.MovimientosInventario.CountAsync());
+            Assert.Contains(await contexto.Bitacora.ToListAsync(), b => b.Accion == AccionBitacora.HerramientaCreada && b.Detalle!.EndsWith(" x 0"));
         }
 
         [Fact]

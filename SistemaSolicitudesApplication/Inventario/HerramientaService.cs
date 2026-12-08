@@ -78,8 +78,9 @@ namespace SistemaSolicitudesApplication.Inventario
             var errorDatos = await ValidarAsync(datos.Nombre, datos.Marca, datos.NumeroSerie, datos.Cantidad, datos.ValorReposicion,
                 datos.CondicionId, datos.EstadoId, datos.AreaId, datos.CategoriaId);
             if (errorDatos is not null) return ResultadoServicio<HerramientaDto>.DesdeError(errorDatos);
-            if (datos.Cantidad < 1)
-                return ResultadoServicio<HerramientaDto>.Invalido("Tiene que haber al menos una pieza.");
+            // Sin número de serie puede nacer con 0 piezas (las trae una compra); con número de serie es una pieza única
+            if (!string.IsNullOrWhiteSpace(datos.NumeroSerie) && datos.Cantidad != 1)
+                return ResultadoServicio<HerramientaDto>.Invalido("Una herramienta con número de serie se da de alta con su única pieza.");
             if (datos.FechaAdquisicion == default || datos.FechaAdquisicion.Date > Ahora().Date)
                 return ResultadoServicio<HerramientaDto>.Invalido("La fecha de adquisición no es válida.");
 
