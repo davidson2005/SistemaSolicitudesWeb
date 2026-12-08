@@ -11,6 +11,7 @@ namespace SistemaSolicitudes.Tests.Web
         [InlineData("ordenes/12", "api/Ordenes/12")]
         [InlineData("CATALOGOSADMIN/Edificios/3", "api/CatalogosAdmin/Edificios/3")]
         [InlineData("Reportes/Ordenes", "api/Reportes/Ordenes")]
+        [InlineData("Catalogos/Edificios/3/Lugares", "api/Catalogos/Edificios/3/Lugares")]
         public void AceptaLoPermitidoConLaCapitalizacionOficial(string ruta, string esperada)
         {
             Assert.True(RutaProxy.TryNormalizar(ruta, out var rutaApi));

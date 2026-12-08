@@ -37,6 +37,14 @@ namespace SolicitudesApiWeb.Controllers
             return Ok(await _catalogoService.ListarEdificiosAsync());
         }
 
+        // GET api/Catalogos/Edificios/3/Lugares: los lugares activos del edificio (mismos roles que Edificios)
+        [HttpGet("Edificios/{id:int}/Lugares")]
+        [Authorize(Roles = Rol.CreanSolicitudes)]
+        public async Task<ActionResult<List<OpcionDto>>> Lugares(int id)
+        {
+            return Ok(await _catalogoService.ListarLugaresAsync(id));
+        }
+
         // GET api/Catalogos/TiposServicio
         [HttpGet("TiposServicio")]
         [Authorize(Roles = Rol.SuperAdmin)]

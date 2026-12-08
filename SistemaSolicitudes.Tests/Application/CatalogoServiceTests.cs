@@ -29,6 +29,33 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         [Fact]
+        public async Task LosLugaresSonSoloLosActivosDelEdificioOrdenadosPorNombre()
+        {
+            var servicio = Servicio(c =>
+            {
+                c.Edificios.AddRange(new Edificio { Id = 1, Nombre = "B" }, new Edificio { Id = 2, Nombre = "C" });
+                c.Lugares.AddRange(
+                    new Lugar { Id = 1, Nombre = "Aula B-102", EdificioId = 1 },
+                    new Lugar { Id = 2, Nombre = "Aula B-101", EdificioId = 1 },
+                    new Lugar { Id = 3, Nombre = "Bodega", EdificioId = 1, Activo = false },
+                    new Lugar { Id = 4, Nombre = "Taller", EdificioId = 2 });
+            });
+
+            var lugares = await servicio.ListarLugaresAsync(1);
+
+            Assert.Equal(["Aula B-101", "Aula B-102"], lugares.Select(o => o.Nombre).ToArray());
+            Assert.Equal([2, 1], lugares.Select(o => o.Id).ToArray());
+        }
+
+        [Fact]
+        public async Task UnEdificioQueNoExisteNoTieneLugares()
+        {
+            var servicio = Servicio(c => c.Edificios.Add(new Edificio { Id = 1, Nombre = "B" }));
+
+            Assert.Empty(await servicio.ListarLugaresAsync(99));
+        }
+
+        [Fact]
         public async Task SoloSalenLosTiposDeServicioYCategoriasActivos()
         {
             var servicio = Servicio(c =>

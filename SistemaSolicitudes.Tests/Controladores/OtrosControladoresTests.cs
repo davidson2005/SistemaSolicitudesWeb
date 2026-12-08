@@ -279,6 +279,7 @@ namespace SistemaSolicitudes.Tests.Controladores
 
             Assert.Equal("areas", Nombre(await controlador.Areas()));
             Assert.Equal("edificios", Nombre(await controlador.Edificios()));
+            Assert.Equal("lugares de 3", Nombre(await controlador.Lugares(3)));
             Assert.Equal("tipos", Nombre(await controlador.TiposServicio()));
             Assert.Equal("categorias", Nombre(await controlador.Categorias()));
             Assert.Equal("tecnicos", Nombre(await controlador.Tecnicos()));

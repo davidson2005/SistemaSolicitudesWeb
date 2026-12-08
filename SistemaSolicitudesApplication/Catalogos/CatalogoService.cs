@@ -9,6 +9,7 @@ namespace SistemaSolicitudesApplication.Catalogos
     {
         Task<List<OpcionDto>> ListarAreasAsync();
         Task<List<OpcionDto>> ListarEdificiosAsync();
+        Task<List<OpcionDto>> ListarLugaresAsync(int edificioId);
         Task<List<OpcionDto>> ListarTiposServicioAsync();
         Task<List<OpcionDto>> ListarTecnicosAsync();
         Task<List<OpcionDto>> ListarCategoriasAsync();
@@ -36,6 +37,17 @@ namespace SistemaSolicitudesApplication.Catalogos
             return _context.Edificios
                 .OrderBy(e => e.Nombre)
                 .Select(e => new OpcionDto { Id = e.Id, Nombre = e.Nombre })
+                .ToListAsync();
+        }
+
+        // Los lugares activos del edificio, para "Aula, laboratorio o lugar" de la nueva solicitud.
+        // Un edificio que no existe no tiene lugares: lista vacía, igual que uno sin lugares registrados
+        public Task<List<OpcionDto>> ListarLugaresAsync(int edificioId)
+        {
+            return _context.Lugares
+                .Where(l => l.EdificioId == edificioId && l.Activo)
+                .OrderBy(l => l.Nombre)
+                .Select(l => new OpcionDto { Id = l.Id, Nombre = l.Nombre })
                 .ToListAsync();
         }
 

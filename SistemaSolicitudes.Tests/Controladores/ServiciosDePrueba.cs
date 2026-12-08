@@ -315,6 +315,7 @@ namespace SistemaSolicitudes.Tests.Controladores
 
         public Task<List<OpcionDto>> ListarAreasAsync() => Lista("areas");
         public Task<List<OpcionDto>> ListarEdificiosAsync() => Lista("edificios");
+        public Task<List<OpcionDto>> ListarLugaresAsync(int edificioId) => Lista($"lugares de {edificioId}");
         public Task<List<OpcionDto>> ListarTiposServicioAsync() => Lista("tipos");
         public Task<List<OpcionDto>> ListarTecnicosAsync() => Lista("tecnicos");
         public Task<List<OpcionDto>> ListarCategoriasAsync() => Lista("categorias");
