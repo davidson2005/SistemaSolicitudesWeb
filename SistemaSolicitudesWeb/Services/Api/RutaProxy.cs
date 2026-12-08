@@ -11,7 +11,7 @@ namespace SistemaSolicitudesWeb.Services.Api
         private static readonly string[] Permitidos =
         {
             "Solicitudes", "Ordenes", "Dashboard", "Catalogos", "CatalogosAdmin", "Busqueda", "Reportes",
-            "Usuarios", "Areas", "Bitacora", "Herramientas", "Materiales", "Prestamos"
+            "Usuarios", "Areas", "Bitacora", "Herramientas", "Materiales", "Prestamos", "Compras"
         };
 
         [GeneratedRegex(@"^[A-Za-z0-9_-]+\z")]

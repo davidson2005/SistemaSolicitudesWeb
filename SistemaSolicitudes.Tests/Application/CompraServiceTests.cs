@@ -250,6 +250,89 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Empty(c.Compras.AsNoTracking());
             Assert.Equal(5, c.Materiales.AsNoTracking().Single(m => m.Nombre == "Cable").CantidadDisponible);
         }
+        // ---------- Consultar ----------
+
+        // Tres compras: A-1 de Ferretería López hace 10 días, B-7 de Eléctrica del Sur hace 3 (OC-55) y A-2 de López hoy
+        private static async Task<AplicacionDbContext> ConTresCompras()
+        {
+            var c = Base();
+            var servicio = Servicio(c);
+            await servicio.RegistrarAsync(Datos(c).Con(d => { d.FechaRecepcion = Hoy.AddDays(-10); d.NumeroOrdenCompra = null; }));
+            await servicio.RegistrarAsync(Datos(c).Con(d => { d.FechaRecepcion = Hoy.AddDays(-3); d.Proveedor = "Eléctrica del Sur"; d.NumeroFactura = "B-7"; d.NumeroOrdenCompra = "OC-55"; }));
+            await servicio.RegistrarAsync(Datos(c).Con(d => { d.NumeroFactura = "A-2"; d.NumeroOrdenCompra = null; }));
+            return c;
+        }
+
+        private static async Task<string[]> Facturas(CompraService servicio, FiltroCompras filtro) =>
+            (await servicio.ListarAsync(filtro)).Valor!.Datos.Select(x => x.NumeroFactura).ToArray();
+
+        [Fact]
+        public async Task ListarFiltraPorFechasYTextoYOrdenaDeLaMasReciente()
+        {
+            var c = await ConTresCompras();
+            var servicio = Servicio(c);
+
+            Assert.Equal(new[] { "A-2", "B-7", "A-1" }, await Facturas(servicio, new FiltroCompras()));
+            Assert.Equal(new[] { "A-2", "B-7" }, await Facturas(servicio, new FiltroCompras { Desde = Hoy.AddDays(-5) }));
+            Assert.Equal(new[] { "B-7", "A-1" }, await Facturas(servicio, new FiltroCompras { Hasta = Hoy.AddDays(-1) }));
+            Assert.Equal(new[] { "A-2", "A-1" }, await Facturas(servicio, new FiltroCompras { Texto = " lópez " }));
+            Assert.Equal(new[] { "B-7" }, await Facturas(servicio, new FiltroCompras { Texto = "b-7" }));
+            Assert.Equal(new[] { "B-7" }, await Facturas(servicio, new FiltroCompras { Texto = "OC-55" }));
+
+            var fila = (await servicio.ListarAsync(new FiltroCompras { Texto = "B-7" })).Valor!.Datos.Single();
+            Assert.Equal(("Eléctrica del Sur", "OC-55", (int?)Orden, 1, 125m), (fila.Proveedor, fila.NumeroOrdenCompra, fila.NumControl, fila.Partidas, fila.Total));
+        }
+
+        [Fact]
+        public async Task ListarPagina()
+        {
+            var c = await ConTresCompras();
+            var servicio = Servicio(c);
+
+            var pagina = (await servicio.ListarAsync(new FiltroCompras { Pagina = 2, TamanoPagina = 2 })).Valor!;
+            Assert.Equal((2, 2, 3), (pagina.Pagina, pagina.TamanoPagina, pagina.Total));
+            Assert.Equal(new[] { "A-1" }, pagina.Datos.Select(x => x.NumeroFactura).ToArray());
+            // Fuera de rango: el tamaño vuelve al predeterminado y la página se queda en la última
+            var fuera = (await servicio.ListarAsync(new FiltroCompras { Pagina = 9, TamanoPagina = 500 })).Valor!;
+            Assert.Equal((1, 10), (fuera.Pagina, fuera.TamanoPagina));
+        }
+
+        [Fact]
+        public async Task ListarConDesdeDespuesDeHastaEsInvalido()
+        {
+            var c = Base();
+
+            Assert.Equal(TipoError.Invalido, (await Servicio(c).ListarAsync(new FiltroCompras { Desde = Hoy, Hasta = Hoy.AddDays(-1) })).Error);
+        }
+
+        [Fact]
+        public async Task ObtenerTraeLasPartidasConSuArticuloEImporte()
+        {
+            var c = Base();
+            var registrada = (await Servicio(c).RegistrarAsync(Datos(c, DeMaterial(MaterialId(c, "Foco"), 4, 30m), DeHerramienta(HerramientaId(c, "Taladro"), 2, 900m)))).Valor!;
+
+            var detalle = (await Servicio(c, Admin, Rol.SuperAdmin).ObtenerAsync(registrada.Id)).Valor!;
+
+            Assert.Equal(1920m, detalle.Total);
+            Assert.Equal(new[] { ("Material", "Foco", 120m), ("Herramienta", "Taladro", 1800m) },
+                detalle.Partidas.Select(p => (p.Tipo, p.Nombre, p.Importe!.Value)).ToArray());
+        }
+
+        [Fact]
+        public async Task ObtenerUnaQueNoExisteEsNoEncontrado()
+        {
+            Assert.Equal(TipoError.NoEncontrado, (await Servicio(Base()).ObtenerAsync(99)).Error);
+        }
+
+        [Fact]
+        public async Task ElTecnicoNoConsultaCompras()
+        {
+            var c = await ConTresCompras();
+            var servicio = Servicio(c, Perez, Rol.Tecnico);
+
+            Assert.Equal(TipoError.Prohibido, (await servicio.ListarAsync(new FiltroCompras())).Error);
+            Assert.Equal(TipoError.Prohibido, (await servicio.ObtenerAsync(c.Compras.First().Id)).Error);
+        }
     }
 
     internal static class RegistrarCompraDtoExtensiones

@@ -24,6 +24,27 @@ namespace SistemaSolicitudesApplication.Inventario
         public decimal? CostoUnitario { get; set; }
     }
 
+    public class FiltroCompras
+    {
+        public DateTime? Desde { get; set; }                       // fecha de recepción, incluida
+        public DateTime? Hasta { get; set; }                       // fecha de recepción, incluida
+        public string? Texto { get; set; }                         // busca en proveedor, factura y orden de compra
+        public int Pagina { get; set; } = 1;
+        public int TamanoPagina { get; set; } = 10;
+    }
+
+    public class CompraResumenDto
+    {
+        public int Id { get; set; }
+        public DateTime FechaRecepcion { get; set; }
+        public string Proveedor { get; set; } = string.Empty;
+        public string NumeroFactura { get; set; } = string.Empty;
+        public string? NumeroOrdenCompra { get; set; }
+        public int? NumControl { get; set; }
+        public int Partidas { get; set; }
+        public decimal? Total { get; set; }
+    }
+
     public class CompraDetalleDto
     {
         public int Id { get; set; }

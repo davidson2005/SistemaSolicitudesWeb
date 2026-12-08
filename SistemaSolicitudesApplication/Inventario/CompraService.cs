@@ -11,6 +11,8 @@ namespace SistemaSolicitudesApplication.Inventario
     public interface ICompraService
     {
         Task<ResultadoServicio<CompraDetalleDto>> RegistrarAsync(RegistrarCompraDto datos);
+        Task<ResultadoServicio<PaginaDto<CompraResumenDto>>> ListarAsync(FiltroCompras filtro);
+        Task<ResultadoServicio<CompraDetalleDto>> ObtenerAsync(int id);
     }
 
     // Compras recibidas en el almacén de Mantenimiento. El proceso de compra (requisición, orden de compra y pago) lo hacen Recursos
@@ -26,6 +28,8 @@ namespace SistemaSolicitudesApplication.Inventario
         private const int DiasAtras = 365;
         private const decimal MaximoCosto = 9_999_999_999.99m;      // decimal(12,2)
         private const string DadaDeBaja = "Dada de baja";
+        private const int TamanoPaginaPorOmision = 10;
+        private const int TamanoMaximoPagina = 50;
 
         private readonly IAplicacionDbContext _context;
         private readonly TimeProvider _reloj;
@@ -184,6 +188,63 @@ namespace SistemaSolicitudesApplication.Inventario
                 if ((long)h.Cantidad + p.Cantidad > MaximoPiezas) return $"La herramienta {h.Nombre_Herramientas} pasaría de {MaximoPiezas} piezas.";
             }
             return null;
+        }
+
+        // ---------- Consultar ----------
+
+        // De la más reciente a la más antigua (por fecha de recepción); misma paginación que SolicitudService
+        public async Task<ResultadoServicio<PaginaDto<CompraResumenDto>>> ListarAsync(FiltroCompras filtro)
+        {
+            var (error, _) = await AccesoPorRol.ComprobarAsync(_context, _usuario, Rol.RegistranCompras, "Tu rol no consulta las compras.");
+            if (error is not null) return ResultadoServicio<PaginaDto<CompraResumenDto>>.DesdeError(error);
+            if (filtro.Desde is { } d && filtro.Hasta is { } h && d.Date > h.Date)
+                return ResultadoServicio<PaginaDto<CompraResumenDto>>.Invalido("La fecha inicial no puede ser posterior a la final.");
+
+            var consulta = _context.Compras.AsNoTracking();
+            if (filtro.Desde is { } desde) consulta = consulta.Where(c => c.FechaRecepcion >= desde.Date);
+            if (filtro.Hasta is { } hasta) consulta = consulta.Where(c => c.FechaRecepcion <= hasta.Date);
+            if (!string.IsNullOrWhiteSpace(filtro.Texto))
+            {
+                var texto = filtro.Texto.Trim().ToLower();
+                consulta = consulta.Where(c => c.Proveedor.ToLower().Contains(texto) || c.NumeroFactura.ToLower().Contains(texto)
+                    || (c.NumeroOrdenCompra != null && c.NumeroOrdenCompra.ToLower().Contains(texto)));
+            }
+
+            var tamanoPagina = filtro.TamanoPagina is < 1 or > TamanoMaximoPagina ? TamanoPaginaPorOmision : filtro.TamanoPagina;
+            var total = await consulta.CountAsync();
+            var pagina = Math.Min(Math.Max(1, filtro.Pagina), Math.Max(1, (int)Math.Ceiling(total / (double)tamanoPagina)));
+
+            var datos = await consulta
+                .OrderByDescending(c => c.FechaRecepcion).ThenByDescending(c => c.Id)
+                .Skip((pagina - 1) * tamanoPagina)
+                .Take(tamanoPagina)
+                .Select(c => new CompraResumenDto
+                {
+                    Id = c.Id,
+                    FechaRecepcion = c.FechaRecepcion,
+                    Proveedor = c.Proveedor,
+                    NumeroFactura = c.NumeroFactura,
+                    NumeroOrdenCompra = c.NumeroOrdenCompra,
+                    NumControl = c.Num_Control,
+                    Partidas = c.Partidas.Count,
+                    // Solo las partidas con costo; null si ninguna lo trae (igual en SQL y en memoria)
+                    Total = c.Partidas.Any(p => p.CostoUnitario != null)
+                        ? c.Partidas.Where(p => p.CostoUnitario != null).Sum(p => p.CostoUnitario!.Value * p.Cantidad)
+                        : null
+                })
+                .ToListAsync();
+
+            return ResultadoServicio<PaginaDto<CompraResumenDto>>.Ok(new PaginaDto<CompraResumenDto>
+            {
+                Pagina = pagina, TamanoPagina = tamanoPagina, Total = total, Datos = datos
+            });
+        }
+
+        public async Task<ResultadoServicio<CompraDetalleDto>> ObtenerAsync(int id)
+        {
+            var (error, _) = await AccesoPorRol.ComprobarAsync(_context, _usuario, Rol.RegistranCompras, "Tu rol no consulta las compras.");
+            if (error is not null) return ResultadoServicio<CompraDetalleDto>.DesdeError(error);
+            return await LeerAsync(id);
         }
 
         // ---------- Leer ----------
