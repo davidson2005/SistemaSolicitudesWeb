@@ -110,6 +110,12 @@ namespace SistemaSolicitudesApplication.Inventario
             {
                 return ResultadoServicio<CompraDetalleDto>.Conflicto("Otra persona cambió el inventario al mismo tiempo. Vuelve a registrar la compra.");
             }
+            // SQL Server eligió esta compra como víctima de un interbloqueo (por ejemplo, contra un ajuste de piezas de la misma herramienta);
+            // la transacción ya se deshizo
+            catch (Exception ex) when (Interbloqueo.Es(ex))
+            {
+                return ResultadoServicio<CompraDetalleDto>.Conflicto("Otra operación está usando el inventario. Vuelve a registrar la compra.");
+            }
 
             return await LeerAsync(compra.Id);
         }
@@ -148,7 +154,7 @@ namespace SistemaSolicitudesApplication.Inventario
             if (partidas.Count > Compra.MaximoPartidas) return $"Una compra lleva como máximo {Compra.MaximoPartidas} partidas.";
             foreach (var p in partidas)
             {
-                if ((p.MaterialId is null) == (p.CodHerramientas is null)) return "Cada partida es de un material o de una herramienta.";
+                if (p is null || (p.MaterialId is null) == (p.CodHerramientas is null)) return "Cada partida es de un material o de una herramienta.";
                 if (p.Cantidad is < 1 or > MaximoCantidad) return $"La cantidad de cada partida debe estar entre 1 y {MaximoCantidad}.";
                 if (p.CostoUnitario is { } costo)
                 {
@@ -176,6 +182,13 @@ namespace SistemaSolicitudesApplication.Inventario
                 return p.MaterialId is { } m
                     ? $"El material {materiales[m].Codigo} {materiales[m].Nombre} se repite: júntalo en una sola partida."
                     : $"La herramienta {herramientas[p.CodHerramientas!.Value].Nombre_Herramientas} se repite: júntala en una sola partida.";
+            }
+
+            // El mismo tope que la entrada suelta (MaterialService): pasarlo dejaría el material sin poder recibir más entradas
+            foreach (var p in partidas.Where(p => p.MaterialId is not null))
+            {
+                var m = materiales[p.MaterialId!.Value];
+                if ((long)m.CantidadDisponible + p.Cantidad > MaximoCantidad) return $"El material {m.Codigo} {m.Nombre} pasaría de {MaximoCantidad} de existencia.";
             }
 
             foreach (var p in partidas.Where(p => p.CodHerramientas is not null))

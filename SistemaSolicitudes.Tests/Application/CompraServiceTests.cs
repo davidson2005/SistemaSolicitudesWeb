@@ -250,6 +250,43 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Empty(c.Compras.AsNoTracking());
             Assert.Equal(5, c.Materiales.AsNoTracking().Single(m => m.Nombre == "Cable").CantidadDisponible);
         }
+        // Si SQL Server elige la compra como víctima de un interbloqueo (por ejemplo, contra un ajuste de piezas), no es un 500
+        [Fact]
+        public async Task UnInterbloqueoEsConflicto()
+        {
+            var c = (ContextoQueFalla)Base(new ContextoQueFalla(BaseDePrueba.Opciones()));
+            c.Falla = new InterbloqueoException("1205", new Exception());
+
+            var r = await Servicio(c).RegistrarAsync(Datos(c));
+
+            Assert.Equal((TipoError.Conflicto, "Otra operación está usando el inventario. Vuelve a registrar la compra."), (r.Error, r.Mensaje));
+        }
+
+        // El mismo tope de existencia que la entrada suelta: si no, después ninguna entrada de ese material se podría registrar
+        [Fact]
+        public async Task UnMaterialQuePasariaDelTopeDeExistenciaSeRechaza()
+        {
+            var c = Base();
+            var cable = MaterialId(c, "Cable");   // existencia 5
+
+            var r = await Servicio(c).RegistrarAsync(Datos(c, DeMaterial(cable, 999_996)));
+
+            Assert.Equal((TipoError.Invalido, "El material MAT-1 Cable pasaría de 1000000 de existencia."), (r.Error, r.Mensaje));
+            Assert.True((await Servicio(c).RegistrarAsync(Datos(c, DeMaterial(cable, 999_995)))).Exito);
+        }
+
+        [Fact]
+        public async Task UnaPartidaNulaEsInvalidaNoUnError()
+        {
+            var c = Base();
+            var d = Datos(c);
+            d.Partidas = [null!];
+
+            var r = await Servicio(c).RegistrarAsync(d);
+
+            Assert.Equal((TipoError.Invalido, "Cada partida es de un material o de una herramienta."), (r.Error, r.Mensaje));
+        }
+
         // ---------- Consultar ----------
 
         // Tres compras: A-1 de Ferretería López hace 10 días, B-7 de Eléctrica del Sur hace 3 (OC-55) y A-2 de López hoy
