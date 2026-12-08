@@ -1,7 +1,7 @@
 // Pruebas de las ayudas del formulario de "Nueva solicitud". Se corren con: node --test SistemaSolicitudes.Tests/Web/Js
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { urlTrasCrear, exigirTexto, opcionesDeLugar, datosDelLugar, VALOR_OTRO } = require('../../../SistemaSolicitudesWeb/wwwroot/js/Solicitante/formulario.js');
+const { urlTrasCrear, exigirTexto, opcionesDeLugar, datosDelLugar, esErrorDeLugar, VALOR_OTRO } = require('../../../SistemaSolicitudesWeb/wwwroot/js/Solicitante/formulario.js');
 
 const BASE = '/Solicitante/MisSolicitudes';
 
@@ -73,4 +73,20 @@ test('datosDelLugar con un lugar de la lista manda su id y no el texto', () => {
 
 test('datosDelLugar con Otro manda el texto recortado y sin id', () => {
     assert.deepEqual(datosDelLugar(VALOR_OTRO, '  pasillo junto a la cafetería  '), { lugarId: null, lugarFalla: 'pasillo junto a la cafetería' });
+});
+
+// Sin nada elegido no se manda un id 0 (la API diría "no existe"): va sin lugar y la API pide escribirlo
+test('datosDelLugar sin nada elegido no manda id', () => {
+    assert.deepEqual(datosDelLugar('', ''), { lugarId: null, lugarFalla: '' });
+});
+
+// Los dos rechazos de la API por el lugar (SolicitudService.CrearAsync): tras ellos la lista se recarga, porque el lugar ya no está
+test('esErrorDeLugar reconoce los rechazos de la API por el lugar', () => {
+    assert.equal(esErrorDeLugar('El lugar seleccionado no existe o ya no está disponible.'), true);
+    assert.equal(esErrorDeLugar('El lugar seleccionado no es de ese edificio.'), true);
+});
+
+test('esErrorDeLugar no confunde otros errores', () => {
+    for (const mensaje of ['Ya tienes 5 solicitudes abiertas.', 'Escribe el lugar de la falla (aula, laboratorio, pasillo...).', '', null, undefined])
+        assert.equal(esErrorDeLugar(mensaje), false);
 });

@@ -96,6 +96,7 @@
             // Sin lista, "Selecciona el edificio" sería engañoso: el error del campo dice qué pasó
             errEdificioTexto.textContent = 'No se pudieron cargar los edificios. Pulsa Reintentar.';
             AvisoError.mostrarError(errorEnvio, e.message || 'No se pudieron cargar los edificios.', cargarEdificios);
+            delete errorEnvio.dataset.origen;
         }
     }
 
@@ -111,6 +112,14 @@
 
     let peticionLugares = null;
 
+    // La misma caja muestra los errores del envío: al cargar bien los lugares (o al quitar el edificio) se oculta solo el aviso
+    // de que fallaron los lugares, no un error del envío que la persona todavía no ha leído
+    function ocultarAvisoDeLugares(destino) {
+        if (errorEnvio.dataset.origen !== 'lugares') return;
+        delete errorEnvio.dataset.origen;
+        AvisoError.ocultarError(errorEnvio, destino);
+    }
+
     async function cargarLugares() {
         // Cambiar de edificio cancela la carga anterior: una respuesta tardía del edificio anterior no pisa la lista nueva
         peticionLugares?.abort();
@@ -124,6 +133,8 @@
         errLugarTexto.textContent = TEXTO_ERR_LUGAR;
 
         if (!edificio.value) {
+            // Sin edificio no hay lugares que reintentar: un "Reintentar" que quedara a la vista no haría nada
+            ocultarAvisoDeLugares(edificio);
             lugar.replaceChildren(new Option('Primero selecciona el edificio', ''));
             lugar.disabled = true;
             return;
@@ -140,12 +151,13 @@
             lugar.replaceChildren(...FormularioSolicitud.opcionesDeLugar(lista).map(o => new Option(o.texto, o.valor)));
             // Sin lugares registrados la única opción es "Otro", ya elegida: el campo para escribirlo aparece de una vez
             mostrarOtro(lugar.value === FormularioSolicitud.VALOR_OTRO);
-            AvisoError.ocultarError(errorEnvio, lugar);
+            ocultarAvisoDeLugares(lugar);
         } catch (e) {
             if (e.name === 'AbortError') return;
             lugar.replaceChildren(new Option('No se pudieron cargar los lugares', ''));
             errLugarTexto.textContent = 'No se pudieron cargar los lugares. Pulsa Reintentar.';
             AvisoError.mostrarError(errorEnvio, e.message || 'No se pudieron cargar los lugares.', cargarLugares);
+            errorEnvio.dataset.origen = 'lugares';
         }
     }
 
@@ -172,6 +184,10 @@
         } catch (e) {
             // Un error de la API (por ejemplo el límite de solicitudes abiertas) se muestra y el formulario queda editable
             AvisoError.mostrarError(errorEnvio, e.message || 'No se pudo enviar la solicitud.');
+            delete errorEnvio.dataset.origen;
+            // El lugar elegido ya no está (se desactivó o se movió mientras se llenaba el formulario): la lista se recarga sin él.
+            // El error del envío se queda a la vista: la recarga solo oculta el aviso de que fallaron los lugares
+            if (FormularioSolicitud.esErrorDeLugar(e.message)) cargarLugares();
             boton.disabled = false;
             boton.textContent = textoBoton;
             // Deshabilitar el botón con el foco lo perdió (cayó a <body>): se devuelve para poder corregir y reenviar con teclado,

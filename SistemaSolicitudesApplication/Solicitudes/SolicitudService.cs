@@ -388,6 +388,16 @@ namespace SistemaSolicitudesApplication.Solicitudes
                     _context.Solicitudes.Remove(solicitud);
                     _context.Bitacora.Remove(registro);
                 }
+                // Si el lugar se borró o desactivó entre la validación y el guardado, la llave foránea falla: se responde igual que
+                // a un lugar que ya no está. Si el lugar sigue disponible, el error era otro y sube tal cual
+                catch (DbUpdateException) when (datos.LugarId is not null)
+                {
+                    _context.Solicitudes.Remove(solicitud);
+                    _context.Bitacora.Remove(registro);
+                    if (await _context.Lugares.AsNoTracking().AnyAsync(l => l.Id == datos.LugarId && l.Activo))
+                        throw;
+                    return ResultadoServicio<SolicitudCreadaDto>.Invalido("El lugar seleccionado no existe o ya no está disponible.");
+                }
             }
         }
 

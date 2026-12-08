@@ -384,6 +384,68 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Empty(contexto.Solicitudes);
         }
 
+        // Con un lugar del catálogo el texto se ignora: aunque pase de 100 caracteres no estorba
+        [Fact]
+        public async Task ConLugarDelCatalogoElTextoLargoSeIgnora()
+        {
+            var contexto = Base();
+
+            var resultado = await Servicio(contexto, Rol.Solicitante, SolicitanteId).CrearAsync(Datos(lugar: new string('a', 101), lugarId: 1), "u6@t.mx");
+
+            Assert.True(resultado.Exito);
+            Assert.Equal("Aula B-101", Leer(contexto, resultado.Valor!.Folio).LugarFalla);
+        }
+
+        [Fact]
+        public async Task ElLugarFallaNoTieneTopeEnElDtoPorqueLoValidaElServicio()
+        {
+            var datos = Datos(lugar: new string('a', 101), lugarId: 1);
+
+            Assert.True(System.ComponentModel.DataAnnotations.Validator.TryValidateObject(datos,
+                new System.ComponentModel.DataAnnotations.ValidationContext(datos), null, validateAllProperties: true));
+        }
+
+        // Si el lugar se borra entre la validación y el guardado, la llave foránea falla: se responde como un lugar que ya no existe
+        [Fact]
+        public async Task SiElLugarDesapareceAlGuardarSeRespondeComoLugarNoDisponible()
+        {
+            var contexto = Base(new ContextoQueBorraElLugar(BaseDePrueba.Opciones(), lugarId: 1));
+
+            var resultado = await Servicio(contexto, Rol.Solicitante, SolicitanteId).CrearAsync(Datos(lugarId: 1), "u6@t.mx");
+
+            Assert.Equal(TipoError.Invalido, resultado.Error);
+            Assert.Equal("El lugar seleccionado no existe o ya no está disponible.", resultado.Mensaje);
+            Assert.Empty(contexto.Solicitudes);
+            Assert.Empty(contexto.Bitacora);
+        }
+
+        // Otro error al guardar (el lugar sigue ahí) no se disfraza de lugar no disponible
+        [Fact]
+        public async Task OtroErrorAlGuardarConLugarSube()
+        {
+            var contexto = (ContextoQueFalla)Base(new ContextoQueFalla(BaseDePrueba.Opciones()));
+            contexto.Falla = new DbUpdateException("otra falla");
+
+            await Assert.ThrowsAsync<DbUpdateException>(() =>
+                Servicio(contexto, Rol.Solicitante, SolicitanteId).CrearAsync(Datos(lugarId: 1), "u6@t.mx"));
+        }
+
+        // Al guardar, otra persona ya borró el lugar (en otro contexto de la misma base) y la llave foránea falla
+        private sealed class ContextoQueBorraElLugar(DbContextOptions<AplicacionDbContext> opciones, int lugarId) : AplicacionDbContext(opciones)
+        {
+            public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+            {
+                if (ChangeTracker.Entries<Solicitud>().Any(e => e.State == EntityState.Added))
+                {
+                    using var otro = new AplicacionDbContext(opciones);
+                    otro.Lugares.Remove(otro.Lugares.Single(l => l.Id == lugarId));
+                    await otro.SaveChangesAsync(cancellationToken);
+                    throw new DbUpdateException("FK_Solicitudes_Lugares_LugarId", new Exception());
+                }
+                return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            }
+        }
+
         [Fact]
         public async Task UnEdificioQueNoExisteSeRechaza()
         {

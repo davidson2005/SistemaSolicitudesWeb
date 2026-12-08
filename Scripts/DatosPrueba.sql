@@ -1,7 +1,8 @@
 ﻿/* ==================================================================
    DATOS DE PRUEBA - SistemaSolicitudes
-   Requisitos: haber aplicado la migración "Inicial" (crea las tablas y
-   los roles semilla: SUPER_ADMIN, TECNICO, JEFE_EJECUTOR, SOLICITANTE y los 4 de la migración de roles).
+   Requisitos: haber aplicado TODAS las migraciones (dotnet ef database update): crean las tablas,
+   los roles semilla (SUPER_ADMIN, TECNICO, JEFE_EJECUTOR, SOLICITANTE y los 4 de la migración de roles)
+   y la tabla Lugares de la migración "LugaresPorEdificio", que este script también llena.
    Los enums se guardan como texto, con el nombre exacto del valor.
    ===================================================================== */
 USE [SistemaSolicitudes]; -- Reemplaza por el nombre de tu BD

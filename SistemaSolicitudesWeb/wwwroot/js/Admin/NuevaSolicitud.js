@@ -204,6 +204,8 @@
             if (alRegistrar) alRegistrar(creada.folio);
         } catch (e) {
             mostrarError(e);
+            // El lugar elegido ya no está (se desactivó o se movió): la lista se recarga sin él y el error sigue a la vista
+            if (FormularioSolicitud.esErrorDeLugar(e.message)) cargarLugares();
             botonRegistrar.disabled = false;
             botonRegistrar.innerHTML = textoBoton;
         }

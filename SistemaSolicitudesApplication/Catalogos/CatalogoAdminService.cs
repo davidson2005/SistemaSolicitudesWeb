@@ -167,6 +167,13 @@ namespace SistemaSolicitudesApplication.Catalogos
             if (def == Estados && EsActiva(antes) && !string.Equals(antes, nombre, StringComparison.Ordinal))
                 return ResultadoServicio<CatalogoItemDto>.Conflicto($"El estado \"{Herramienta.EstadoActiva}\" no se puede renombrar: los préstamos dependen de él.");
 
+            // Lo que cambió además del nombre va al detalle de la bitácora (mover un lugar de edificio, activar o desactivar)
+            var cambios = new List<string>();
+            void CambioDeActivo(bool antes, bool despues)
+            {
+                if (antes != despues) cambios.Add(despues ? "activado" : "desactivado");
+            }
+
             switch (def.Clave)
             {
                 case "edificios":
@@ -182,17 +189,26 @@ namespace SistemaSolicitudesApplication.Catalogos
                         if (usos > 0)
                             return ResultadoServicio<CatalogoItemDto>.Conflicto(
                                 $"Lo usan {usos} solicitud(es): no puede cambiar de edificio. Desactívalo y crea uno nuevo en el otro edificio.");
+                        var nombres = await _context.Edificios.AsNoTracking().Where(x => x.Id == l.EdificioId || x.Id == nuevoEdificio)
+                            .ToDictionaryAsync(x => x.Id, x => x.Nombre);
+                        cambios.Add($"edificio: {nombres[l.EdificioId]} -> {nombres[nuevoEdificio]}");
                         l.EdificioId = nuevoEdificio;
                     }
-                    l.Nombre = nombre; l.Activo = datos.Activo ?? l.Activo;
+                    l.Nombre = nombre;
+                    CambioDeActivo(l.Activo, datos.Activo ?? l.Activo);
+                    l.Activo = datos.Activo ?? l.Activo;
                     break;
                 case "tipos-servicio":
                     var t = await _context.TiposDeServicio.FirstAsync(x => x.Id == id);
-                    t.Nombre = nombre; t.Activo = datos.Activo ?? t.Activo;
+                    t.Nombre = nombre;
+                    CambioDeActivo(t.Activo, datos.Activo ?? t.Activo);
+                    t.Activo = datos.Activo ?? t.Activo;
                     break;
                 case "categorias":
                     var c = await _context.Categorias.FirstAsync(x => x.Id == id);
-                    c.Nombre = nombre; c.Activo = datos.Activo ?? c.Activo;
+                    c.Nombre = nombre;
+                    CambioDeActivo(c.Activo, datos.Activo ?? c.Activo);
+                    c.Activo = datos.Activo ?? c.Activo;
                     break;
                 case "condiciones":
                     (await _context.CondicionesHerramienta.FirstAsync(x => x.Id == id)).Nombre = nombre;
@@ -203,7 +219,7 @@ namespace SistemaSolicitudesApplication.Catalogos
             }
 
             _context.Bitacora.Add(RegistroBitacora.Crear(EntidadBitacora.Catalogo, Clave(def, id), AccionBitacora.CatalogoActualizado, usuarioId, Ahora(),
-                antes == nombre ? nombre : $"{antes} -> {nombre}"));
+                string.Join("; ", [antes == nombre ? nombre : $"{antes} -> {nombre}", .. cambios])));
             try
             {
                 await _context.SaveChangesAsync();
@@ -233,7 +249,9 @@ namespace SistemaSolicitudesApplication.Catalogos
             if (enUso > 0)
                 return ResultadoServicio.Conflicto(def.TieneActivo
                     ? $"Lo usan {enUso} registro(s). Desactívalo en lugar de eliminarlo."
-                    : $"Lo usan {enUso} registro(s). Cámbialos antes de eliminarlo.");
+                    : def == Edificios
+                        ? $"Lo usan {enUso} registro(s) entre áreas, solicitudes y lugares. Cámbialos o elimínalos antes de eliminarlo."
+                        : $"Lo usan {enUso} registro(s). Cámbialos antes de eliminarlo.");
 
             switch (def.Clave)
             {

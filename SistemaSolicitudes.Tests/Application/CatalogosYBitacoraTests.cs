@@ -242,7 +242,37 @@ namespace SistemaSolicitudes.Tests.Application
             await s.CrearAsync("lugares", Lugar("Aula 1", a));
 
             Assert.Equal(1, (await s.ListarAsync("edificios")).Valor!.Single(i => i.Id == a).EnUso);
-            Assert.Equal(TipoError.Conflicto, (await s.EliminarAsync("edificios", a)).Error);
+            var eliminar = await s.EliminarAsync("edificios", a);
+            Assert.Equal(TipoError.Conflicto, eliminar.Error);
+            // Quien lo intenta tiene que saber que también cuentan los lugares, no solo áreas y solicitudes
+            Assert.Contains("lugares", eliminar.Mensaje);
+        }
+
+        [Fact]
+        public async Task MoverUnLugarDeEdificioYDesactivarloQuedaEnLaBitacora()
+        {
+            var (c, s) = Preparar();
+            var (a, b) = await DosEdificios(s);
+            var lugar = (await s.CrearAsync("lugares", Lugar("Aula 1", a))).Valor!;
+
+            await s.ActualizarAsync("lugares", lugar.Id, Lugar("Aula 1", b));
+            await s.ActualizarAsync("lugares", lugar.Id, Lugar("Aula 1", b, activo: false));
+
+            var detalles = (await c.Bitacora.Where(x => x.Accion == AccionBitacora.CatalogoActualizado).OrderBy(x => x.Id).ToListAsync()).Select(x => x.Detalle).ToArray();
+            Assert.Equal(new[] { "Aula 1; edificio: Edificio A -> Edificio B", "Aula 1; desactivado" }, detalles);
+        }
+
+        [Fact]
+        public async Task DesactivarUnTipoDeServicioQuedaEnLaBitacora()
+        {
+            var (c, s) = Preparar();
+            var tipo = (await s.CrearAsync("tipos-servicio", new GuardarCatalogoDto { Nombre = "Pintura" })).Valor!;
+
+            await s.ActualizarAsync("tipos-servicio", tipo.Id, new GuardarCatalogoDto { Nombre = "Pintura", Activo = false });
+            await s.ActualizarAsync("tipos-servicio", tipo.Id, new GuardarCatalogoDto { Nombre = "Pinturas", Activo = true });
+
+            var detalles = (await c.Bitacora.Where(x => x.Accion == AccionBitacora.CatalogoActualizado).OrderBy(x => x.Id).ToListAsync()).Select(x => x.Detalle).ToArray();
+            Assert.Equal(new[] { "Pintura; desactivado", "Pintura -> Pinturas; activado" }, detalles);
         }
 
         [Fact]

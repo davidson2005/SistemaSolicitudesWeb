@@ -56,10 +56,10 @@ namespace SistemaSolicitudesApplication.Solicitudes
 
         // Lugar del catálogo (aula, laboratorio...) elegido de la lista del edificio. Sin él ("Otro" o clientes anteriores),
         // LugarFalla es obligatorio; con él, LugarFalla se ignora y se guarda el nombre del catálogo. Sin [Required] en LugarFalla:
-        // [ApiController] respondería 400 antes de llegar al servicio, que es quien decide cuál de los dos hace falta
+        // [ApiController] respondería 400 antes de llegar al servicio, que es quien decide cuál de los dos hace falta.
+        // Tampoco lleva [StringLength]: con LugarId el texto se ignora; sin él, SolicitudService.CrearAsync revisa los 100 caracteres
         public int? LugarId { get; set; }
 
-        [StringLength(100, ErrorMessage = "El lugar no puede pasar de 100 caracteres.")]
         public string? LugarFalla { get; set; }
 
         [Required(ErrorMessage = "Describe el servicio solicitado o la falla a reparar.")]
