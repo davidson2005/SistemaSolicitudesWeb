@@ -8,9 +8,10 @@
     const $ = id => document.getElementById(id);
     const formulario = $('formNueva');
     const edificio = $('edificio');
-    const lugar = $('lugar');
+    // let: cada cambio de edificio los reemplaza por copias nuevas (ver renovar)
+    let lugar = $('lugar');
     const campoLugarOtro = $('campoLugarOtro');
-    const lugarOtro = $('lugarOtro');
+    let lugarOtro = $('lugarOtro');
     const descripcion = $('descripcion');
     const boton = $('btnEnviar');
     const errorEnvio = $('errorEnvio');
@@ -28,16 +29,45 @@
         else campo.removeAttribute('aria-describedby');
     }
 
+    function vigilar(campo) {
+        campo.setAttribute('aria-invalid', 'false');
+        ['blur', 'input', 'change', 'invalid'].forEach(e => campo.addEventListener(e, () => sincronizar(campo)));
+    }
+
     // required acepta solo espacios: se exige texto de verdad (los mensajes son los de SolicitudService.cs)
-    FormularioSolicitud.exigirTexto(lugarOtro, 'Escribe el lugar de la falla (aula, laboratorio, pasillo...).');
+    const TEXTO_FALTA_LUGAR = 'Escribe el lugar de la falla (aula, laboratorio, pasillo...).';
     FormularioSolicitud.exigirTexto(descripcion, 'Describe el servicio solicitado o la falla a reparar.');
 
     // Los dos radios son un solo campo: cuando uno cambia, el estado del otro también, por eso se sincronizan juntos
     const radios = [...formulario.elements.ejecucion];
-    const campos = [edificio, lugar, lugarOtro, descripcion];
-    [...campos, ...radios].forEach(c => c.setAttribute('aria-invalid', 'false'));
-    campos.forEach(c => ['blur', 'input', 'change', 'invalid'].forEach(e => c.addEventListener(e, () => sincronizar(c))));
+    radios.forEach(r => r.setAttribute('aria-invalid', 'false'));
+    [edificio, descripcion].forEach(vigilar);
     radios.forEach(r => ['blur', 'change', 'invalid'].forEach(e => r.addEventListener(e, () => radios.forEach(sincronizar))));
+
+    // El lugar y "Escribe el lugar" se preparan aquí y otra vez cada vez que se renuevan
+    function prepararLugar() {
+        vigilar(lugar);
+        lugar.addEventListener('change', () => mostrarOtro(lugar.value === FormularioSolicitud.VALOR_OTRO));
+    }
+
+    function prepararOtro() {
+        vigilar(lugarOtro);
+        FormularioSolicitud.exigirTexto(lugarOtro, TEXTO_FALTA_LUGAR);
+    }
+
+    // El navegador recuerda que la persona ya tocó un campo (eso activa :user-invalid) y solo lo olvida al reiniciar todo el
+    // formulario: sin esto, al cambiar de edificio la lista nueva saldría en rojo antes de que la persona la toque.
+    // Un elemento nuevo con los mismos atributos (id incluido), sin hijos ni eventos, empieza sin tocar. cloneNode no sirve:
+    // al clonar, el navegador copia también la marca de "ya tocado"
+    function renovar(campo) {
+        const nuevo = document.createElement(campo.localName);
+        for (const { name, value } of campo.attributes) nuevo.setAttribute(name, value);
+        campo.replaceWith(nuevo);
+        return nuevo;
+    }
+
+    prepararLugar();
+    prepararOtro();
 
     // Edificios: se piden al abrir la pantalla y otra vez si la persona pulsa "Reintentar"
     const errEdificioTexto = $('errEdificioTexto');
@@ -85,9 +115,11 @@
         // Cambiar de edificio cancela la carga anterior: una respuesta tardía del edificio anterior no pisa la lista nueva
         peticionLugares?.abort();
         peticionLugares = null;
-        // Lo escrito en "Otro" era de otro edificio
-        lugarOtro.value = '';
-        lugarOtro.dispatchEvent(new Event('input'));
+        // Lista y "Otro" nuevos, sin tocar: lo elegido o escrito era de otro edificio
+        lugar = renovar(lugar);
+        prepararLugar();
+        lugarOtro = renovar(lugarOtro);
+        prepararOtro();
         mostrarOtro(false);
         errLugarTexto.textContent = TEXTO_ERR_LUGAR;
 
@@ -118,7 +150,6 @@
     }
 
     edificio.addEventListener('change', cargarLugares);
-    lugar.addEventListener('change', () => mostrarOtro(lugar.value === FormularioSolicitud.VALOR_OTRO));
 
     descripcion.addEventListener('input', () => {
         $('contador').textContent = descripcion.value.length + ' de ' + descripcion.maxLength + ' caracteres';

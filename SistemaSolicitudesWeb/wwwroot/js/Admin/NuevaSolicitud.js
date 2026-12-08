@@ -33,7 +33,17 @@
     function mostrarError(e) {
         $('nuevaError').textContent = e.message || 'No se pudo completar la acción.';
         $('nuevaError').classList.remove('d-none');
+        delete $('nuevaError').dataset.origen;
         console.error(e);
+    }
+
+    // El aviso de que fallaron los lugares lleva "Reintentar"; al cargar bien (o al quitar el edificio) se oculta solo ese aviso,
+    // no un error del registro que la persona todavía no ha leído
+    function ocultarAvisoDeLugares() {
+        const caja = $('nuevaError');
+        if (caja.dataset.origen !== 'lugares') return;
+        delete caja.dataset.origen;
+        AvisoError.ocultarError(caja, lugar);
     }
 
     // Las áreas se piden una sola vez. El solicitante es quien inició sesión (lo pone la API)
@@ -91,6 +101,7 @@
         lugar.classList.remove('is-invalid');
 
         if (!edificio.value) {
+            ocultarAvisoDeLugares();
             lugar.replaceChildren(new Option('Primero selecciona el edificio', ''));
             lugar.disabled = true;
             return;
@@ -106,10 +117,13 @@
             lugar.replaceChildren(...FormularioSolicitud.opcionesDeLugar(lista).map(o => new Option(o.texto, o.valor)));
             // Sin lugares registrados la única opción es "Otro", ya elegida: el campo para escribirlo aparece de una vez
             mostrarOtro(eligioOtro());
+            ocultarAvisoDeLugares();
         } catch (e) {
             if (e.name === 'AbortError') return;
             lugar.replaceChildren(new Option('No se pudieron cargar los lugares', ''));
-            mostrarError(e);
+            const caja = $('nuevaError');
+            AvisoError.mostrarError(caja, e.message || 'No se pudieron cargar los lugares.', cargarLugares);
+            caja.dataset.origen = 'lugares';
         }
     }
 

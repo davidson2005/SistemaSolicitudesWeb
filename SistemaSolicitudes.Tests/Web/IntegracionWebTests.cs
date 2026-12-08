@@ -239,6 +239,28 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Contains("name=\"__RequestVerificationToken\"", html);
         }
 
+        // El modal "Nueva solicitud" del administrador usa la lista de lugares con "Otro" (formulario.js) y el aviso con "Reintentar"
+        // (aviso.js) de las pantallas del solicitante: sin ellos, elegir edificio rompe el script (pasó al probar en el navegador)
+        [Theory]
+        [InlineData("/Admin/Solicitudes")]
+        [InlineData("/Admin/DashBoardPrincipal")]
+        public async Task ElModalDeNuevaSolicitudCargaLaListaDeLugares(string ruta)
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.SuperAdmin);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync(ruta);
+            var html = await respuesta.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            Assert.Matches("<select[^>]*id=\"nuevaLugar\"[^>]*required[^>]*disabled", html);
+            Assert.Matches("<div[^>]*id=\"nuevaCampoLugarOtro\"[^>]*hidden", html);
+            Assert.Matches("<input[^>]*id=\"nuevaLugarOtro\"[^>]*maxlength=\"100\"[^>]*required[^>]*disabled", html);
+            Assert.Contains("data-url-lugares=\"/Admin/ObtenerLugares\"", html);
+            Assert.Matches("<script src=\"[^\"]*/js/Solicitante/aviso\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Admin/NuevaSolicitud\\.js", html);
+            Assert.Matches("<script src=\"[^\"]*/js/Solicitante/formulario\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Admin/NuevaSolicitud\\.js", html);
+        }
+
         // La API también lo bloquearía con el JWT, pero la Web debe negar la pantalla antes
         [Theory]
         [InlineData("/Admin/Solicitudes")]
