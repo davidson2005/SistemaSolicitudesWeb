@@ -14,5 +14,6 @@ namespace SistemaSolicitudesCore.Entidades.Catalogos
 
         public string? Descripcion { get; set; } // Ej. "Aulas de Sistemas y Cómputo" / Opcional
         public ICollection<Area> Areas { get; set; } = new List<Area>();
+        public ICollection<Lugar> Lugares { get; set; } = new List<Lugar>();
     }
 }

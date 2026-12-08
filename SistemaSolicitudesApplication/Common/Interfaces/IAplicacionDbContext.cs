@@ -20,6 +20,7 @@ namespace SistemaSolicitudesApplication.Common.Interfaces
         DbSet<OrdenHerramienta> OrdenHerramientas { get; }
         DbSet<Area> Areas { get; }
         DbSet<Edificio> Edificios { get; }
+        DbSet<Lugar> Lugares { get; }
         DbSet<TipoServicio> TiposDeServicio { get; }
         DbSet<Categoria> Categorias { get; }
         DbSet<CondicionHerramienta> CondicionesHerramienta { get; }

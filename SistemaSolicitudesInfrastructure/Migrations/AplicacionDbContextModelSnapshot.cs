@@ -187,6 +187,33 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.ToTable("Edificios");
                 });
 
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Lugar", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("EdificioId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EdificioId", "Nombre")
+                        .IsUnique();
+
+                    b.ToTable("Lugares");
+                });
+
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.TipoServicio", b =>
                 {
                     b.Property<int>("Id")
@@ -833,6 +860,9 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Property<string>("LugarFalla")
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int?>("LugarId")
+                        .HasColumnType("int");
+
                     b.Property<string>("MotivoRechazo")
                         .HasColumnType("nvarchar(250)");
 
@@ -844,6 +874,8 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.HasIndex("AreaID_Solicitante");
 
                     b.HasIndex("EdificioId");
+
+                    b.HasIndex("LugarId");
 
                     b.HasIndex("UsuarioId_Solicitante");
 
@@ -1056,6 +1088,17 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Navigation("Edificio");
 
                     b.Navigation("Jefe");
+                });
+
+            modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Lugar", b =>
+                {
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.Edificio", "Edificio")
+                        .WithMany("Lugares")
+                        .HasForeignKey("EdificioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Edificio");
                 });
 
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Inventario.Herramienta", b =>
@@ -1292,6 +1335,11 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                         .HasForeignKey("EdificioId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("SistemaSolicitudesCore.Entidades.Catalogos.Lugar", "Lugar")
+                        .WithMany()
+                        .HasForeignKey("LugarId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SistemaSolicitudesCore.Entidades.Usuarios.Usuario", "Usuario_Solicitante")
                         .WithMany("SolicitudesCreadas")
                         .HasForeignKey("UsuarioId_Solicitante")
@@ -1301,6 +1349,8 @@ namespace SistemaSolicitudesInfrastructure.Migrations
                     b.Navigation("Area");
 
                     b.Navigation("Edificio");
+
+                    b.Navigation("Lugar");
 
                     b.Navigation("Usuario_Solicitante");
                 });
@@ -1352,6 +1402,8 @@ namespace SistemaSolicitudesInfrastructure.Migrations
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.Edificio", b =>
                 {
                     b.Navigation("Areas");
+
+                    b.Navigation("Lugares");
                 });
 
             modelBuilder.Entity("SistemaSolicitudesCore.Entidades.Catalogos.TipoServicio", b =>

@@ -26,6 +26,7 @@ namespace SistemaSolicitudesInfrastructure.Data
         public DbSet<OrdenHerramienta> OrdenHerramientas { get; set; }
         public DbSet<Area> Areas { get; set; }
         public DbSet<Edificio> Edificios { get; set; }
+        public DbSet<Lugar> Lugares { get; set; }
         public DbSet<TipoServicio> TiposDeServicio { get; set; }
         public DbSet<Categoria> Categorias { get; set; }
         public DbSet<CondicionHerramienta> CondicionesHerramienta { get; set; }

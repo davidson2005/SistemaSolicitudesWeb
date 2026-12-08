@@ -39,7 +39,7 @@ namespace SistemaSolicitudesCore.Entidades.Solicitudes
         // aprobar el jefe del área de quien la crea (no aplica cuando quien la crea ya es jefe)
         public static Solicitud Crear(string folio, string descripcion, int areaId, int solicitanteId,
             TipoEjecucion ejecucion, DateTime fechaElaboracion, bool requiereAprobacion,
-            int? edificioId = null, string? lugarFalla = null)
+            int? edificioId = null, string? lugarFalla = null, int? lugarId = null)
         {
             if (!EsFolioValido(folio))
                 throw new ArgumentException($"El folio '{folio}' no tiene el formato SOL-AA-NNN.", nameof(folio));
@@ -56,6 +56,7 @@ namespace SistemaSolicitudesCore.Entidades.Solicitudes
                 Fecha_Elaboracion = fechaElaboracion,
                 EdificioId = edificioId,
                 LugarFalla = string.IsNullOrWhiteSpace(lugarFalla) ? null : lugarFalla.Trim(),
+                LugarId = lugarId,
                 Estado = requiereAprobacion ? EstadoSolicitud.PorAprobar : EstadoSolicitud.Pendiente
             };
         }
@@ -77,6 +78,11 @@ namespace SistemaSolicitudesCore.Entidades.Solicitudes
         public int? EdificioId { get; private set; }
         public Edificio? Edificio { get; set; }
         public string? LugarFalla { get; private set; }  // aula, laboratorio, pasillo...
+
+        // El lugar del catálogo, si se eligió de la lista; null si se escribió en "Otro" o la solicitud es anterior al catálogo.
+        // LugarFalla guarda su nombre de ese momento: renombrar el lugar después no cambia la solicitud
+        public int? LugarId { get; private set; }
+        public Lugar? Lugar { get; set; }
 
         public int UsuarioId_Solicitante { get; private set; } // Foreign key to Usuario
 

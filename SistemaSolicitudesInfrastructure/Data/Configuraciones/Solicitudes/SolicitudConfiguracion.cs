@@ -20,6 +20,9 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Solicitudes
             // Edificio donde está la falla (un edificio con solicitudes no se puede borrar)
             e.HasOne(s => s.Edificio).WithMany().HasForeignKey(s => s.EdificioId).OnDelete(DeleteBehavior.Restrict);
 
+            // Lugar del catálogo, si se eligió de la lista (un lugar con solicitudes no se puede borrar: se desactiva)
+            e.HasOne(s => s.Lugar).WithMany().HasForeignKey(s => s.LugarId).OnDelete(DeleteBehavior.Restrict);
+
             // Enums guardados como texto
             e.Property(s => s.Estado)
                 .HasConversion<string>()
