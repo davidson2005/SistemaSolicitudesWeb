@@ -8,6 +8,9 @@
     const $ = id => document.getElementById(id);
     const formulario = $('formNueva');
     const edificio = $('edificio');
+    const lugar = $('lugar');
+    const campoLugarOtro = $('campoLugarOtro');
+    const lugarOtro = $('lugarOtro');
     const descripcion = $('descripcion');
     const boton = $('btnEnviar');
     const errorEnvio = $('errorEnvio');
@@ -25,13 +28,13 @@
         else campo.removeAttribute('aria-describedby');
     }
 
-    // required acepta solo espacios: se exige texto de verdad (los mensajes son los de SolicitudDtos.cs)
-    FormularioSolicitud.exigirTexto($('lugarFalla'), 'Escribe el lugar de la falla (aula, laboratorio, pasillo...).');
+    // required acepta solo espacios: se exige texto de verdad (los mensajes son los de SolicitudService.cs)
+    FormularioSolicitud.exigirTexto(lugarOtro, 'Escribe el lugar de la falla (aula, laboratorio, pasillo...).');
     FormularioSolicitud.exigirTexto(descripcion, 'Describe el servicio solicitado o la falla a reparar.');
 
     // Los dos radios son un solo campo: cuando uno cambia, el estado del otro también, por eso se sincronizan juntos
     const radios = [...formulario.elements.ejecucion];
-    const campos = [edificio, $('lugarFalla'), descripcion];
+    const campos = [edificio, lugar, lugarOtro, descripcion];
     [...campos, ...radios].forEach(c => c.setAttribute('aria-invalid', 'false'));
     campos.forEach(c => ['blur', 'input', 'change', 'invalid'].forEach(e => c.addEventListener(e, () => sincronizar(c))));
     radios.forEach(r => ['blur', 'change', 'invalid'].forEach(e => r.addEventListener(e, () => radios.forEach(sincronizar))));
@@ -55,6 +58,8 @@
             errEdificioTexto.textContent = TEXTO_ERR_EDIFICIO;
             // Si lo que se reintentó era esta carga, el foco que estaba en "Reintentar" pasa a la lista
             AvisoError.ocultarError(errorEnvio, edificio);
+            // La lista nueva no tiene edificio elegido: los lugares vuelven a "Primero selecciona el edificio"
+            cargarLugares();
         } catch (e) {
             if (e.name === 'AbortError') return;
             edificio.replaceChildren(new Option('No se pudieron cargar los edificios', ''));
@@ -63,6 +68,57 @@
             AvisoError.mostrarError(errorEnvio, e.message || 'No se pudieron cargar los edificios.', cargarEdificios);
         }
     }
+
+    // "Escribe el lugar" solo existe con "Otro": oculto queda deshabilitado, y disabled lo saca de la validación y del envío
+    function mostrarOtro(visible) {
+        campoLugarOtro.hidden = !visible;
+        lugarOtro.disabled = !visible;
+    }
+
+    // Lugares del edificio elegido: se piden cada vez que cambia el edificio y otra vez si la persona pulsa "Reintentar"
+    const errLugarTexto = $('errLugarTexto');
+    const TEXTO_ERR_LUGAR = errLugarTexto.textContent;
+
+    let peticionLugares = null;
+
+    async function cargarLugares() {
+        // Cambiar de edificio cancela la carga anterior: una respuesta tardía del edificio anterior no pisa la lista nueva
+        peticionLugares?.abort();
+        peticionLugares = null;
+        // Lo escrito en "Otro" era de otro edificio
+        lugarOtro.value = '';
+        lugarOtro.dispatchEvent(new Event('input'));
+        mostrarOtro(false);
+        errLugarTexto.textContent = TEXTO_ERR_LUGAR;
+
+        if (!edificio.value) {
+            lugar.replaceChildren(new Option('Primero selecciona el edificio', ''));
+            lugar.disabled = true;
+            return;
+        }
+
+        // Habilitada mientras carga, con una sola opción vacía: required impide enviar sin lugar en lugar de saltarse la lista
+        lugar.disabled = false;
+        lugar.replaceChildren(new Option('Cargando lugares...', ''));
+        peticionLugares = new AbortController();
+        try {
+            const lista = await apiClient.get('/Proxy/Catalogos/Edificios/' + encodeURIComponent(edificio.value) + '/Lugares', null,
+                { signal: peticionLugares.signal });
+            if (!Array.isArray(lista)) throw new Error('El servidor respondió algo inesperado. Intenta de nuevo.');
+            lugar.replaceChildren(...FormularioSolicitud.opcionesDeLugar(lista).map(o => new Option(o.texto, o.valor)));
+            // Sin lugares registrados la única opción es "Otro", ya elegida: el campo para escribirlo aparece de una vez
+            mostrarOtro(lugar.value === FormularioSolicitud.VALOR_OTRO);
+            AvisoError.ocultarError(errorEnvio, lugar);
+        } catch (e) {
+            if (e.name === 'AbortError') return;
+            lugar.replaceChildren(new Option('No se pudieron cargar los lugares', ''));
+            errLugarTexto.textContent = 'No se pudieron cargar los lugares. Pulsa Reintentar.';
+            AvisoError.mostrarError(errorEnvio, e.message || 'No se pudieron cargar los lugares.', cargarLugares);
+        }
+    }
+
+    edificio.addEventListener('change', cargarLugares);
+    lugar.addEventListener('change', () => mostrarOtro(lugar.value === FormularioSolicitud.VALOR_OTRO));
 
     descripcion.addEventListener('input', () => {
         $('contador').textContent = descripcion.value.length + ' de ' + descripcion.maxLength + ' caracteres';
@@ -78,7 +134,7 @@
         try {
             creada = await apiClient.post('/Proxy/Solicitudes', {
                 edificioId: Number(edificio.value),
-                lugarFalla: $('lugarFalla').value.trim(),
+                ...FormularioSolicitud.datosDelLugar(lugar.value, lugarOtro.value),
                 descripcion: descripcion.value.trim(),
                 ejecucion: formulario.elements.ejecucion.value
             });

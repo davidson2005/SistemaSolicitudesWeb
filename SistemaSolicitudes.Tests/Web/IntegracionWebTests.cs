@@ -216,7 +216,12 @@ namespace SistemaSolicitudes.Tests.Web
 
             Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
             Assert.Contains("id=\"edificio\"", html);
-            Assert.Contains("id=\"lugarFalla\"", html);
+            // El lugar se elige de la lista del edificio (se llena al elegirlo) o se escribe en "Otro", que empieza oculto y deshabilitado:
+            // un campo invisible que se valida bloquearía el envío sin que se viera el error (disabled lo saca de la validación)
+            Assert.Matches("<select[^>]*id=\"lugar\"[^>]*required[^>]*disabled[^>]*data-error=\"errLugar\"", html);
+            Assert.Matches("<div[^>]*id=\"campoLugarOtro\"[^>]*hidden", html);
+            Assert.Matches("<input[^>]*id=\"lugarOtro\"[^>]*maxlength=\"100\"[^>]*required[^>]*disabled", html);
+            Assert.DoesNotContain("id=\"lugarFalla\"", html);
             Assert.Contains("id=\"descripcion\"", html);
             Assert.Contains("maxlength=\"100\"", html);
             Assert.Contains("maxlength=\"500\"", html);

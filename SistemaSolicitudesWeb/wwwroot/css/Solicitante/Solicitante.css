@@ -234,6 +234,9 @@
     .form-control, .form-select { min-block-size: var(--sol-objetivo); }
 }
 
+/* display: flex le gana al atributo hidden: sin esto, "Escribe el lugar" se vería aunque no se haya elegido "Otro" */
+.Sol-Campo[hidden] { display: none; }
+
 .Sol-Opciones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 .Sol-Opcion {

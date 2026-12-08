@@ -22,11 +22,22 @@
                 <div id="errEdificio" class="Sol-Error"><span class="visually-hidden">Error: </span><span id="errEdificioTexto">Selecciona el edificio donde está la falla.</span></div>
             </div>
 
+            <!-- Los lugares del edificio se cargan al elegirlo (NuevaSolicitud.js); "Otro (escríbelo)" muestra el campo de abajo -->
             <div class="Sol-Campo">
-                <label for="lugarFalla">Aula, laboratorio o lugar</label>
-                <input id="lugarFalla" name="lugarFalla" type="text" class="form-control" maxlength="100" required
-                       autocomplete="off" placeholder="Ejemplo: Laboratorio de Cómputo 3" data-error="errLugar" />
-                <div id="errLugar" class="Sol-Error"><span class="visually-hidden">Error: </span>Escribe el lugar de la falla (aula, laboratorio, pasillo...).</div>
+                <label for="lugar">Aula, laboratorio o lugar</label>
+                <select id="lugar" name="lugarId" class="form-select" required disabled data-error="errLugar">
+                    <option value="">Primero selecciona el edificio</option>
+                </select>
+                <div id="errLugar" class="Sol-Error"><span class="visually-hidden">Error: </span><span id="errLugarTexto">Selecciona el lugar de la falla, o elige "Otro" para escribirlo.</span></div>
+            </div>
+
+            <!-- Oculto y deshabilitado hasta que se elige "Otro": disabled lo saca de la validación (un campo invisible e inválido
+                 bloquearía el envío sin mostrar el error) y del envío -->
+            <div class="Sol-Campo" id="campoLugarOtro" hidden>
+                <label for="lugarOtro">Escribe el lugar</label>
+                <input id="lugarOtro" name="lugarFalla" type="text" class="form-control" maxlength="100" required disabled
+                       autocomplete="off" placeholder="Ejemplo: pasillo junto a la cafetería" data-error="errLugarOtro" />
+                <div id="errLugarOtro" class="Sol-Error"><span class="visually-hidden">Error: </span>Escribe el lugar de la falla (aula, laboratorio, pasillo...).</div>
             </div>
 
             <div class="Sol-Campo">
