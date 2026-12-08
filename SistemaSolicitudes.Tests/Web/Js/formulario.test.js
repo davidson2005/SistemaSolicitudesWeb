@@ -1,7 +1,7 @@
 // Pruebas de las ayudas del formulario de "Nueva solicitud". Se corren con: node --test SistemaSolicitudes.Tests/Web/Js
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { urlTrasCrear, exigirTexto } = require('../../../SistemaSolicitudesWeb/wwwroot/js/Solicitante/formulario.js');
+const { urlTrasCrear, exigirTexto, opcionesDeLugar, datosDelLugar, VALOR_OTRO } = require('../../../SistemaSolicitudesWeb/wwwroot/js/Solicitante/formulario.js');
 
 const BASE = '/Solicitante/MisSolicitudes';
 
@@ -49,4 +49,28 @@ test('exigirTexto valida también el valor que ya traía el campo', () => {
     const campo = campoFalso('   ');
     exigirTexto(campo, 'Escribe el lugar.');
     assert.equal(campo.validez, 'Escribe el lugar.');
+});
+
+// ---------- Lugar de la falla: lista del edificio más "Otro" ----------
+
+test('opcionesDeLugar pide elegir, lista los lugares y termina con Otro', () => {
+    assert.deepEqual(opcionesDeLugar([{ id: 1, nombre: 'Aula B-101' }, { id: 2, nombre: 'Taller' }]), [
+        { texto: 'Selecciona el lugar', valor: '' },
+        { texto: 'Aula B-101', valor: '1' },
+        { texto: 'Taller', valor: '2' },
+        { texto: 'Otro (escríbelo)', valor: 'otro' }
+    ]);
+});
+
+// Sin lugares registrados no hay nada que elegir: queda solo "Otro", y al ser la primera opción queda elegida
+test('opcionesDeLugar sin lugares deja solo Otro', () => {
+    assert.deepEqual(opcionesDeLugar([]), [{ texto: 'Otro (escríbelo)', valor: VALOR_OTRO }]);
+});
+
+test('datosDelLugar con un lugar de la lista manda su id y no el texto', () => {
+    assert.deepEqual(datosDelLugar('1', 'algo escrito antes'), { lugarId: 1, lugarFalla: '' });
+});
+
+test('datosDelLugar con Otro manda el texto recortado y sin id', () => {
+    assert.deepEqual(datosDelLugar(VALOR_OTRO, '  pasillo junto a la cafetería  '), { lugarId: null, lugarFalla: 'pasillo junto a la cafetería' });
 });
