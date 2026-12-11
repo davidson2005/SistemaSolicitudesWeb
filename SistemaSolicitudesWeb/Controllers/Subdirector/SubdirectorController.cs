@@ -14,5 +14,12 @@ namespace SistemaSolicitudesWeb.Controllers.Subdirector
 
         [HttpGet]
         public IActionResult Historial() => VistaPantalla();
+
+        // Todos piden servicios: las mismas pantallas del solicitante (ver ControladorPantalla)
+        [HttpGet]
+        public IActionResult MisSolicitudes() => PantallaMisSolicitudes();
+
+        [HttpGet]
+        public IActionResult NuevaSolicitud() => PantallaNuevaSolicitud();
     }
 }

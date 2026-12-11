@@ -623,14 +623,20 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Equal(["SOL-26-003"], await Folios(Servicio(Escenario(), Rol.JefeAreaSolicitante, JefeMantenimientoId)));
         }
 
+        // Todos los roles crean solicitudes: los que no aprueban ni aceptan ven solo las que crearon
         [Theory]
         [InlineData(Rol.SubdirAdmin)]
         [InlineData(Rol.Finanzas)]
         [InlineData(Rol.JefeOficina)]
-        [InlineData(null)]
-        public async Task LosRolesSinPasoEnElFlujoNoVenNinguna(string? rol)
+        public async Task LosRolesSinPasoEnLaSolicitudVenSoloLasSuyas(string rol)
         {
-            Assert.Empty(await Folios(Servicio(Escenario(), rol, 6)));
+            Assert.Equal(["SOL-26-001", "SOL-26-004"], await Folios(Servicio(Escenario(), rol, SolicitanteId)));
+        }
+
+        [Fact]
+        public async Task UnRolDesconocidoNoVeNinguna()
+        {
+            Assert.Empty(await Folios(Servicio(Escenario(), null, SolicitanteId)));
         }
 
         [Fact]

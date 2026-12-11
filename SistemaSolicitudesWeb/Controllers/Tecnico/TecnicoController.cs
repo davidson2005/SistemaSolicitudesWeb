@@ -21,5 +21,12 @@ namespace SistemaSolicitudesWeb.Controllers.Tecnico
             ViewData["Subtitulo"] = "Tus órdenes cerradas, de la más reciente a la más antigua.";
             return VistaPantalla("~/Views/JefeOficina/Terminadas.cshtml");
         }
+
+        // Todos piden servicios: las mismas pantallas del solicitante (ver ControladorPantalla)
+        [HttpGet]
+        public IActionResult MisSolicitudes() => PantallaMisSolicitudes();
+
+        [HttpGet]
+        public IActionResult NuevaSolicitud() => PantallaNuevaSolicitud();
     }
 }

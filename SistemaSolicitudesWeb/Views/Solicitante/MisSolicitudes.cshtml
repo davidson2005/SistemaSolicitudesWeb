@@ -10,7 +10,8 @@
             <h2 class="fw-bold m-0">Mis solicitudes</h2>
             <p class="text-muted m-0">Aquí ves en qué va cada trabajo de mantenimiento que pediste.</p>
         </div>
-        <a class="btn btn-primary Sol-Boton" asp-controller="Solicitante" asp-action="NuevaSolicitud">
+        @* La pone el controlador del rol que abre la pantalla (ControladorPantalla.PantallaMisSolicitudes) *@
+        <a class="btn btn-primary Sol-Boton" href="@ViewData["UrlNueva"]">
             <i class="bi bi-plus-circle" aria-hidden="true"></i> Nueva solicitud
         </a>
     </div>

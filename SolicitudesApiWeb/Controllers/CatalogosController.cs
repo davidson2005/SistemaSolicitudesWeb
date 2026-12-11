@@ -8,10 +8,10 @@ namespace SolicitudesApiWeb.Controllers
     [Route("api/[controller]")]
     [ApiController]
     // Clase y acción se suman (hay que cumplir ambas): el grupo de la clase es el más amplio y cada acción lo reduce.
-    // La clase deja el grupo más amplio: quienes crean solicitudes (edificios) y quienes asignan técnico (técnicos).
-    // Cada acción lo reduce; las que no declaran rol heredan ese grupo completo (PermisosDeControladoresTests lo fija).
-    // Edificios lo leen quienes crean solicitudes, TECNICO incluido: así ven en qué edificio está el trabajo que van a atender
-    [Authorize(Roles = Rol.CreanSolicitudes + "," + Rol.AsignanTecnico)]
+    // La clase deja el grupo más amplio: quienes crean solicitudes, que ya son todos los roles (edificios y lugares).
+    // Cada acción lo reduce; las que no declaran rol quedarían abiertas a cualquiera con sesión, así que todas lo declaran
+    // (PermisosDeControladoresTests lo fija). Edificios y lugares los leen todos: los necesitan para su "Nueva solicitud"
+    [Authorize(Roles = Rol.CreanSolicitudes)]
     public class CatalogosController : ControllerBase
     {
         private readonly ICatalogoService _catalogoService;

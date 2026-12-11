@@ -639,11 +639,9 @@ namespace SistemaSolicitudes.Tests.Web
                 Assert.Contains($"data-estado=\"{estado}\"", html);
             Assert.DoesNotContain("data-estado=\"PorAprobar\"", html);
             Assert.Contains("id=\"modalDetalle\"", html);
+            // El aviso de "solicitud enviada" ya no vive aquí: al enviar, el jefe vuelve a su "Mis solicitudes"
+            Assert.DoesNotContain("id=\"avisoCreada\"", html);
 
-            // El aviso de "solicitud enviada" ya está en la página al cargar (vacío) para que los lectores de pantalla lo anuncien al llenarlo
-            var avisoCreada = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"avisoCreada\"[^>]*>").Value;
-            Assert.Contains("role=\"status\"", avisoCreada);
-            Assert.DoesNotContain("d-none", avisoCreada);
             // En modo tarjeta (display:block) la tabla pierde su semántica en lectores antiguos: los roles van explícitos
             Assert.Contains("<table role=\"table\"", html);
             Assert.Contains("role=\"columnheader\"", html);
@@ -1104,9 +1102,9 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
         }
 
-        // Nueva solicitud es la pantalla del solicitante, compartida con el jefe de área: al enviar, cada uno vuelve a su lista
+        // Nueva solicitud es la pantalla del solicitante, compartida con todos los roles: al enviar, cada uno vuelve a su "Mis solicitudes"
         [Theory]
-        [InlineData(Roles.JefeAreaSolicitante, "/JefeArea/NuevaSolicitud", "/JefeArea/Historial")]
+        [InlineData(Roles.JefeAreaSolicitante, "/JefeArea/NuevaSolicitud", "/JefeArea/MisSolicitudes")]
         [InlineData(Roles.Solicitante, "/Solicitante/NuevaSolicitud", "/Solicitante/MisSolicitudes")]
         public async Task NuevaSolicitudVuelveALaListaDeQuienLaUsa(string rol, string ruta, string destino)
         {

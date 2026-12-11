@@ -20,8 +20,9 @@ namespace SistemaSolicitudesCore.Entidades.Usuarios
         public const string Todos = SuperAdmin + "," + Tecnico + "," + JefeEjecutor + "," + Solicitante + "," + JefeAreaSolicitante + "," + JefeOficina + "," + SubdirAdmin + "," + Finanzas;
 
         // Grupos para [Authorize(Roles = ...)]. Qué ve cada uno lo decide el servicio con IUsuarioActual
-        public const string VenSolicitudes = SuperAdmin + "," + JefeEjecutor + "," + Solicitante + "," + Tecnico + "," + JefeAreaSolicitante;
-        public const string CreanSolicitudes = SuperAdmin + "," + Solicitante + "," + Tecnico + "," + JefeAreaSolicitante;
+        // Todos piden servicios (David, 2026-12-11): cada quien crea, ve y cancela las suyas. Las ajenas, según su rol (SolicitudService)
+        public const string VenSolicitudes = Todos;
+        public const string CreanSolicitudes = Todos;
         public const string ResuelvenSolicitudes = SuperAdmin + "," + JefeEjecutor;                 // aceptar
         public const string ApruebanSolicitudes = SuperAdmin + "," + JefeAreaSolicitante;           // aprobar
         // SubdirAdmin y Finanzas ven solo las órdenes de su paso de autorización (lo decide OrdenesVisibles)

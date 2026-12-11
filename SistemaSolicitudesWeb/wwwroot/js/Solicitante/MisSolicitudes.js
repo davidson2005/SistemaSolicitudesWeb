@@ -1,6 +1,7 @@
 (function () {
     // "Mis solicitudes": lista paginada con filtros y detalle. Los datos llegan de la API por /Proxy/Solicitudes
-    // (la API ya devuelve solo las solicitudes de quien inició sesión). Todo texto de la API se escribe con textContent.
+    // con mias=true (solo las de quien inició sesión: todos los roles usan esta pantalla, y algunos también ven las ajenas).
+    // Todo texto de la API se escribe con textContent.
     const raiz = document.getElementById('vistaMisSolicitudes');
     if (!raiz) return;
 
@@ -105,8 +106,9 @@
         estadoLista.classList.remove('d-none');
 
         try {
+            // mias: solo las que creó quien consulta (el jefe ejecutor y el jefe de área también ven las ajenas)
             const respuesta = await apiClient.get('/Proxy/Solicitudes',
-                { pagina, tamanoPagina: TAMANO_PAGINA, estado, orden: orden.value },
+                { pagina, tamanoPagina: TAMANO_PAGINA, estado, orden: orden.value, mias: true },
                 { signal: peticion.signal });
             if (!Array.isArray(respuesta?.datos) || !Number.isInteger(respuesta.pagina)) throw new Error('El servidor respondió algo inesperado. Intenta de nuevo.');
 
@@ -345,7 +347,8 @@
     if (creada && /^[A-Za-z0-9_-]+$/.test(creada)) {
         const avisoCreada = $('avisoCreada');
         avisoCreada.className = 'alert alert-success';
-        avisoCreada.textContent = 'Solicitud ' + creada + ' enviada. Tu jefe de área la revisará.';
+        // Sin suponer quién la revisa: si quien la envía dirige su área, pasa directo a mantenimiento (el avance de la fila lo dice)
+        avisoCreada.textContent = 'Solicitud ' + creada + ' enviada. Aquí puedes ver en qué va.';
         history.replaceState(null, '', window.location.pathname);
     }
 

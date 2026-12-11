@@ -16,6 +16,8 @@ namespace SistemaSolicitudesApplication.Solicitudes
         public string? Estado { get; set; }      // nombre de EstadoSolicitud; vacío = todas
         public string? Folio { get; set; }
         public string? Orden { get; set; }       // "recientes" (por defecto) o "antiguas"
+        // Solo las que creó quien consulta ("Mis solicitudes"): el jefe ejecutor y el jefe de área ven también las ajenas
+        public bool Mias { get; set; }
     }
 
     public interface ISolicitudService
@@ -52,29 +54,31 @@ namespace SistemaSolicitudesApplication.Solicitudes
         // Hora local del servidor; en las pruebas se usa un reloj fijo
         private DateTime Ahora() => _reloj.GetLocalNow().DateTime;
 
-        // Las solicitudes que el usuario puede ver. Los roles de oficina, técnico, subdirección y finanzas
-        // no ven ninguna todavía: se amplía cuando existan sus pasos del flujo (aprobación, diagnóstico, presupuesto)
+        // Las solicitudes que el usuario puede ver. Todos los roles crean solicitudes, así que cada quien ve siempre las suyas;
+        // las ajenas solo el administrador, el jefe ejecutor y el jefe de área. Sin Id en el token (sesión antigua), ninguna
         private async Task<IQueryable<Solicitud>> VisiblesAsync()
         {
             var consulta = _context.Solicitudes.AsQueryable();
+            if (_usuario.Rol == Rol.SuperAdmin)
+                return consulta;
+            if (_usuario.Id is not { } usuarioId)
+                return consulta.Where(_ => false);
+
             switch (_usuario.Rol)
             {
-                case Rol.SuperAdmin:
-                    return consulta;
-
-                // Le llegan cuando el jefe del área ya las aprobó
+                // Las ajenas le llegan cuando el jefe del área ya las aprobó; las suyas, desde que las crea
                 case Rol.JefeEjecutor:
-                    return consulta.Where(s => s.Estado != EstadoSolicitud.PorAprobar);
-
-                // Solo las suyas (el técnico también crea solicitudes; sus órdenes se verán en su propia pantalla)
-                case Rol.Solicitante or Rol.Tecnico when _usuario.Id is { } solicitanteId:
-                    return consulta.Where(s => s.UsuarioId_Solicitante == solicitanteId);
+                    return consulta.Where(s => s.Estado != EstadoSolicitud.PorAprobar || s.UsuarioId_Solicitante == usuarioId);
 
                 // Las de las áreas que dirige y sus subáreas, más las que él mismo creó (puede crear en su propia área aunque no la dirija)
-                case Rol.JefeAreaSolicitante when _usuario.Id is { } jefeId:
-                    var areas = await AmbitoDeAreas.AreasQueDirigeAsync(_context, jefeId);
-                    return consulta.Where(s => areas.Contains(s.AreaID_Solicitante) || s.UsuarioId_Solicitante == jefeId);
+                case Rol.JefeAreaSolicitante:
+                    var areas = await AmbitoDeAreas.AreasQueDirigeAsync(_context, usuarioId);
+                    return consulta.Where(s => areas.Contains(s.AreaID_Solicitante) || s.UsuarioId_Solicitante == usuarioId);
 
+                case Rol.Solicitante or Rol.Tecnico or Rol.JefeOficina or Rol.SubdirAdmin or Rol.Finanzas:
+                    return consulta.Where(s => s.UsuarioId_Solicitante == usuarioId);
+
+                // Un rol que no está en la lista no ve nada: cerrado por defecto
                 default:
                     return consulta.Where(_ => false);
             }
@@ -86,6 +90,11 @@ namespace SistemaSolicitudesApplication.Solicitudes
             var tamanoPagina = filtro.TamanoPagina is < 1 or > TamanoMaximoPagina ? 10 : filtro.TamanoPagina;
 
             var consulta = await VisiblesAsync();
+
+            if (filtro.Mias)
+                consulta = _usuario.Id is { } usuarioId
+                    ? consulta.Where(s => s.UsuarioId_Solicitante == usuarioId)
+                    : consulta.Where(_ => false);
 
             if (!string.IsNullOrWhiteSpace(filtro.Estado))
             {

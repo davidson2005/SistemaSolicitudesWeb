@@ -17,8 +17,10 @@ namespace SistemaSolicitudes.Tests.Controladores
         private static string[] Roles(params string[] roles) => roles.OrderBy(r => r).ToArray();
 
         private static readonly string[] VenOrdenes = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.JefeOficina, Rol.Tecnico, Rol.SubdirAdmin, Rol.Finanzas);
-        private static readonly string[] VenSolicitudes = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.Solicitante, Rol.Tecnico, Rol.JefeAreaSolicitante);
-        private static readonly string[] CreanSolicitudes = Roles(Rol.SuperAdmin, Rol.Solicitante, Rol.Tecnico, Rol.JefeAreaSolicitante);
+        // Todos piden servicios: cada quien crea, ve y cancela las suyas (qué ajenas ve lo decide SolicitudService)
+        private static readonly string[] Todos = Roles(Rol.SuperAdmin, Rol.Tecnico, Rol.JefeEjecutor, Rol.Solicitante, Rol.JefeAreaSolicitante, Rol.JefeOficina, Rol.SubdirAdmin, Rol.Finanzas);
+        private static readonly string[] VenSolicitudes = Todos;
+        private static readonly string[] CreanSolicitudes = Todos;
 
         // null = sin autenticación
         private static readonly Dictionary<string, string[]?> Esperado = new()
@@ -41,8 +43,8 @@ namespace SistemaSolicitudes.Tests.Controladores
             ["Busqueda.Buscar"] = SA,
 
             ["Catalogos.Areas"] = SA,
-            ["Catalogos.Edificios"] = Roles(Rol.SuperAdmin, Rol.Solicitante, Rol.Tecnico, Rol.JefeAreaSolicitante),
-            ["Catalogos.Lugares"] = Roles(Rol.SuperAdmin, Rol.Solicitante, Rol.Tecnico, Rol.JefeAreaSolicitante),
+            ["Catalogos.Edificios"] = CreanSolicitudes,
+            ["Catalogos.Lugares"] = CreanSolicitudes,
             ["Catalogos.TiposServicio"] = SA,
             ["Catalogos.Categorias"] = SA,
             ["Catalogos.Tecnicos"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.JefeOficina),
@@ -216,16 +218,19 @@ namespace SistemaSolicitudes.Tests.Controladores
         }
 
         [Fact]
-        public void ElSubdirectorYFinanzasSoloEntranAAutorizacionYALoQueNecesitanParaDecidir()
+        public void ElSubdirectorYFinanzasSoloEntranAAutorizacionALoQueNecesitanParaDecidirYASusSolicitudes()
         {
             // Cambiar la propia contraseña es de todos los roles y no cuenta como acceso a órdenes
             string[] Rutas(string rol) => Acciones().Where(a => RolesEfectivos(a) is { } r && r.Contains(rol) && a.DeclaringType != typeof(CuentaController)).Select(Nombre).OrderBy(n => n).ToArray();
 
             var consultas = new[] { "Ordenes.Listar", "Ordenes.Detalle", "Ordenes.Materiales", "Ordenes.ObtenerDictamen", "Ordenes.FotoDelDictamen",
                 "Ordenes.ObtenerAutorizacion", "Ordenes.Cotizacion", "Ordenes.Pdf" };
+            // Todos piden servicios: crean, ven y cancelan las suyas (SolicitudService les muestra solo las propias)
+            string[] susSolicitudes = ["Solicitudes.Listar", "Solicitudes.Resumen", "Solicitudes.Detalle", "Solicitudes.Crear", "Solicitudes.Cancelar",
+                "Catalogos.Edificios", "Catalogos.Lugares"];
 
-            Assert.Equal(consultas.Concat(["Ordenes.DarVistoBueno", "Ordenes.RechazarAutorizacion"]).OrderBy(n => n).ToArray(), Rutas(Rol.SubdirAdmin));
-            Assert.Equal(consultas.Concat(["Ordenes.Autorizar", "Ordenes.RechazarAutorizacion"]).OrderBy(n => n).ToArray(), Rutas(Rol.Finanzas));
+            Assert.Equal(consultas.Concat(susSolicitudes).Concat(["Ordenes.DarVistoBueno", "Ordenes.RechazarAutorizacion"]).OrderBy(n => n).ToArray(), Rutas(Rol.SubdirAdmin));
+            Assert.Equal(consultas.Concat(susSolicitudes).Concat(["Ordenes.Autorizar", "Ordenes.RechazarAutorizacion"]).OrderBy(n => n).ToArray(), Rutas(Rol.Finanzas));
         }
     }
 }

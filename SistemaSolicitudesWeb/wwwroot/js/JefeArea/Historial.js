@@ -218,14 +218,5 @@
     botonAnterior.addEventListener('click', () => { if (estaDisponible(botonAnterior)) { pagina--; cargar(); } });
     botonSiguiente.addEventListener('click', () => { if (estaDisponible(botonSiguiente)) { pagina++; cargar(); } });
 
-    // Al volver de "Nueva solicitud" llega ?creada=folio; se avisa una vez y se quita de la barra de direcciones
-    const creada = new URLSearchParams(window.location.search).get('creada');
-    if (creada && /^[A-Za-z0-9_-]+$/.test(creada)) {
-        const avisoCreada = $('avisoCreada');
-        avisoCreada.className = 'alert alert-success';
-        avisoCreada.textContent = 'Solicitud ' + creada + ' enviada.';
-        history.replaceState(null, '', window.location.pathname);
-    }
-
     cargar();
 })();

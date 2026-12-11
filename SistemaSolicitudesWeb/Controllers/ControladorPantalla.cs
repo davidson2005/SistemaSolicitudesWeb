@@ -12,5 +12,23 @@ namespace SistemaSolicitudesWeb.Controllers
             var esFetch = Request.Headers["X-Requested-With"] == "fetch";
             return esFetch ? PartialView(nombreVista, modelo) : View(nombreVista, modelo);
         }
+
+        // Todos los roles piden servicios con las mismas dos pantallas del solicitante. Cada rol las abre desde su propio
+        // controlador (acciones MisSolicitudes y NuevaSolicitud), así su [Authorize] no se amplía y los enlaces se quedan en su ruta
+        protected IActionResult PantallaMisSolicitudes()
+        {
+            ViewData["UrlNueva"] = UrlDeEsteControlador("NuevaSolicitud");
+            return VistaPantalla("~/Views/Solicitante/MisSolicitudes.cshtml");
+        }
+
+        // Al enviar o cancelar, vuelve a "Mis solicitudes" del mismo rol
+        protected IActionResult PantallaNuevaSolicitud()
+        {
+            ViewData["UrlVolver"] = UrlDeEsteControlador("MisSolicitudes");
+            return VistaPantalla("~/Views/Solicitante/NuevaSolicitud.cshtml");
+        }
+
+        private string? UrlDeEsteControlador(string accion) =>
+            Url.Action(accion, ControllerContext.ActionDescriptor.ControllerName);
     }
 }

@@ -28,17 +28,22 @@ namespace SistemaSolicitudesWeb.Services.Menu
             new("Bitácora", "bi-journal-text", "Admin", "Bitacora")
         };
 
-        private static readonly OpcionMenu[] OpcionesSolicitante =
-        {
-            new("Mis solicitudes", "bi-card-list", "Solicitante", "MisSolicitudes"),
-            new("Nueva solicitud", "bi-plus-circle", "Solicitante", "NuevaSolicitud")
-        };
+        // Todos los roles salvo SUPER_ADMIN (que registra desde su Inicio, eligiendo el área) piden servicios con estas dos
+        // opciones, al final de las suyas. Cada rol las abre desde su propio controlador (ControladorPantalla.PantallaMisSolicitudes)
+        private static OpcionMenu[] Solicitudes(string controlador) =>
+        [
+            new("Mis solicitudes", "bi-card-list", controlador, "MisSolicitudes"),
+            new("Nueva solicitud", "bi-plus-circle", controlador, "NuevaSolicitud")
+        ];
+
+        // Lo de cada rol, luego sus solicitudes y al final cambiar contraseña
+        private static MenuRol ConSolicitudes(OpcionMenu[] propias, string controlador) =>
+            new([.. propias, .. Solicitudes(controlador), CambiarContrasena], Buscador: false);
 
         private static readonly OpcionMenu[] OpcionesJefeArea =
         {
             new("Por aprobar", "bi-inbox", "JefeArea", "PorAprobar"),
-            new("Historial", "bi-clock-history", "JefeArea", "Historial"),
-            new("Nueva solicitud", "bi-plus-circle", "JefeArea", "NuevaSolicitud")
+            new("Historial", "bi-clock-history", "JefeArea", "Historial")
         };
 
         private static readonly OpcionMenu[] OpcionesJefeOficina =
@@ -88,13 +93,13 @@ namespace SistemaSolicitudesWeb.Services.Menu
             return rol switch
             {
                 Roles.SuperAdmin => new MenuRol(OpcionesSuperAdmin.Append(CambiarContrasena).ToArray(), Buscador: true),
-                Roles.Solicitante => new MenuRol(OpcionesSolicitante.Append(CambiarContrasena).ToArray(), Buscador: false),
-                Roles.JefeAreaSolicitante => new MenuRol(OpcionesJefeArea.Append(CambiarContrasena).ToArray(), Buscador: false),
-                Roles.JefeOficina => new MenuRol(OpcionesJefeOficina.Append(CambiarContrasena).ToArray(), Buscador: false),
-                Roles.Tecnico => new MenuRol(OpcionesTecnico.Append(CambiarContrasena).ToArray(), Buscador: false),
-                Roles.SubdirAdmin => new MenuRol(OpcionesSubdirector.Append(CambiarContrasena).ToArray(), Buscador: false),
-                Roles.Finanzas => new MenuRol(OpcionesFinanzas.Append(CambiarContrasena).ToArray(), Buscador: false),
-                Roles.JefeEjecutor => new MenuRol(OpcionesJefeEjecutor.Append(CambiarContrasena).ToArray(), Buscador: false),
+                Roles.Solicitante => ConSolicitudes([], "Solicitante"),
+                Roles.JefeAreaSolicitante => ConSolicitudes(OpcionesJefeArea, "JefeArea"),
+                Roles.JefeOficina => ConSolicitudes(OpcionesJefeOficina, "JefeOficina"),
+                Roles.Tecnico => ConSolicitudes(OpcionesTecnico, "Tecnico"),
+                Roles.SubdirAdmin => ConSolicitudes(OpcionesSubdirector, "Subdirector"),
+                Roles.Finanzas => ConSolicitudes(OpcionesFinanzas, "Finanzas"),
+                Roles.JefeEjecutor => ConSolicitudes(OpcionesJefeEjecutor, "Encargado"),
                 _ => new MenuRol(new[] { CambiarContrasena }, Buscador: false)
             };
         }

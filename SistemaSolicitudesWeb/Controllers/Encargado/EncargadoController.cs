@@ -32,5 +32,12 @@ namespace SistemaSolicitudesWeb.Controllers.Encargado
 
         [HttpGet]
         public IActionResult Reportes() => VistaPantalla("~/Views/Admin/Reportes.cshtml");
+
+        // Todos piden servicios: las mismas pantallas del solicitante (ver ControladorPantalla)
+        [HttpGet]
+        public IActionResult MisSolicitudes() => PantallaMisSolicitudes();
+
+        [HttpGet]
+        public IActionResult NuevaSolicitud() => PantallaNuevaSolicitud();
     }
 }

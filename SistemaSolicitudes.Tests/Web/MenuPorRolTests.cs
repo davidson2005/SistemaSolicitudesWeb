@@ -70,10 +70,11 @@ namespace SistemaSolicitudes.Tests.Web
             var menu = MenuPorRol.Para(Roles.JefeAreaSolicitante, false);
 
             Assert.False(menu.Buscador);
-            Assert.Equal(new[] { "Por aprobar", "Historial", "Nueva solicitud", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
+            Assert.Equal(new[] { "Por aprobar", "Historial", "Mis solicitudes", "Nueva solicitud", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
             Assert.Equal(("JefeArea", "PorAprobar"), (menu.Opciones[0].Controlador, menu.Opciones[0].Accion));
             Assert.Equal(("JefeArea", "Historial"), (menu.Opciones[1].Controlador, menu.Opciones[1].Accion));
-            Assert.Equal(("JefeArea", "NuevaSolicitud"), (menu.Opciones[2].Controlador, menu.Opciones[2].Accion));
+            Assert.Equal(("JefeArea", "MisSolicitudes"), (menu.Opciones[2].Controlador, menu.Opciones[2].Accion));
+            Assert.Equal(("JefeArea", "NuevaSolicitud"), (menu.Opciones[3].Controlador, menu.Opciones[3].Accion));
         }
 
         [Fact]
@@ -94,7 +95,7 @@ namespace SistemaSolicitudes.Tests.Web
             var menu = MenuPorRol.Para(Roles.JefeOficina, false);
 
             Assert.False(menu.Buscador);
-            Assert.Equal(new[] { "Asignar técnico", "Mi equipo", "Terminadas", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
+            Assert.Equal(new[] { "Asignar técnico", "Mi equipo", "Terminadas", "Mis solicitudes", "Nueva solicitud", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
             Assert.Equal(("JefeOficina", "AsignarTecnico"), (menu.Opciones[0].Controlador, menu.Opciones[0].Accion));
             Assert.Equal(("JefeOficina", "MiEquipo"), (menu.Opciones[1].Controlador, menu.Opciones[1].Accion));
             Assert.Equal(("JefeOficina", "Terminadas"), (menu.Opciones[2].Controlador, menu.Opciones[2].Accion));
@@ -121,7 +122,7 @@ namespace SistemaSolicitudes.Tests.Web
             var menu = MenuPorRol.Para(Roles.Tecnico, false);
 
             Assert.False(menu.Buscador);
-            Assert.Equal(new[] { "Mis órdenes", "Mis herramientas", "Terminadas", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
+            Assert.Equal(new[] { "Mis órdenes", "Mis herramientas", "Terminadas", "Mis solicitudes", "Nueva solicitud", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
             Assert.Equal(("Tecnico", "MisOrdenes"), (menu.Opciones[0].Controlador, menu.Opciones[0].Accion));
             Assert.Equal(("Tecnico", "MisHerramientas"), (menu.Opciones[1].Controlador, menu.Opciones[1].Accion));
             Assert.Equal(("Tecnico", "Terminadas"), (menu.Opciones[2].Controlador, menu.Opciones[2].Accion));
@@ -148,7 +149,7 @@ namespace SistemaSolicitudes.Tests.Web
             var menu = MenuPorRol.Para(Roles.SubdirAdmin, false);
 
             Assert.False(menu.Buscador);
-            Assert.Equal(new[] { "Por dar visto bueno", "Historial", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
+            Assert.Equal(new[] { "Por dar visto bueno", "Historial", "Mis solicitudes", "Nueva solicitud", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
             Assert.Equal(("Subdirector", "PorVistoBueno"), (menu.Opciones[0].Controlador, menu.Opciones[0].Accion));
             Assert.Equal(("Subdirector", "Historial"), (menu.Opciones[1].Controlador, menu.Opciones[1].Accion));
         }
@@ -174,7 +175,7 @@ namespace SistemaSolicitudes.Tests.Web
             var menu = MenuPorRol.Para(Roles.Finanzas, false);
 
             Assert.False(menu.Buscador);
-            Assert.Equal(new[] { "Por autorizar", "Historial", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
+            Assert.Equal(new[] { "Por autorizar", "Historial", "Mis solicitudes", "Nueva solicitud", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
             Assert.Equal(("Finanzas", "PorAutorizar"), (menu.Opciones[0].Controlador, menu.Opciones[0].Accion));
             Assert.Equal(("Finanzas", "Historial"), (menu.Opciones[1].Controlador, menu.Opciones[1].Accion));
         }
@@ -199,9 +200,9 @@ namespace SistemaSolicitudes.Tests.Web
             var menu = MenuPorRol.Para(Roles.JefeEjecutor, false);
 
             Assert.False(menu.Buscador);
-            Assert.Equal(new[] { "Por aceptar", "Autorizaciones", "Por cerrar", "Préstamos", "Asignar técnico", "Compras recibidas", "Reportes", "Cambiar contraseña" },
+            Assert.Equal(new[] { "Por aceptar", "Autorizaciones", "Por cerrar", "Préstamos", "Asignar técnico", "Compras recibidas", "Reportes", "Mis solicitudes", "Nueva solicitud", "Cambiar contraseña" },
                 menu.Opciones.Select(o => o.Texto));
-            Assert.All(menu.Opciones.Take(7), o => Assert.Equal("Encargado", o.Controlador));
+            Assert.All(menu.Opciones.Take(9), o => Assert.Equal("Encargado", o.Controlador));
         }
 
         [Fact]

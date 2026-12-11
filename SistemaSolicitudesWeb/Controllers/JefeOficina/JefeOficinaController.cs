@@ -16,5 +16,12 @@ namespace SistemaSolicitudesWeb.Controllers.JefeOficina
 
         [HttpGet]
         public IActionResult Terminadas() => VistaPantalla();
+
+        // Todos piden servicios: las mismas pantallas del solicitante (ver ControladorPantalla)
+        [HttpGet]
+        public IActionResult MisSolicitudes() => PantallaMisSolicitudes();
+
+        [HttpGet]
+        public IActionResult NuevaSolicitud() => PantallaNuevaSolicitud();
     }
 }

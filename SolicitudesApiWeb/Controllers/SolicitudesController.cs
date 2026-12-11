@@ -9,8 +9,8 @@ namespace SolicitudesApiWeb.Controllers
     [Route("api/[controller]")]
     [ApiController]
     // Los [Authorize] de clase y de acción se suman (hay que cumplir ambos): la clase deja el grupo más amplio y cada acción
-    // lo reduce; una acción nueva sin atributo queda limitada a este grupo y no abierta a todos. Qué solicitudes ve cada uno
-    // lo decide SolicitudService
+    // lo reduce. Ese grupo ya es de todos los roles (todos piden servicios): una acción nueva sin atributo queda abierta a
+    // cualquiera con sesión, así que cada una declara el suyo. Qué solicitudes ve cada uno lo decide SolicitudService
     [Authorize(Roles = Rol.VenSolicitudes)]
     public class SolicitudesController : ControllerBase
     {
