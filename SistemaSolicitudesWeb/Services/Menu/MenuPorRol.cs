@@ -19,7 +19,8 @@ namespace SistemaSolicitudesWeb.Services.Menu
             new("Inicio", "bi-house-door-fill", "Admin", "DashBoardPrincipal"),
             new("Solicitudes", "bi-file-text-fill", "Admin", "Solicitudes"),
             new("Órdenes de Trabajo", "bi-receipt-cutoff", "Admin", "Ordenes"),
-            new("Usuarios", "bi-people-fill", "Admin", "Usuarios")
+            new("Usuarios", "bi-people-fill", "Admin", "Usuarios"),
+            new("Catálogos", "bi-tags-fill", "Admin", "Catalogos")
         };
 
         private static readonly OpcionMenu[] OpcionesSolicitante =

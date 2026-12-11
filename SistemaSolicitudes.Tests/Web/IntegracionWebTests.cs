@@ -286,6 +286,47 @@ namespace SistemaSolicitudes.Tests.Web
         }
 
         [Fact]
+        public async Task UnSuperAdminAbreCatalogos()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.SuperAdmin);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Admin/Catalogos");
+            var html = await respuesta.Content.ReadAsStringAsync();
+            var texto = WebUtility.HtmlDecode(html);
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            // Vista sin conectar (decisión de David): lo dice a la vista y no llama al proxy
+            Assert.Contains("Vista de muestra: los cambios no se guardan.", texto);
+            Assert.DoesNotContain("/Proxy/", html);
+            // Pestañas: tablist con focusgroup (flechas), 6 tabs, estado inicial en el HTML (Edificios) y un panel nombrado por su tab
+            Assert.Matches("<div[^>]*role=\"tablist\"[^>]*focusgroup=\"tablist nomemory\"", html);
+            Assert.Equal(6, System.Text.RegularExpressions.Regex.Matches(html, "role=\"tab\"").Count);
+            Assert.Matches("<button[^>]*id=\"tab-edificios\"[^>]*aria-selected=\"true\"", html);
+            Assert.Matches("<div[^>]*role=\"tabpanel\"[^>]*aria-labelledby=\"tab-edificios\"", html);
+            Assert.Contains("<search", html);
+            Assert.Contains("<caption", html);
+            // Regiones presentes y vacías desde el inicio; la del error de una fila recibe el foco
+            var avisoResultado = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"avisoResultado\"[^>]*>").Value;
+            Assert.Contains("role=\"status\"", avisoResultado);
+            Assert.DoesNotContain("d-none", avisoResultado);
+            var errTabla = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"errTabla\"[^>]*>").Value;
+            Assert.Contains("role=\"alert\"", errTabla);
+            Assert.Contains("tabindex=\"-1\"", errTabla);
+            Assert.DoesNotContain("d-none", errTabla);
+            // Sin maxlength donde la API recorta: el largo lo valida el script con su mensaje
+            foreach (var id in new[] { "eNombre", "eUbicacion", "eDescripcion" })
+                Assert.DoesNotMatch("<(input|textarea)[^>]*id=\"" + id + "\"[^>]*maxlength", html);
+            Assert.Contains("id=\"btnNoEliminar\"", html);
+            // La nota de "Activa" no describe el Nombre de los demás catálogos: un nodo hidden referenciado por aria-describedby sí se
+            // lee. El script la agrega a la descripción solo al editar ese estado
+            Assert.DoesNotMatch("<input[^>]*id=\"eNombre\"[^>]*aria-describedby=\"[^\"]*notaActiva", html);
+            // Lógica pura, fuente de ejemplo y ayudas antes del script de la pantalla (que no se llama Catalogos.js: chocaría en Windows)
+            foreach (var previo in new[] { "Catalogos/catalogos", "Catalogos/fuenteCatalogos", "JefeArea/resolucion", "Solicitante/aviso" })
+                Assert.Matches("<script src=\"[^\"]*/js/" + previo + "\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Catalogos/PantallaCatalogos\\.js", html);
+        }
+
+        [Fact]
         public async Task UnSuperAdminAbreUsuarios()
         {
             await using var web = new WebDePrueba(rolConSesion: Roles.SuperAdmin);
@@ -341,6 +382,7 @@ namespace SistemaSolicitudes.Tests.Web
         [InlineData("/Admin/DashBoardPrincipal")]
         [InlineData("/Admin/Ordenes")]
         [InlineData("/Admin/Usuarios")]
+        [InlineData("/Admin/Catalogos")]
         public async Task UnSolicitanteNoEntraALasPantallasDeAdmin(string ruta)
         {
             await using var web = new WebDePrueba(rolConSesion: Roles.Solicitante);

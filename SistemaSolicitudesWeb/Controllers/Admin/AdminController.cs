@@ -41,6 +41,14 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
             return VistaPantalla();
         }
 
+        // Catálogos (edificios, lugares, tipos de servicio, categorías, condiciones y estados). Sin conectar por ahora:
+        // los datos salen de wwwroot/js/Catalogos/fuenteCatalogos.js
+        [HttpGet]
+        public IActionResult Catalogos()
+        {
+            return VistaPantalla();
+        }
+
         [HttpGet]
         public IActionResult Ordenes(string? folio)
         {

@@ -1,0 +1,145 @@
+@{
+    ViewData["Title"] = "Catálogos";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Catalogos/Catalogos.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaCatalogos">
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Catálogos</h2>
+            <p class="text-muted m-0">Las listas de las que se elige en las demás pantallas: edificios, lugares, servicios e inventario.</p>
+        </div>
+    </div>
+
+    <!-- Vista sin conectar (decisión de David, 2026-12-10): los datos salen de js/Catalogos/fuenteCatalogos.js -->
+    <p class="alert alert-warning m-0 Cat-Muestra">
+        <i class="bi bi-cone-striped" aria-hidden="true"></i>
+        Vista de muestra: los cambios no se guardan. Los datos son de ejemplo y vuelven a como estaban al recargar la página o al salir de esta pantalla.
+    </p>
+
+    <div class="alert alert-danger d-none" id="avisoError" role="alert"></div>
+    <!-- Visible y vacío desde el inicio: los lectores de pantalla solo anuncian lo que cambia dentro de una región ya presente -->
+    <div id="avisoResultado" role="status"></div>
+
+    <!-- Pestañas: focusgroup mueve el foco con las flechas; se elige al activar (al conectar, cada pestaña pedirá sus datos).
+         El estado inicial va en el HTML: Edificios elegido -->
+    <div class="Cat-Pestanas" role="tablist" focusgroup="tablist nomemory" aria-label="Catálogo">
+        <button type="button" role="tab" id="tab-edificios" data-catalogo="edificios" aria-selected="true" focusgroupstart>Edificios</button>
+        <button type="button" role="tab" id="tab-lugares" data-catalogo="lugares" aria-selected="false">Lugares</button>
+        <button type="button" role="tab" id="tab-tipos-servicio" data-catalogo="tipos-servicio" aria-selected="false">Tipos de servicio</button>
+        <button type="button" role="tab" id="tab-categorias" data-catalogo="categorias" aria-selected="false">Categorías</button>
+        <button type="button" role="tab" id="tab-condiciones" data-catalogo="condiciones" aria-selected="false">Condiciones de herramienta</button>
+        <button type="button" role="tab" id="tab-estados" data-catalogo="estados" aria-selected="false">Estados de herramienta</button>
+    </div>
+
+    <div role="tabpanel" id="panelCatalogo" aria-labelledby="tab-edificios">
+        <div class="Cat-Panel">
+            <div class="Cat-Barra">
+                <search class="Cat-Filtros">
+                    <label class="Cat-Buscar">
+                        <span class="visually-hidden">Buscar por nombre</span>
+                        <input type="search" id="buscarCatalogo" class="form-control" placeholder="Buscar por nombre"
+                               autocomplete="off" autocapitalize="none" spellcheck="false" />
+                    </label>
+                    <label class="Cat-Edificio" id="campoFiltroEdificio" hidden>
+                        <span class="visually-hidden">Edificio</span>
+                        <select id="filtroEdificio" class="form-select">
+                            <option value="">Todos los edificios</option>
+                        </select>
+                    </label>
+                </search>
+                <button type="button" class="btn btn-primary Sol-Boton" id="btnAgregar">
+                    <i class="bi bi-plus-circle" aria-hidden="true"></i> <span id="textoAgregar">Agregar edificio</span>
+                </button>
+            </div>
+
+            <p class="Cat-Resumen m-0" id="resumenCatalogo" role="status"></p>
+
+            <!-- Región del error de una acción de fila: presente y vacía; el recuadro rojo se pone dentro -->
+            <div id="errTabla" role="alert" tabindex="-1"></div>
+
+            <div class="Sol-Tabla" tabindex="0" role="region" aria-labelledby="tituloTabla">
+                <!-- Roles explícitos: en modo tarjeta el CSS pone display:block y algunos lectores dejan de tratarlo como tabla -->
+                <table role="table">
+                    <caption id="tituloTabla" class="visually-hidden">Edificios</caption>
+                    <thead role="rowgroup"><tr role="row" id="encabezadoCatalogo"></tr></thead>
+                    <tbody id="cuerpoCatalogo" role="rowgroup"></tbody>
+                </table>
+            </div>
+            <p class="Sol-Estado text-muted" id="estadoTabla" role="status">Cargando...</p>
+        </div>
+    </div>
+
+    <!-- Agregar y editar. novalidate y sin maxlength: la API mide después de recortar espacios; el script valida con sus mensajes -->
+    <div class="modal fade" id="modalElemento" tabindex="-1" aria-labelledby="modalElementoTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <form class="modal-content" id="formElemento" novalidate>
+                <div class="modal-header">
+                    <h1 class="modal-title h5 fw-bold" id="modalElementoTitulo">Agregar edificio</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="errElemento" role="alert" tabindex="-1"></div>
+
+                    <div class="Sol-Campo">
+                        <label for="eNombre">Nombre</label>
+                        <small class="text-muted" id="ayudaNombre"></small>
+                        <input type="text" id="eNombre" name="nombre" class="form-control" required autocomplete="off" aria-describedby="ayudaNombre errNombre" />
+                        <div class="Cat-Error" id="errNombre"></div>
+                        <p class="text-muted small m-0" id="notaActiva" hidden>Este estado no se puede renombrar: los préstamos dependen de él.</p>
+                    </div>
+
+                    <div id="bloqueUbicacion" hidden>
+                        <div class="Sol-Campo">
+                            <label for="eUbicacion">Ubicación <span class="fw-normal text-muted">(opcional)</span></label>
+                            <input type="text" id="eUbicacion" name="ubicacion" class="form-control" autocomplete="off" aria-describedby="errUbicacion" />
+                            <div class="Cat-Error" id="errUbicacion"></div>
+                        </div>
+                        <div class="Sol-Campo">
+                            <label for="eDescripcion">Descripción <span class="fw-normal text-muted">(opcional)</span></label>
+                            <textarea id="eDescripcion" name="descripcion" class="form-control" rows="2" aria-describedby="errDescripcion"></textarea>
+                            <div class="Cat-Error" id="errDescripcion"></div>
+                        </div>
+                    </div>
+
+                    <div class="Sol-Campo" id="bloqueEdificio" hidden>
+                        <label for="eEdificio">Edificio</label>
+                        <select id="eEdificio" name="edificioId" class="form-select" aria-describedby="notaEdificio errEdificio"></select>
+                        <p class="text-muted small m-0" id="notaEdificio"></p>
+                        <div class="Cat-Error" id="errEdificio"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary Sol-Boton" data-bs-dismiss="modal" id="btnCancelarElemento">Cancelar</button>
+                    <button type="submit" class="btn btn-primary Sol-Boton" id="btnGuardarElemento">Agregar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirmación de eliminar: aparece centrada, lejos del botón de la fila; "No" recibe el foco -->
+    <div class="modal fade" id="modalEliminar" tabindex="-1" aria-labelledby="modalEliminarTitulo" aria-describedby="textoEliminar" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h1 class="modal-title h5 fw-bold" id="modalEliminarTitulo">Eliminar</h1>
+                </div>
+                <div class="modal-body">
+                    <p class="m-0" id="textoEliminar"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger Sol-Boton" id="btnSiEliminar">Sí, eliminar</button>
+                    <button type="button" class="btn btn-outline-secondary Sol-Boton" id="btnNoEliminar" data-bs-dismiss="modal">No</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/JefeArea/resolucion.js" asp-append-version="true"></script>
+<script src="~/js/Catalogos/catalogos.js" asp-append-version="true"></script>
+<script src="~/js/Catalogos/fuenteCatalogos.js" asp-append-version="true"></script>
+<script src="~/js/Catalogos/PantallaCatalogos.js" asp-append-version="true"></script>
