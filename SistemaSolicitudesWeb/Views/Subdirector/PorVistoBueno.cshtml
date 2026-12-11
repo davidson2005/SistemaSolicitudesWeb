@@ -7,8 +7,6 @@
 <link rel="stylesheet" href="~/css/Subdirector/Subdirector.css" asp-append-version="true" />
 
 <div class="Sol-Pagina" id="vistaVistoBueno" data-vista="lista">
-    <partial name="_FranjaEjemplo" />
-
     <div class="Sol-Encabezado">
         <div>
             <h2 class="fw-bold m-0">Por dar visto bueno</h2>
@@ -16,6 +14,8 @@
         </div>
         <p class="JA-Resumen m-0" id="resumenPendientes" role="status">Cargando...</p>
     </div>
+
+    <partial name="_FranjaEjemplo" />
 
     <!-- tabindex -1: un error sin "Reintentar" recibe el foco directo (AvisoError solo enfoca el botón) -->
     <div class="alert alert-danger d-none" id="avisoError" role="alert" tabindex="-1"></div>

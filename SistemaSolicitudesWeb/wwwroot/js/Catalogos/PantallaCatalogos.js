@@ -127,7 +127,8 @@
         else {
             const nota = document.createElement('span');
             nota.className = 'Cat-Nota';
-            nota.textContent = a.protegido ? 'Protegido' : 'En uso: ' + a.enUso;
+            // Va donde estaría "Eliminar": dice por qué no está (el número ya sale en la columna "En uso")
+            nota.textContent = a.protegido ? 'No se puede eliminar: los préstamos dependen de él' : 'No se puede eliminar: está en uso';
             caja.append(nota);
         }
         tr.append(celda('Acciones', caja));

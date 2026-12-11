@@ -157,7 +157,8 @@
 
     // ---- Tabla ----
     const COLUMNAS = {
-        herramientas: ['Herramienta', 'Marca y serie', 'Piezas', 'Condición', 'Estado', 'Área', 'Categoría', 'Valor de reposición', 'Acciones'],
+        // Marca, serie y categoría van bajo el nombre: con 9 columnas la tabla no cabía en una laptop y "Acciones" quedaba cortada
+        herramientas: ['Herramienta', 'Piezas', 'Condición', 'Estado', 'Área', 'Valor de reposición', 'Acciones'],
         materiales: ['Material', 'Código', 'Existencia', 'Mínimo', 'Estado', 'Categoría', 'Acciones']
     };
 
@@ -190,11 +191,18 @@
         return b;
     }
 
-    function cabecera(texto) {
+    // Los renglones de apoyo (marca, serie, categoría) van en letra chica bajo el nombre
+    function cabecera(texto, ...apoyo) {
         const th = document.createElement('th');
         th.scope = 'row';
         th.setAttribute('role', 'rowheader');
         th.textContent = texto;
+        for (const linea of apoyo) {
+            const span = document.createElement('span');
+            span.className = 'Inv-Apoyo';
+            span.textContent = linea;
+            th.append(span);
+        }
         return th;
     }
 
@@ -211,13 +219,14 @@
         tr.dataset.id = String(h.id);
         const quien = h.nombre + (h.numeroSerie ? ' (serie ' + h.numeroSerie + ')' : h.marca ? ' (' + h.marca + ')' : '');
         tr.append(
-            cabecera(h.nombre),
-            celda('Marca y serie', [h.marca || 'Sin marca', h.numeroSerie ? 'serie ' + h.numeroSerie : null].filter(Boolean).join(' · ')),
+            cabecera(h.nombre,
+                [h.marca || 'Sin marca', h.numeroSerie ? 'serie ' + h.numeroSerie : null].filter(Boolean).join(' · '),
+                // Con su etiqueta: ya no tiene columna (ni "Categoría:" en modo tarjeta) y "Eléctrico" suelto no dice qué es
+                h.categoria ? 'Categoría: ' + h.categoria : 'Sin categoría'),
             celda('Piezas', I.textoPiezas(h)),
             celda('Condición', h.condicion),
             celda('Estado', h.estado),
             celda('Área', h.area ?? 'Almacén general'),
-            celda('Categoría', h.categoria ?? 'Sin categoría'),
             celda('Valor de reposición', I.dinero(h.valorReposicion)),
             celda('Acciones', acciones(
                 boton('Editar', 'btn-outline-primary', 'Editar ' + quien, 'editarH'),

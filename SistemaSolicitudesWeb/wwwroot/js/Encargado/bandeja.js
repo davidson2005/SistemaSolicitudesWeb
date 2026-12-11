@@ -228,6 +228,8 @@
             seleccionada = n;
             contexto = {};
             cerrarBloque();
+            // El aviso de la orden anterior se va: queda pegado arriba (Subdirector.css) y taparía la orden nueva
+            limpiarAnuncio();
             AvisoError.ocultarError(aviso, detalle);
             for (const b of items.querySelectorAll('.JA-Item')) b.setAttribute('aria-current', String(b.dataset.numero === String(n)));
             raiz.dataset.vista = 'detalle';
@@ -255,6 +257,7 @@
         $('btnVolverLista').addEventListener('click', () => {
             if (enviando) return;
             const n = seleccionada;
+            limpiarAnuncio();
             vaciarDetalle();
             items.querySelector('.JA-Item[data-numero="' + n + '"]')?.focus();
             pausa.marcar();

@@ -146,6 +146,8 @@
         const mia = ++seleccion;
         seleccionada = folio;
         limpiarRechazo();
+        // El aviso de la solicitud anterior se va: queda pegado arriba (Subdirector.css) y taparía la nueva
+        limpiarAnuncio();
         AvisoError.ocultarError(aviso, detalle);
         for (const b of items.querySelectorAll('.JA-Item')) b.setAttribute('aria-current', String(b.dataset.folio === folio));
         raiz.dataset.vista = 'detalle';
@@ -178,6 +180,7 @@
     $('btnVolverLista').addEventListener('click', () => {
         if (enviando) return;
         const folio = seleccionada;
+        limpiarAnuncio();
         vaciarDetalle();
         items.querySelector('.JA-Item[data-folio="' + folio + '"]')?.focus();
         pausa.marcar();

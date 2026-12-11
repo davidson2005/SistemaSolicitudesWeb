@@ -138,10 +138,23 @@ button.Inv-Tarjeta:hover { background: #f3f4f6; }
 
 .Inv-Activo[hidden] { display: none; }
 
+/* Para que la tabla quepa en una laptop: los encabezados largos ("Valor de reposición") se parten en dos renglones
+   y los botones no (antes "Altas y bajas" quedaba en tres renglones); si no caben juntos, se apilan */
+.Inv-Tabla thead th { white-space: normal; }
+
+.Inv-Apoyo {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: #4b5563;
+}
+
 .Inv-Acciones {
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
+
+    .btn { white-space: nowrap; }
 }
 
 /* El estado se dice con texto; el color solo acompaña */

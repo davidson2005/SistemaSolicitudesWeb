@@ -17,7 +17,8 @@
     padding: 0.5rem;
     max-inline-size: 100%;
 
-    /* El contenedor de la vista tiene alto fijo y hace scroll: sin esto la tabla (overflow:auto) se encoge y saca su propio scrollbar vertical */
+    /* El contenedor de la vista tiene alto fijo y hace scroll: sin esto la tabla se encogería y, como .Sol-Tabla no se
+       desplaza en vertical (overflow-y: hidden), sus últimas filas quedarían recortadas sin aviso */
     > * { flex-shrink: 0; }
 }
 
@@ -74,7 +75,11 @@
 /* La tabla se adapta al ancho de su propio contenedor, no al de la ventana */
 .Sol-Tabla {
     container: sol-tabla / inline-size;
-    overflow: auto;
+    /* Solo se desplaza de lado: la caja crece con la tabla y no tiene alto máximo. Con overflow: auto en vertical, un alto
+       con fracción (p. ej. 1193.4 px) Chrome lo redondea a 1193 para la caja y a 1194 para el contenido, y salía una barra
+       vertical sin nada que desplazar */
+    overflow-x: auto;
+    overflow-y: hidden;
     max-inline-size: 100%;
     background: #fff;
     border-radius: 12px;

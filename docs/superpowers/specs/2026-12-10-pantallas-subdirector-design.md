@@ -22,6 +22,7 @@ El subdirector es el segundo de tres pasos para autorizar un gasto. Revisa lo qu
 4. Pantalla **Historial** (`/Subdirector/Historial`): tabla responsiva con filtros y detalle en modal, como el historial del jefe de área.
 5. Datos de ejemplo con la forma exacta del JSON de la API y cada lugar donde irá una llamada marcado con un comentario `// CONECTAR: <MÉTODO> <ruta>`, que se busca con `grep "CONECTAR:"`.
 6. Franja fija arriba de cada pantalla (David, 2026-12-10, opción A): "Datos de ejemplo: esta pantalla todavía no está conectada al sistema." (`role=note`, texto y color, no solo color). Se quita al conectar; marcada con `CONECTAR:`. Las pruebas de integración comprueban que esté.
+   **Cambio del 2026-12-11** (David pidió arreglar que la franja fuera distinta a la del SUPER_ADMIN): ahora va debajo del encabezado, con el texto "Vista de muestra: los cambios no se guardan. Los datos son de ejemplo y vuelven a como estaban al recargar la página o al salir de esta pantalla." y el mismo aspecto (`alert-warning` con ícono), igual que en las pantallas del SUPER_ADMIN; vale también para Finanzas y el jefe ejecutor (`Views\*\_FranjaEjemplo.cshtml`).
 7. Se ve bien a 360, 768 y 1280 px en Chrome y Edge actuales.
 8. Script `Scripts\DatosPruebaSubdirector.sql` para el usuario de prueba.
 

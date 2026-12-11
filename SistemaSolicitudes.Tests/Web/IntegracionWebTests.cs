@@ -54,6 +54,16 @@ namespace SistemaSolicitudes.Tests.Web
         private static async Task<HttpResponseMessage> PostSinToken(HttpClient cliente, string ruta) =>
             await cliente.PostAsync(ruta, new FormUrlEncodedContent(new Dictionary<string, string>()));
 
+        // Como en las pantallas del SUPER_ADMIN: la franja de muestra va debajo del encabezado (los dos deben existir,
+        // si no IndexOf da -1 y la comparación pasaría sin comprobar nada)
+        private static void FranjaDebajoDelEncabezado(string html)
+        {
+            var encabezado = html.IndexOf("class=\"Sol-Encabezado\"", StringComparison.Ordinal);
+            var franja = html.IndexOf("id=\"franjaEjemplo\"", StringComparison.Ordinal);
+            Assert.True(encabezado >= 0, "Falta el encabezado de la pantalla");
+            Assert.True(franja > encabezado, "La franja de muestra debe ir debajo del encabezado");
+        }
+
         // ---- Límite de peticiones por IP (10 por minuto): el 11.º vuelve al formulario correcto, nunca un 500 ----
 
         [Theory]
@@ -1159,8 +1169,9 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Matches("<button(?=[^>]*id=\"btnNoRechazar\")(?=[^>]*aria-controls=\"bloqueRechazo\")[^>]*aria-expanded=\"true\"", html);
 
             // Vista sin conectar (decisión de David): lo dice siempre y no llama al proxy
-            Assert.Contains("Datos de ejemplo: esta pantalla todavía no está conectada al sistema.", texto);
+            Assert.Contains("Vista de muestra: los cambios no se guardan.", texto);
             Assert.Matches("<p[^>]*id=\"franjaEjemplo\"[^>]*role=\"note\"", html);
+            FranjaDebajoDelEncabezado(html);
             Assert.DoesNotContain("/Proxy/", html);
 
             var avisoResultado = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"avisoResultado\"[^>]*>").Value;
@@ -1215,7 +1226,8 @@ namespace SistemaSolicitudes.Tests.Web
                          "oPrograma", "oPrioridad", "oTecnico", "campoTecnico", "campoProveedor", "oProveedor", "oContacto", "errOrden", "btnGuardarOrden" })
                 Assert.Contains($"id=\"{id}\"", html);
 
-            Assert.Contains("Datos de ejemplo: esta pantalla todavía no está conectada al sistema.", texto);
+            Assert.Contains("Vista de muestra: los cambios no se guardan.", texto);
+            FranjaDebajoDelEncabezado(html);
             Assert.DoesNotContain("/Proxy/", html);
             Assert.Matches("<form[^>]*id=\"formOrden\"[^>]*novalidate", html);
             foreach (var id in new[] { "oTrabajo", "oProveedor", "oContacto", "motivo" })
@@ -1245,7 +1257,8 @@ namespace SistemaSolicitudes.Tests.Web
                          "panelDecisiones", "accionesOrden", "bloqueAccion", "formAccion", "etiquetaAccion", "textoAccion", "errAccion",
                          "btnConfirmarAccion", "btnVolverAccion" })
                 Assert.Contains($"id=\"{id}\"", html);
-            Assert.Contains("Datos de ejemplo: esta pantalla todavía no está conectada al sistema.", texto);
+            Assert.Contains("Vista de muestra: los cambios no se guardan.", texto);
+            FranjaDebajoDelEncabezado(html);
             Assert.DoesNotContain("/Proxy/", html);
             Assert.Matches("<form[^>]*id=\"formAccion\"[^>]*novalidate", html);
             Assert.DoesNotMatch("<textarea[^>]*id=\"textoAccion\"[^>]*maxlength", html);
@@ -1291,7 +1304,8 @@ namespace SistemaSolicitudes.Tests.Web
                 Assert.Contains($"id=\"{id}\"", html);
             foreach (var pestana in new[] { "Solicitada", "Prestada", "Perdida" })
                 Assert.Matches("<button[^>]*role=\"tab\"[^>]*data-estado=\"" + pestana + "\"", html);
-            Assert.Contains("Datos de ejemplo: esta pantalla todavía no está conectada al sistema.", texto);
+            Assert.Contains("Vista de muestra: los cambios no se guardan.", texto);
+            FranjaDebajoDelEncabezado(html);
             Assert.DoesNotContain("/Proxy/", html);
             Assert.Matches("<form[^>]*id=\"formPrestamo\"[^>]*novalidate", html);
             Assert.DoesNotMatch("<textarea[^>]*id=\"pTexto\"[^>]*maxlength", html);
@@ -1391,7 +1405,8 @@ namespace SistemaSolicitudes.Tests.Web
                          "btnAutorizar", "ranuraRechazo", "btnRechazar", "btnNoRechazar", "bloqueRechazo", "formRechazo", "motivo", "btnConfirmarRechazo" })
                 Assert.Contains($"id=\"{id}\"", html);
 
-            Assert.Contains("Datos de ejemplo: esta pantalla todavía no está conectada al sistema.", texto);
+            Assert.Contains("Vista de muestra: los cambios no se guardan.", texto);
+            FranjaDebajoDelEncabezado(html);
             Assert.DoesNotContain("/Proxy/", html);
             Assert.Matches("<form[^>]*id=\"formAutorizar\"[^>]*novalidate", html);
             // La cotización: solo PDF, JPG o PNG; la partida con teclado numérico; sin maxlength en lo que la API recorta
@@ -1416,6 +1431,8 @@ namespace SistemaSolicitudes.Tests.Web
             var html = await respuesta.Content.ReadAsStringAsync();
 
             Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            Assert.Contains("Vista de muestra: los cambios no se guardan.", WebUtility.HtmlDecode(html));
+            FranjaDebajoDelEncabezado(html);
             foreach (var id in new[] { "vistaHistorialFinanzas", "franjaEjemplo", "avisoError", "buscarPartida", "ordenHistorial", "tbodyHistorial", "estadoLista", "totalAutorizado" })
                 Assert.Contains($"id=\"{id}\"", html);
             Assert.Matches("data-filtro=\"\"[^>]*aria-pressed=\"true\"", html);
@@ -1482,7 +1499,8 @@ namespace SistemaSolicitudes.Tests.Web
                          "detNumero", "detCargando", "detError", "detDatos", "detDictamen", "detExterna", "detDecisiones", "detGasto", "btnCotizacion" })
                 Assert.Contains($"id=\"{id}\"", html);
 
-            Assert.Contains("Datos de ejemplo: esta pantalla todavía no está conectada al sistema.", texto);
+            Assert.Contains("Vista de muestra: los cambios no se guardan.", texto);
+            FranjaDebajoDelEncabezado(html);
             Assert.DoesNotContain("/Proxy/", html);
             // Tres filtros; "Todas" es el predeterminado
             Assert.Matches("data-filtro=\"\"[^>]*aria-pressed=\"true\"", html);

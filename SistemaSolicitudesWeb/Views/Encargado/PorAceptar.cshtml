@@ -8,8 +8,6 @@
 <link rel="stylesheet" href="~/css/Encargado/Encargado.css" asp-append-version="true" />
 
 <div class="Sol-Pagina" id="vistaPorAceptar" data-vista="lista">
-    <partial name="_FranjaEjemplo" />
-
     <div class="Sol-Encabezado">
         <div>
             <h2 class="fw-bold m-0">Por aceptar</h2>
@@ -17,6 +15,8 @@
         </div>
         <p class="JA-Resumen m-0" id="resumenPendientes" role="status">Cargando...</p>
     </div>
+
+    <partial name="_FranjaEjemplo" />
 
     <div class="alert alert-danger d-none" id="avisoError" role="alert" tabindex="-1"></div>
     <div id="avisoResultado" class="SD-Resultado" role="status"></div>

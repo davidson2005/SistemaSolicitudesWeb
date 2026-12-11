@@ -1,22 +1,30 @@
 /* Pantallas del subdirector. Usa las variables y clases de Solicitante.css y JefeArea.css (se cargan antes).
    Navegador mínimo: Chrome o Edge actuales (CSS anidado, :has, :user-invalid y container queries sin respaldo) */
 
-/* Franja de "datos de ejemplo": se distingue por el ícono y el texto, no solo por el color (se quita al conectar) */
+/* Franja "Vista de muestra" (se quita al conectar): igual que la de las pantallas del SUPER_ADMIN (alert-warning con ícono);
+   se distingue por el ícono y el texto, no solo por el color */
 .SD-Franja {
     display: flex;
-    align-items: flex-start;
+    align-items: baseline;
     gap: 0.5rem;
-    margin: 0 0 1rem;
-    padding: 0.6rem 0.9rem;
-    border: 1px solid #e0c35a;
-    border-inline-start-width: 6px;
-    border-radius: 8px;
-    background: #fff8db;
-    color: #3d3200;
-    font-weight: 600;
 
     > i { flex: none; }
 }
+
+/* El aviso del resultado (#avisoResultado) va arriba de la página: quien bajó hasta los botones no lo veía y parecía que
+   no pasó nada. Mientras hay aviso se queda pegado arriba al bajar; no desplaza la página ni mueve el foco (los scripts
+   enfocan el botón o la lista después de anunciar, y la página no debe moverse bajo el puntero) */
+.SD-Resultado.alert {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
+}
+
+/* Con el aviso pegado, lo que recibe el foco (Shift+Tab hacia arriba, el título del detalle) no debe quedar debajo de él:
+   el desplazamiento por foco deja libre la franja del aviso (unos 5.5rem en pantalla ancha; un aviso de varios renglones
+   en teléfono puede tapar algo más). .Container2 es el que se desplaza (Admin.css) */
+.Container2:has(.SD-Resultado.alert) { scroll-padding-block-start: 7rem; }
 
 /* "Urgente" lleva texto: el color solo lo refuerza */
 .SD-Urgente {

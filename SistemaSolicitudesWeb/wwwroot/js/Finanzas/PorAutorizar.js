@@ -264,6 +264,8 @@
         const mia = ++seleccion;
         seleccionada = n;
         limpiarRechazo();
+        // El aviso de la orden anterior se va: queda pegado arriba (Subdirector.css) y taparía la orden nueva
+        limpiarAnuncio();
         AvisoError.ocultarError(aviso, detalle);
         for (const boton of listaItems.querySelectorAll('.JA-Item')) boton.setAttribute('aria-current', String(boton.dataset.numero === String(n)));
         raiz.dataset.vista = 'detalle';
@@ -292,6 +294,7 @@
     $('btnVolverLista').addEventListener('click', () => {
         if (enviando) return;
         const n = seleccionada;
+        limpiarAnuncio();
         vaciarDetalle();
         listaItems.querySelector('.JA-Item[data-numero="' + n + '"]')?.focus();
         pausa.marcar();
@@ -302,6 +305,7 @@
         resultado.className = 'SD-Resultado alert alert-success';
         resultado.textContent = texto;
     }
+    function limpiarAnuncio() { resultado.className = 'SD-Resultado'; resultado.textContent = ''; }
 
     function leerAutorizacion() {
         const archivo = $('aCotizacion').files?.[0] ?? null;
@@ -327,8 +331,7 @@
             if (!formulario.reportValidity()) { sincronizar(); return; }
         }
 
-        resultado.className = 'SD-Resultado';
-        resultado.textContent = '';
+        limpiarAnuncio();
         AvisoError.ocultarError(aviso, detalle);
         enviando = true;
         bloquearBoton(botonAutorizar, true);
