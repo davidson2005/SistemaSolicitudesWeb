@@ -1,0 +1,196 @@
+@{
+    ViewData["Title"] = "Usuarios";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/JefeArea/JefeArea.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Usuarios/Usuarios.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaUsuarios" data-vista="lista">
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Usuarios</h2>
+            <p class="text-muted m-0">Quién entra al sistema y con qué rol. El catálogo de técnicos está en el filtro de rol.</p>
+        </div>
+        <button type="button" class="btn btn-primary Sol-Boton" id="btnNuevo">
+            <i class="bi bi-person-plus" aria-hidden="true"></i> Nuevo usuario
+        </button>
+    </div>
+
+    <!-- Vista sin conectar (decisión de David, 2026-12-10): los datos salen de js/Usuarios/fuenteEjemplo.js -->
+    <p class="alert alert-warning m-0 Usu-Muestra">
+        <i class="bi bi-cone-striped" aria-hidden="true"></i>
+        Vista de muestra: los cambios no se guardan. Los datos son de ejemplo y vuelven a como estaban al recargar la página o al salir de esta pantalla.
+    </p>
+
+    <div class="alert alert-danger d-none" id="avisoError" role="alert"></div>
+    <!-- Visible y vacío desde el inicio: los lectores de pantalla solo anuncian lo que cambia dentro de una región ya presente -->
+    <div id="avisoResultado" role="status"></div>
+
+    <search class="Sol-Barra Usu-Filtros">
+        <label class="Usu-Buscar">
+            <span class="visually-hidden">Buscar por nombre o correo</span>
+            <input type="search" id="buscarUsuario" class="form-control" placeholder="Buscar por nombre o correo"
+                   autocomplete="off" autocapitalize="none" spellcheck="false" />
+        </label>
+        <label class="Usu-Rol">
+            <span class="visually-hidden">Rol</span>
+            <!-- Las opciones de rol las pone el script desde Usuarios.ROLES (una sola lista para filtro y formulario) -->
+            <select id="filtroRol" class="form-select">
+                <option value="">Todos los roles</option>
+            </select>
+        </label>
+        <div class="Usu-Estados" role="group" aria-label="Estado">
+            <button type="button" class="Sol-Filtro" data-estado="activos" aria-pressed="true">Activos</button>
+            <button type="button" class="Sol-Filtro" data-estado="inactivos" aria-pressed="false">Dados de baja</button>
+            <button type="button" class="Sol-Filtro" data-estado="todos" aria-pressed="false">Todos</button>
+        </div>
+    </search>
+
+    <p class="JA-Resumen m-0" id="resumenUsuarios" role="status"></p>
+
+    <!-- El contenedor se mide a sí mismo: lista y detalle van lado a lado si hay sitio y se alternan si no -->
+    <div class="JA-Maestro">
+        <div class="JA-Cuerpo">
+            <section class="JA-Lista Sol-Tarjeta" aria-label="Usuarios">
+                <p class="Sol-Estado text-muted" id="estadoLista" tabindex="-1">Cargando usuarios...</p>
+                <ul class="JA-Items" id="listaUsuarios"></ul>
+            </section>
+
+            <section class="JA-Detalle Sol-Tarjeta" aria-labelledby="detTitulo">
+                <button type="button" class="btn btn-outline-secondary Sol-Boton JA-Volver" id="btnVolverLista">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a la lista
+                </button>
+
+                <p class="text-muted m-0" id="detalleVacio" tabindex="-1">Elige a una persona de la lista para ver sus datos.</p>
+
+                <div class="d-none" id="detalleContenido">
+                    <h3 class="h5 fw-bold" id="detTitulo" tabindex="-1"></h3>
+
+                    <dl class="Sol-Detalle">
+                        <dt>Correo</dt><dd id="detCorreo"></dd>
+                        <dt>Rol</dt><dd id="detRol"></dd>
+                        <dt>Área</dt><dd id="detArea"></dd>
+                        <dt>Alta</dt><dd id="detAlta"></dd>
+                        <dt>Estado</dt><dd id="detEstado"></dd>
+                    </dl>
+
+                    <!-- Región del error de una acción: presente y vacía; el recuadro rojo se pone dentro -->
+                    <div id="errAccion" role="alert" tabindex="-1"></div>
+
+                    <div class="Sol-Acciones">
+                        <button type="button" class="btn btn-outline-primary Sol-Boton" id="btnEditar">
+                            <i class="bi bi-pencil" aria-hidden="true"></i> Editar
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary Sol-Boton" id="btnRestablecer">
+                            <i class="bi bi-key" aria-hidden="true"></i> Restablecer contraseña
+                        </button>
+                        <!-- Ranura: "No", "Dar de baja" y "Reactivar" se apilan en la misma celda y miden lo mismo; el que no toca se oculta
+                             con visibility (Sol-Oculto) o hidden. La confirmación aparece DEBAJO de esta fila, así un doble clic cae en "No".
+                             Tras reactivar, "Dar de baja" ocupa la caja de "Reactivar": el script ignora el segundo clic de un doble clic -->
+                        <div class="Sol-Ranura" id="ranuraBaja">
+                            <button type="button" id="btnNoBaja" class="btn btn-outline-secondary Sol-Boton Sol-Oculto">No</button>
+                            <button type="button" id="btnDarDeBaja" class="btn btn-outline-danger Sol-Boton">Dar de baja</button>
+                            <button type="button" id="btnReactivar" class="btn btn-outline-success Sol-Boton" hidden>Reactivar</button>
+                        </div>
+                    </div>
+
+                    <div class="Usu-Confirmar" id="confirmarBaja" hidden>
+                        <p class="fw-bold mb-2" id="textoConfirmarBaja"></p>
+                        <div class="Sol-Campo">
+                            <label for="motivoBaja">Motivo de la baja</label>
+                            <textarea id="motivoBaja" class="form-control" rows="2" aria-describedby="ayudaMotivo errMotivo"></textarea>
+                            <small class="text-muted" id="ayudaMotivo">Hasta 300 caracteres. Queda en la bitácora.</small>
+                            <div class="Usu-Error" id="errMotivo"></div>
+                        </div>
+                        <button type="button" class="btn btn-danger Sol-Boton" id="btnSiBaja">Sí, dar de baja</button>
+                    </div>
+
+                    <div class="Usu-Confirmar" id="confirmarRestablecer" hidden>
+                        <p class="fw-bold mb-2" id="textoConfirmarRestablecer"></p>
+                        <div class="Sol-Acciones">
+                            <button type="button" class="btn btn-primary Sol-Boton" id="btnSiRestablecer" aria-describedby="textoConfirmarRestablecer">Sí, restablecer</button>
+                            <button type="button" class="btn btn-outline-secondary Sol-Boton" id="btnNoRestablecer" aria-describedby="textoConfirmarRestablecer">No</button>
+                        </div>
+                    </div>
+
+                    <div class="Usu-Confirmar" id="contrasenaNueva" hidden>
+                        <p class="mb-2"><strong id="tituloContrasena"></strong> Se muestra solo esta vez: dásela a la persona, que la cambiará al entrar.</p>
+                        <div class="Usu-Copia">
+                            <!-- code y no output: output es región viva y el lector diría la contraseña en voz alta por su cuenta -->
+                            <code class="Usu-Contrasena" id="textoContrasena"></code>
+                            <button type="button" class="btn btn-outline-primary Sol-Boton" id="btnCopiar" aria-label="Copiar la contraseña temporal">
+                                <i class="bi bi-clipboard" aria-hidden="true"></i> Copiar
+                            </button>
+                            <span class="Usu-Burbuja" id="copiado" role="status"></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Alta y edición. novalidate: los mensajes son los de la API (Usuarios.validarUsuario), enlazados a cada campo.
+         Sin maxlength: la API mide después de recortar espacios y el navegador cortaría en silencio al pegar -->
+    <div class="modal fade" id="modalUsuario" tabindex="-1" aria-labelledby="modalUsuarioTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <form class="modal-content" id="formUsuario" novalidate>
+                <div class="modal-header">
+                    <h1 class="modal-title h5 fw-bold" id="modalUsuarioTitulo">Nuevo usuario</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="errFormulario" role="alert" tabindex="-1"></div>
+
+                    <div class="Sol-Campo">
+                        <label for="uNombre">Nombre</label>
+                        <input type="text" id="uNombre" name="nombre" class="form-control" required autocomplete="off" aria-describedby="errNombre" />
+                        <div class="Usu-Error" id="errNombre"></div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="uApellido">Apellido</label>
+                        <input type="text" id="uApellido" name="apellido" class="form-control" required autocomplete="off" aria-describedby="errApellido" />
+                        <div class="Usu-Error" id="errApellido"></div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="uCorreo">Correo institucional</label>
+                        <!-- autocomplete off: es la cuenta de otra persona, no la del administrador -->
+                        <input id="uCorreo" type="email" name="correo" class="form-control" required autocomplete="off" spellcheck="false" aria-describedby="errCorreo" />
+                        <div class="Usu-Error" id="errCorreo"></div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="uRol">Rol</label>
+                        <select id="uRol" name="rolId" class="form-select" required aria-describedby="errRol"></select>
+                        <div class="Usu-Error" id="errRol"></div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="uArea">Área <span class="fw-normal text-muted">(opcional)</span></label>
+                        <select id="uArea" name="areaId" class="form-select" aria-describedby="errArea"></select>
+                        <div class="Usu-Error" id="errArea"></div>
+                    </div>
+                    <div class="Sol-Campo" id="bloqueContrasena">
+                        <label for="uContrasena">Contraseña inicial</label>
+                        <small class="text-muted" id="ayudaContrasena">De 8 a 256 caracteres. Anótala o cópiala antes de guardar: no se vuelve a mostrar y la persona la cambiará al entrar.</small>
+                        <div class="input-group">
+                            <input id="uContrasena" type="password" name="contrasena" class="form-control" autocomplete="new-password"
+                                   required spellcheck="false" aria-describedby="ayudaContrasena errContrasena" />
+                            <button type="button" class="btn btn-outline-secondary" id="btnVerContrasena" aria-pressed="false">Mostrar</button>
+                            <button type="button" class="btn btn-outline-secondary" id="btnGenerar">Generar</button>
+                        </div>
+                        <div class="Usu-Error" id="errContrasena"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary Sol-Boton" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary Sol-Boton" id="btnGuardar">Crear usuario</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/JefeArea/resolucion.js" asp-append-version="true"></script>
+<script src="~/js/Usuarios/usuarios.js" asp-append-version="true"></script>
+<script src="~/js/Usuarios/fuenteEjemplo.js" asp-append-version="true"></script>
+<script src="~/js/Usuarios/PantallaUsuarios.js" asp-append-version="true"></script>

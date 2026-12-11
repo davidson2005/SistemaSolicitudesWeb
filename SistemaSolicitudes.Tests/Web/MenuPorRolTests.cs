@@ -32,7 +32,7 @@ namespace SistemaSolicitudes.Tests.Web
             var menu = MenuPorRol.Para(Roles.SuperAdmin, false);
 
             Assert.True(menu.Buscador);
-            Assert.Equal(new[] { "Inicio", "Solicitudes", "Órdenes de Trabajo", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
+            Assert.Equal(new[] { "Inicio", "Solicitudes", "Órdenes de Trabajo", "Usuarios", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
         }
 
         [Fact]

@@ -1,0 +1,82 @@
+/* Usuarios (SUPER_ADMIN). Usa las variables y clases de Solicitante.css y el maestro-detalle de JefeArea.css (se cargan antes).
+   Navegador mínimo: Chrome o Edge 120 (anidado de CSS, :has y container queries) */
+
+.Usu-Muestra {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+}
+
+.Usu-Filtros {
+    gap: 0.75rem;
+}
+
+.Usu-Buscar {
+    flex: 1 1 16rem;
+
+    input { min-block-size: var(--sol-objetivo); }
+}
+
+.Usu-Rol {
+    flex: 0 1 14rem;
+
+    select { min-block-size: var(--sol-objetivo); }
+}
+
+.Usu-Estados {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+/* El estado se dice con texto, no solo con color */
+.Usu-Inactivo {
+    align-self: flex-start;
+    padding: 0 0.5rem;
+    border: 1px solid #b91c1c;
+    border-radius: 999px;
+    color: #b91c1c;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+/* Mensaje de error de un campo: no ocupa lugar mientras está vacío */
+.Usu-Error {
+    color: #b91c1c;
+    font-size: 0.875rem;
+
+    &:empty { display: none; }
+}
+
+.Usu-Confirmar {
+    margin-block-start: 1rem;
+    padding-block-start: 1rem;
+    border-block-start: 1px solid #e5e7eb;
+}
+
+.Usu-Copia {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+/* La contraseña se lee en voz alta o se dicta: letra de ancho fijo, grande y con espacio entre caracteres */
+.Usu-Contrasena {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 1.25rem;
+    letter-spacing: 0.08em;
+    padding: 0.25rem 0.75rem;
+    background: #f3f4f6;
+    border-radius: 8px;
+    user-select: all;
+    overflow-wrap: anywhere;
+}
+
+.Usu-Burbuja {
+    font-weight: 600;
+    color: var(--sol-azul);
+}
+
+#errAccion:focus,
+#errFormulario:focus { outline: 2px solid var(--sol-azul); outline-offset: 2px; }

@@ -11,7 +11,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const RAIZ = path.join(__dirname, '../../../SistemaSolicitudesWeb/wwwroot/js');
-const CARPETAS = ['Solicitante', 'JefeArea', 'JefeOficina', 'Tecnico'].map(c => path.join(RAIZ, c));
+const CARPETAS = ['Solicitante', 'JefeArea', 'JefeOficina', 'Tecnico', 'Usuarios'].map(c => path.join(RAIZ, c));
 
 // Un objeto que acepta cualquier propiedad, llamada, construcción o iteración y devuelve otro igual.
 // `then` no existe: así un `await` sobre él se resuelve al instante y el resto de la función corre (no se cuelga)
@@ -37,7 +37,7 @@ async function usaBootstrapAlCargar(codigo, nombre) {
         const global = comodin();
         const entorno = {
             document: global, window: global, history: global, apiClient: global, AvisoError: global,
-            Avance: global, Paginacion: global, FormularioSolicitud: global, Resolucion: global, Cancelacion: global, Asignacion: global, Trabajo: global, PanelDictamen: global, PanelEjecucion: global, Option: global,
+            Avance: global, Paginacion: global, FormularioSolicitud: global, Resolucion: global, Cancelacion: global, Usuarios: global, FuenteUsuarios: global, structuredClone, crypto, navigator: global, Asignacion: global, Trabajo: global, PanelDictamen: global, PanelEjecucion: global, Option: global,
             URLSearchParams, AbortController, setTimeout, clearTimeout, console
             // bootstrap NO se define a propósito
         };

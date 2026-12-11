@@ -285,11 +285,62 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Matches("<script src=\"[^\"]*/js/Solicitante/formulario\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Admin/NuevaSolicitud\\.js", html);
         }
 
+        [Fact]
+        public async Task UnSuperAdminAbreUsuarios()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.SuperAdmin);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Admin/Usuarios");
+            var html = await respuesta.Content.ReadAsStringAsync();
+            var texto = WebUtility.HtmlDecode(html);
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            // Vista sin conectar (decisión de David): lo dice a la vista y no llama al proxy
+            Assert.Contains("Vista de muestra: los cambios no se guardan.", texto);
+            Assert.DoesNotContain("/Proxy/", html);
+            // Filtros dentro de <search>; región del resultado presente y vacía desde el inicio
+            Assert.Contains("<search", html);
+            var avisoResultado = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"avisoResultado\"[^>]*>").Value;
+            Assert.Contains("role=\"status\"", avisoResultado);
+            Assert.DoesNotContain("d-none", avisoResultado);
+            // Alta: correo de otra persona (sin autocompletar el del administrador) y contraseña nueva con botón para verla
+            Assert.Matches("<input[^>]*id=\"uCorreo\"[^>]*type=\"email\"", html);
+            Assert.Matches("<input[^>]*id=\"uContrasena\"[^>]*autocomplete=\"new-password\"", html);
+            Assert.Matches("<button[^>]*id=\"btnVerContrasena\"[^>]*aria-pressed=\"false\"", html);
+            // Un error sin campo (por ejemplo, el último administrador) recibe el foco: sin tabindex, focus() no hace nada (visto en el navegador)
+            Assert.Matches("<div[^>]*id=\"errFormulario\"[^>]*role=\"alert\"[^>]*tabindex=\"-1\"", html);
+            // Dar de baja: "No" comparte la caja del botón (un doble clic nunca confirma)
+            Assert.Matches("<div class=\"Sol-Ranura\" id=\"ranuraBaja\">\\s*<button[^>]*id=\"btnNoBaja\"[^>]*class=\"[^\"]*Sol-Oculto[^\"]*\"[\\s\\S]*?id=\"btnDarDeBaja\"", html);
+            // "Reactivar" vive en la misma ranura: tras reactivar, "Dar de baja" aparece en su caja (el script ignora el segundo clic)
+            var ranura = System.Text.RegularExpressions.Regex.Match(html, "<div class=\"Sol-Ranura\" id=\"ranuraBaja\">[\\s\\S]*?</div>").Value;
+            Assert.Contains("id=\"btnReactivar\"", ranura);
+            // La burbuja de "Copiado" es una región viva fuera del botón
+            Assert.Matches("</button>\\s*<span[^>]*id=\"copiado\"[^>]*role=\"status\"", html);
+            // La contraseña temporal no es una región viva (<output> lo es): el lector no la dice en voz alta por su cuenta
+            Assert.Matches("<code[^>]*id=\"textoContrasena\"", html);
+            Assert.DoesNotContain("<output", html);
+            // Sin maxlength en lo que la API recorta o mide: el navegador cortaría en silencio al pegar (y una contraseña pegada
+            // quedaría distinta de la que la persona cree); el largo lo valida el script con el mensaje de la API
+            foreach (var id in new[] { "uNombre", "uApellido", "uCorreo", "uContrasena", "motivoBaja" })
+                Assert.DoesNotMatch("<(input|textarea)[^>]*id=\"" + id + "\"[^>]*maxlength", html);
+            // Textos: los datos vuelven al ejemplo también al salir de la pantalla; la contraseña del alta no se vuelve a ver;
+            // la etiqueta coincide con el mensaje de la API ("Escribe el apellido.")
+            Assert.Contains("al recargar la página o al salir de esta pantalla", texto);
+            Assert.Contains("Anótala o cópiala antes de guardar", texto);
+            Assert.Matches("<label for=\"uApellido\">Apellido</label>", html);
+            // Lógica pura, fuente de ejemplo y "una a la vez" antes del script de la pantalla. La pantalla NO se llama Usuarios.js:
+            // en Windows chocaría con usuarios.js (los nombres de archivo no distinguen mayúsculas)
+            foreach (var previo in new[] { "Usuarios/usuarios", "Usuarios/fuenteEjemplo", "JefeArea/resolucion", "Solicitante/aviso" })
+                Assert.Matches("<script src=\"[^\"]*/js/" + previo + "\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Usuarios/PantallaUsuarios\\.js", html);
+        }
+
         // La API también lo bloquearía con el JWT, pero la Web debe negar la pantalla antes
         [Theory]
         [InlineData("/Admin/Solicitudes")]
         [InlineData("/Admin/DashBoardPrincipal")]
         [InlineData("/Admin/Ordenes")]
+        [InlineData("/Admin/Usuarios")]
         public async Task UnSolicitanteNoEntraALasPantallasDeAdmin(string ruta)
         {
             await using var web = new WebDePrueba(rolConSesion: Roles.Solicitante);

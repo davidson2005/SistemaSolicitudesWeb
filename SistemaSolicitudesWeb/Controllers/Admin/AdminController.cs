@@ -34,6 +34,13 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
             return VistaPantalla();
         }
 
+        // Usuarios y técnicos. Vista sin conectar por ahora: los datos salen de wwwroot/js/Usuarios/fuenteEjemplo.js
+        [HttpGet]
+        public IActionResult Usuarios()
+        {
+            return VistaPantalla();
+        }
+
         [HttpGet]
         public IActionResult Ordenes(string? folio)
         {
