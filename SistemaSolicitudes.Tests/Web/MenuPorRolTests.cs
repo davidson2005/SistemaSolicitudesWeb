@@ -7,6 +7,7 @@ using SistemaSolicitudesWeb.Controllers.JefeArea;
 using SistemaSolicitudesWeb.Controllers.JefeOficina;
 using SistemaSolicitudesWeb.Controllers.Tecnico;
 using SistemaSolicitudesWeb.Controllers.Solicitante;
+using SistemaSolicitudesWeb.Controllers.Subdirector;
 using SistemaSolicitudesWeb.Services.Menu;
 
 namespace SistemaSolicitudes.Tests.Web
@@ -135,6 +136,32 @@ namespace SistemaSolicitudes.Tests.Web
             // El valor por defecto es el cerrado: una acción nueva sin [Authorize] propio no queda abierta a otro rol
             var autorizacion = Assert.Single(controlador.GetCustomAttributes(typeof(AuthorizeAttribute), true).Cast<AuthorizeAttribute>());
             Assert.Equal(Roles.Tecnico, autorizacion.Roles);
+            Assert.All(controlador.GetMethods().Where(m => m.DeclaringType == controlador),
+                m => Assert.Empty(m.GetCustomAttributes(typeof(AuthorizeAttribute), true)));
+        }
+
+        [Fact]
+        public void ElSubdirectorVeSusPantallasYCambiarContrasenaSinBuscador()
+        {
+            var menu = MenuPorRol.Para(Roles.SubdirAdmin, false);
+
+            Assert.False(menu.Buscador);
+            Assert.Equal(new[] { "Por dar visto bueno", "Historial", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
+            Assert.Equal(("Subdirector", "PorVistoBueno"), (menu.Opciones[0].Controlador, menu.Opciones[0].Accion));
+            Assert.Equal(("Subdirector", "Historial"), (menu.Opciones[1].Controlador, menu.Opciones[1].Accion));
+        }
+
+        [Fact]
+        public void ElSubdirectorTienePantallaYSuControladorExigeSoloEseRol()
+        {
+            Assert.True(Roles.TienePantalla(Roles.SubdirAdmin));
+            Assert.Equal(("PorVistoBueno", "Subdirector"), Roles.Destinos[Roles.SubdirAdmin]);
+
+            var controlador = typeof(SubdirectorController);
+            Assert.True(typeof(ControladorPantalla).IsAssignableFrom(controlador));
+            // El valor por defecto es el cerrado: una acción nueva sin [Authorize] propio no queda abierta a otro rol
+            var autorizacion = Assert.Single(controlador.GetCustomAttributes(typeof(AuthorizeAttribute), true).Cast<AuthorizeAttribute>());
+            Assert.Equal(Roles.SubdirAdmin, autorizacion.Roles);
             Assert.All(controlador.GetMethods().Where(m => m.DeclaringType == controlador),
                 m => Assert.Empty(m.GetCustomAttributes(typeof(AuthorizeAttribute), true)));
         }

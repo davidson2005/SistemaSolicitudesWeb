@@ -1,0 +1,119 @@
+@{
+    ViewData["Title"] = "Por dar visto bueno";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/JefeArea/JefeArea.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Subdirector/Subdirector.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaVistoBueno" data-vista="lista">
+    <partial name="_FranjaEjemplo" />
+
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Por dar visto bueno</h2>
+            <p class="text-muted m-0">Lo que el técnico encontró y cuánto costaría. Con tu visto bueno el gasto pasa a Finanzas.</p>
+        </div>
+        <p class="JA-Resumen m-0" id="resumenPendientes" role="status">Cargando...</p>
+    </div>
+
+    <!-- tabindex -1: un error sin "Reintentar" recibe el foco directo (AvisoError solo enfoca el botón) -->
+    <div class="alert alert-danger d-none" id="avisoError" role="alert" tabindex="-1"></div>
+    <!-- Visible y vacío desde el inicio: los lectores de pantalla solo anuncian lo que cambia dentro de una región ya presente.
+         No recibe el foco (lo diría dos veces); contra el segundo clic de un doble clic está la espera de PorVistoBueno.js -->
+    <div id="avisoResultado" class="SD-Resultado" role="status"></div>
+
+    <!-- El contenedor se mide a sí mismo: lista y detalle van lado a lado si hay sitio y se alternan si no -->
+    <div class="JA-Maestro">
+        <div class="JA-Cuerpo">
+            <section class="JA-Lista Sol-Tarjeta" aria-label="Órdenes que esperan tu visto bueno">
+                <p class="Sol-Estado text-muted" id="estadoLista" tabindex="-1">Cargando órdenes...</p>
+                <ul class="JA-Items" id="listaPendientes"></ul>
+            </section>
+
+            <section class="JA-Detalle Sol-Tarjeta" aria-labelledby="detTitulo">
+                <button type="button" class="btn btn-outline-secondary Sol-Boton JA-Volver" id="btnVolverLista">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a la lista
+                </button>
+
+                <p class="text-muted m-0" id="detalleVacio" tabindex="-1">Elige una orden de la lista para verla.</p>
+                <p class="text-muted m-0 d-none" id="detCargando" role="status">Cargando la orden...</p>
+
+                <div class="d-none" id="detalleContenido">
+                    <h3 class="h5 fw-bold" id="detTitulo" tabindex="-1">
+                        Orden <span id="detNumero"></span>
+                        <span class="SD-Urgente d-none" id="detUrgente">Urgente</span>
+                    </h3>
+
+                    <h4 class="h6 fw-bold mt-3">La solicitud</h4>
+                    <dl class="Sol-Detalle">
+                        <dt>Folio</dt><dd id="detFolio"></dd>
+                        <dt>Pidió</dt><dd id="detSolicitante"></dd>
+                        <dt>Área</dt><dd id="detArea"></dd>
+                        <dt>Lugar</dt><dd id="detLugar"></dd>
+                        <dt>Qué falla</dt><dd id="detDescripcion" class="SD-Texto"></dd>
+                        <dt>Servicio</dt><dd id="detServicio"></dd>
+                        <dt>Trabajo a realizar</dt><dd id="detTrabajo" class="SD-Texto"></dd>
+                    </dl>
+
+                    <section class="SD-Panel d-none" id="panelDictamen" aria-labelledby="tituloDictamen">
+                        <h4 class="h6 fw-bold" id="tituloDictamen">Dictamen del técnico</h4>
+                        <dl class="Sol-Detalle">
+                            <dt>Técnico</dt><dd id="dicTecnico"></dd>
+                            <dt>Fecha</dt><dd id="dicFecha"></dd>
+                            <dt>Diagnóstico</dt><dd id="dicDescripcion" class="SD-Texto"></dd>
+                            <dt>Costo estimado</dt><dd id="dicCosto" class="fw-bold"></dd>
+                            <dt>Refacciones</dt><dd id="dicRefacciones" class="SD-Texto"></dd>
+                            <dt>Días estimados</dt><dd id="dicDias"></dd>
+                        </dl>
+                        <ul class="SD-Fotos" id="dicFotos" aria-label="Fotos del dictamen"></ul>
+                    </section>
+
+                    <section class="SD-Panel d-none" id="panelExterna" aria-labelledby="tituloExterna">
+                        <h4 class="h6 fw-bold" id="tituloExterna">Trabajo externo</h4>
+                        <p class="m-0">
+                            Lo hace <strong id="extProveedor" class="SD-Texto"></strong>. No lleva dictamen: el monto lo fija Finanzas con la cotización.
+                        </p>
+                    </section>
+
+                    <section class="SD-Panel d-none" id="panelDecisiones" aria-labelledby="tituloDecisiones">
+                        <h4 class="h6 fw-bold" id="tituloDecisiones">Decisiones anteriores</h4>
+                        <ul class="SD-Decisiones" id="listaDecisiones"></ul>
+                    </section>
+
+                    <!-- "Rechazar" y "No rechazar" comparten la misma caja: un doble clic abre el motivo (el segundo clic se ignora 600 ms), nunca rechaza.
+                         "Sí, rechazar la orden" va debajo del cuadro de texto, lejos de cualquier botón anterior -->
+                    <div class="Sol-Acciones SD-Acciones">
+                        <button type="button" class="btn btn-primary Sol-Boton" id="btnVistoBueno">Dar visto bueno</button>
+                        <div class="Sol-Ranura" id="ranuraRechazo">
+                            <button type="button" class="btn btn-outline-danger Sol-Boton" id="btnRechazar" aria-controls="bloqueRechazo" aria-expanded="false">Rechazar</button>
+                            <button type="button" class="btn btn-outline-secondary Sol-Boton Sol-Oculto" id="btnNoRechazar" aria-controls="bloqueRechazo" aria-expanded="true">No rechazar</button>
+                        </div>
+                    </div>
+
+                    <div class="SD-Rechazo" id="bloqueRechazo" hidden>
+                        <!-- novalidate: el envío siempre llega al script, que primero aplica la espera contra el doble clic y después valida
+                             (reportValidity). Sin maxlength para no cortar en silencio un motivo pegado: el largo lo valida el script -->
+                        <form id="formRechazo" class="Sol-Campo" novalidate>
+                            <label for="motivo">Motivo del rechazo</label>
+                            <p class="text-muted small m-0" id="ayudaRechazo">El jefe ejecutor verá tu motivo y decidirá si la reabre o la cancela.</p>
+                            <textarea id="motivo" name="motivo" class="form-control" rows="3" required data-error="errMotivo"
+                                      aria-describedby="ayudaRechazo contador"></textarea>
+                            <small class="text-muted" id="contador" aria-live="off">0 de 500 caracteres</small>
+                            <div id="errMotivo" class="Sol-Error"><span class="visually-hidden">Error: </span><span id="errMotivoTexto">Escribe el motivo del rechazo.</span></div>
+                            <div class="Sol-Acciones">
+                                <button type="submit" class="btn btn-danger Sol-Boton" id="btnConfirmarRechazo">Sí, rechazar la orden</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/JefeArea/resolucion.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/vistoBueno.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/fuenteSubdirector.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/PorVistoBueno.js" asp-append-version="true"></script>

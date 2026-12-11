@@ -953,5 +953,122 @@ namespace SistemaSolicitudes.Tests.Web
 
             Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
         }
+
+        // ---------- Subdirector administrativo (vista sin conectar, con datos de ejemplo) ----------
+
+        [Fact]
+        public async Task UnSubdirectorAbrePorVistoBuenoConSusControles()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.SubdirAdmin);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Subdirector/PorVistoBueno");
+            var html = await respuesta.Content.ReadAsStringAsync();
+            var texto = WebUtility.HtmlDecode(html);
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            foreach (var id in new[] { "vistaVistoBueno", "franjaEjemplo", "resumenPendientes", "avisoError", "avisoResultado", "listaPendientes",
+                         "estadoLista", "btnVolverLista", "detalleVacio", "detalleContenido", "detTitulo", "detNumero", "detUrgente", "detFolio",
+                         "detSolicitante", "detArea", "detLugar", "detDescripcion", "detServicio", "detTrabajo", "panelDictamen", "dicTecnico",
+                         "dicFecha", "dicDescripcion", "dicCosto", "dicRefacciones", "dicDias", "dicFotos", "panelExterna", "extProveedor",
+                         "panelDecisiones", "listaDecisiones", "btnVistoBueno", "ranuraRechazo", "btnRechazar", "btnNoRechazar", "bloqueRechazo",
+                         "formRechazo", "motivo", "ayudaRechazo", "contador", "errMotivo", "btnConfirmarRechazo", "detCargando" })
+                Assert.Contains($"id=\"{id}\"", html);
+
+            // Sin validación nativa: el envío pasa siempre por el script, que aplica la espera contra el doble clic antes de validar
+            Assert.Matches("<form[^>]*id=\"formRechazo\"[^>]*novalidate", html);
+            // "No rechazar" dice qué cierra (solo se ve con el bloque abierto)
+            Assert.Matches("<button(?=[^>]*id=\"btnNoRechazar\")(?=[^>]*aria-controls=\"bloqueRechazo\")[^>]*aria-expanded=\"true\"", html);
+
+            // Vista sin conectar (decisión de David): lo dice siempre y no llama al proxy
+            Assert.Contains("Datos de ejemplo: esta pantalla todavía no está conectada al sistema.", texto);
+            Assert.Matches("<p[^>]*id=\"franjaEjemplo\"[^>]*role=\"note\"", html);
+            Assert.DoesNotContain("/Proxy/", html);
+
+            var avisoResultado = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"avisoResultado\"[^>]*>").Value;
+            Assert.Contains("role=\"status\"", avisoResultado);
+            Assert.DoesNotContain("d-none", avisoResultado);
+
+            // "No rechazar" comparte la caja de "Rechazar" (un doble clic abre el motivo y nunca rechaza) y empieza oculto
+            Assert.Matches("<div class=\"Sol-Ranura\" id=\"ranuraRechazo\">\\s*<button[^>]*id=\"btnRechazar\"[\\s\\S]*?<button(?=[^>]*id=\"btnNoRechazar\")[^>]*class=\"[^\"]*Sol-Oculto", html);
+            // El bloque del motivo empieza oculto y "Sí, rechazar" está dentro, debajo del cuadro de texto
+            Assert.Matches("<div[^>]*id=\"bloqueRechazo\"[^>]*hidden", html);
+            Assert.Matches("id=\"motivo\"[\\s\\S]*id=\"btnConfirmarRechazo\"", html);
+            // Sin maxlength: el navegador cortaría en silencio un motivo pegado; el largo lo valida el script con el texto de la API
+            Assert.DoesNotMatch("<textarea[^>]*id=\"motivo\"[^>]*maxlength", html);
+
+            foreach (var previo in new[] { "Solicitante/aviso", "JefeArea/resolucion", "Subdirector/vistoBueno", "Subdirector/fuenteSubdirector" })
+                Assert.Matches("<script src=\"[^\"]*/js/" + previo + "\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Subdirector/PorVistoBueno\\.js", html);
+        }
+
+        [Theory]
+        [InlineData(Roles.SuperAdmin)]
+        [InlineData(Roles.Tecnico)]
+        [InlineData(Roles.JefeEjecutor)]
+        [InlineData(Roles.Solicitante)]
+        [InlineData(Roles.JefeAreaSolicitante)]
+        [InlineData(Roles.JefeOficina)]
+        [InlineData(Roles.Finanzas)]
+        public async Task LosDemasRolesNoEntranAPorVistoBueno(string rol)
+        {
+            await using var web = new WebDePrueba(rolConSesion: rol);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Subdirector/PorVistoBueno");
+
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+            Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
+        }
+
+        [Fact]
+        public async Task UnSubdirectorAbreElHistorialConSuTabla()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.SubdirAdmin);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Subdirector/Historial");
+            var html = await respuesta.Content.ReadAsStringAsync();
+            var texto = WebUtility.HtmlDecode(html);
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            foreach (var id in new[] { "vistaHistorialSD", "franjaEjemplo", "ordenHistorial", "avisoError", "tbodyHistorial",
+                         "estadoLista", "paginacion", "paginacionTexto", "btnAnterior", "btnSiguiente", "modalDetalle", "modalDetalleTitulo",
+                         "detNumero", "detCargando", "detError", "detDatos", "detDictamen", "detExterna", "detDecisiones", "detGasto", "btnCotizacion" })
+                Assert.Contains($"id=\"{id}\"", html);
+
+            Assert.Contains("Datos de ejemplo: esta pantalla todavía no está conectada al sistema.", texto);
+            Assert.DoesNotContain("/Proxy/", html);
+            // Tres filtros; "Todas" es el predeterminado
+            Assert.Matches("data-filtro=\"\"[^>]*aria-pressed=\"true\"", html);
+            Assert.Contains("data-filtro=\"Aprobada\"", html);
+            Assert.Contains("data-filtro=\"Rechazada\"", html);
+            // La tabla se puede recorrer con teclado cuando se desborda
+            Assert.Matches("<div class=\"Sol-Tabla\"[^>]*tabindex=\"0\"[^>]*role=\"region\"|<div class=\"Sol-Tabla\"[^>]*role=\"region\"[^>]*tabindex=\"0\"", html);
+            // El único aviso de esta pantalla (la cotización) vive dentro del modal: no queda una región de avisos sin uso
+            Assert.DoesNotContain("id=\"avisoResultado\"", html);
+            Assert.Matches("<p[^>]*id=\"detAviso\"[^>]*role=\"status\"", html);
+
+            foreach (var previo in new[] { "Solicitante/aviso", "Solicitante/paginacion", "Subdirector/vistoBueno", "Subdirector/fuenteSubdirector" })
+                Assert.Matches("<script src=\"[^\"]*/js/" + previo + "\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Subdirector/Historial\\.js", html);
+        }
+
+        [Theory]
+        [InlineData(Roles.SuperAdmin)]
+        [InlineData(Roles.Tecnico)]
+        [InlineData(Roles.JefeEjecutor)]
+        [InlineData(Roles.Solicitante)]
+        [InlineData(Roles.JefeAreaSolicitante)]
+        [InlineData(Roles.JefeOficina)]
+        [InlineData(Roles.Finanzas)]
+        public async Task LosDemasRolesNoEntranAlHistorialDelSubdirector(string rol)
+        {
+            await using var web = new WebDePrueba(rolConSesion: rol);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Subdirector/Historial");
+
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+            Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
+        }
     }
 }

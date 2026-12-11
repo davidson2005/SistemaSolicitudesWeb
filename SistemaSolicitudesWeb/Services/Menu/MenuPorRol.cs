@@ -43,6 +43,12 @@ namespace SistemaSolicitudesWeb.Services.Menu
             new("Terminadas", "bi-check2-circle", "JefeOficina", "Terminadas")
         };
 
+        private static readonly OpcionMenu[] OpcionesSubdirector =
+        {
+            new("Por dar visto bueno", "bi-inbox", "Subdirector", "PorVistoBueno"),
+            new("Historial", "bi-clock-history", "Subdirector", "Historial")
+        };
+
         private static readonly OpcionMenu[] OpcionesTecnico =
         {
             new("Mis órdenes", "bi-wrench-adjustable", "Tecnico", "MisOrdenes"),
@@ -63,6 +69,7 @@ namespace SistemaSolicitudesWeb.Services.Menu
                 Roles.JefeAreaSolicitante => new MenuRol(OpcionesJefeArea.Append(CambiarContrasena).ToArray(), Buscador: false),
                 Roles.JefeOficina => new MenuRol(OpcionesJefeOficina.Append(CambiarContrasena).ToArray(), Buscador: false),
                 Roles.Tecnico => new MenuRol(OpcionesTecnico.Append(CambiarContrasena).ToArray(), Buscador: false),
+                Roles.SubdirAdmin => new MenuRol(OpcionesSubdirector.Append(CambiarContrasena).ToArray(), Buscador: false),
                 _ => new MenuRol(new[] { CambiarContrasena }, Buscador: false)
             };
         }
