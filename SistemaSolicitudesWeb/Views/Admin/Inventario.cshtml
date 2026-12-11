@@ -1,0 +1,311 @@
+@{
+    ViewData["Title"] = "Inventario";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Inventario/Inventario.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaInventario">
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Inventario</h2>
+            <p class="text-muted m-0">Herramientas y materiales del almacén: cuántos hay, quién los tiene y qué falta comprar.</p>
+        </div>
+    </div>
+
+    <!-- Vista sin conectar (decisión de David, 2026-12-10): los datos salen de js/Inventario/fuenteInventario.js -->
+    <p class="alert alert-warning m-0 Inv-Muestra">
+        <i class="bi bi-cone-striped" aria-hidden="true"></i>
+        Vista de muestra: los cambios no se guardan. Los datos son de ejemplo y vuelven a como estaban al recargar la página o al salir de esta pantalla.
+    </p>
+
+    <div class="alert alert-danger d-none" id="avisoError" role="alert"></div>
+    <!-- Visible y vacío desde el inicio: los lectores de pantalla solo anuncian lo que cambia dentro de una región ya presente -->
+    <div id="avisoResultado" role="status"></div>
+
+    <!-- Resumen de un vistazo. Las tres primeras son botones: llevan a la lista filtrada -->
+    <section class="Inv-Tarjetas" aria-label="Resumen del inventario">
+        <button type="button" class="Inv-Tarjeta Inv-Alerta" id="tarjetaPorAgotarse">
+            <span class="Inv-Numero" id="numPorAgotarse">0</span>
+            <span class="Inv-Etiqueta">Materiales por agotarse</span>
+        </button>
+        <button type="button" class="Inv-Tarjeta Inv-Peligro" id="tarjetaAgotados">
+            <span class="Inv-Numero" id="numAgotados">0</span>
+            <span class="Inv-Etiqueta">Materiales agotados</span>
+        </button>
+        <button type="button" class="Inv-Tarjeta" id="tarjetaPrestadas">
+            <span class="Inv-Numero" id="numPrestadas">0</span>
+            <span class="Inv-Etiqueta">Piezas prestadas a técnicos</span>
+        </button>
+        <div class="Inv-Tarjeta Inv-Informativa">
+            <span class="Inv-Numero" id="numValor">$0.00</span>
+            <span class="Inv-Etiqueta">Valor de reposición de las herramientas</span>
+        </div>
+    </section>
+
+    <!-- Pestañas: focusgroup mueve el foco con las flechas; se elige al activar. Estado inicial en el HTML: Herramientas -->
+    <div class="Inv-Pestanas" role="tablist" focusgroup="tablist nomemory" aria-label="Inventario">
+        <button type="button" role="tab" id="tab-herramientas" data-pestana="herramientas" aria-selected="true" focusgroupstart>Herramientas</button>
+        <button type="button" role="tab" id="tab-materiales" data-pestana="materiales" aria-selected="false">Materiales</button>
+    </div>
+
+    <div role="tabpanel" id="panelInventario" aria-labelledby="tab-herramientas">
+        <div class="Inv-Panel">
+            <div class="Inv-Barra">
+                <search class="Inv-Filtros">
+                    <label class="Inv-Buscar">
+                        <span class="visually-hidden" id="etiquetaBuscar">Buscar por nombre, marca o serie</span>
+                        <input type="search" id="buscarInventario" class="form-control" placeholder="Buscar por nombre, marca o serie"
+                               autocomplete="off" autocapitalize="none" spellcheck="false" />
+                    </label>
+                    <!-- Solo en Herramientas -->
+                    <label class="Inv-Filtro" id="campoArea">
+                        <span class="visually-hidden">Área</span>
+                        <select id="filtroArea" class="form-select"></select>
+                    </label>
+                    <label class="Inv-Filtro" id="campoEstado">
+                        <span class="visually-hidden">Estado de la herramienta</span>
+                        <select id="filtroEstado" class="form-select"></select>
+                    </label>
+                    <!-- Solo en Materiales -->
+                    <div class="Inv-Chips" id="chipsMaterial" role="group" aria-label="Estado del material" hidden>
+                        <button type="button" class="Sol-Filtro" data-estado="" aria-pressed="true">Todos</button>
+                        <button type="button" class="Sol-Filtro" data-estado="Disponible" aria-pressed="false">Disponibles</button>
+                        <button type="button" class="Sol-Filtro" data-estado="PorAgotarse" aria-pressed="false">Por agotarse</button>
+                        <button type="button" class="Sol-Filtro" data-estado="Agotado" aria-pressed="false">Agotados</button>
+                    </div>
+                </search>
+                <div class="Inv-Botones">
+                    <button type="button" class="btn btn-outline-secondary Sol-Boton" id="btnExportar">
+                        <i class="bi bi-download" aria-hidden="true"></i> <span id="textoExportar">Exportar herramientas (CSV)</span>
+                    </button>
+                    <button type="button" class="btn btn-primary Sol-Boton" id="btnAgregar">
+                        <i class="bi bi-plus-circle" aria-hidden="true"></i> <span id="textoAgregar">Agregar herramienta</span>
+                    </button>
+                </div>
+            </div>
+
+            <p class="Inv-Resumen m-0" id="resumenInventario" role="status"></p>
+            <div class="Inv-Activo" id="filtroActivo" hidden>
+                <span id="textoFiltroActivo"></span>
+                <button type="button" class="btn btn-link btn-sm p-0" id="btnQuitarFiltro">Quitar filtro</button>
+            </div>
+
+            <!-- Región del error de una acción de fila: presente y vacía; el recuadro rojo se pone dentro -->
+            <div id="errTabla" role="alert" tabindex="-1"></div>
+
+            <div class="Sol-Tabla" tabindex="0" role="region" aria-labelledby="tituloTablaInventario">
+                <table role="table">
+                    <caption id="tituloTablaInventario" class="visually-hidden">Herramientas</caption>
+                    <thead role="rowgroup"><tr role="row" id="encabezadoInventario"></tr></thead>
+                    <tbody id="cuerpoInventario" role="rowgroup"></tbody>
+                </table>
+            </div>
+            <p class="Sol-Estado text-muted" id="estadoTabla" role="status">Cargando...</p>
+        </div>
+    </div>
+
+    <!-- Alta y edición de herramienta. novalidate y sin maxlength en textos: la API mide después de recortar -->
+    <div class="modal fade" id="modalHerramienta" tabindex="-1" aria-labelledby="modalHerramientaTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+            <form class="modal-content" id="formHerramienta" novalidate>
+                <div class="modal-header">
+                    <h1 class="modal-title h5 fw-bold" id="modalHerramientaTitulo">Agregar herramienta</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body Inv-Rejilla">
+                    <div id="errHerramienta" class="Inv-Completo" role="alert" tabindex="-1"></div>
+                    <div class="Sol-Campo">
+                        <label for="hNombre">Nombre</label>
+                        <input type="text" id="hNombre" class="form-control" required autocomplete="off" aria-describedby="errHNombre" />
+                        <div class="Inv-Error" id="errHNombre"></div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="hMarca">Marca <span class="fw-normal text-muted">(opcional)</span></label>
+                        <input type="text" id="hMarca" class="form-control" autocomplete="off" aria-describedby="errHMarca" />
+                        <div class="Inv-Error" id="errHMarca"></div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="hSerie">Número de serie <span class="fw-normal text-muted">(opcional)</span></label>
+                        <small class="text-muted" id="ayudaSerie">Solo si es una pieza única (por ejemplo, un multímetro). Con serie, la herramienta es una sola pieza.</small>
+                        <input type="text" id="hSerie" class="form-control" autocomplete="off" spellcheck="false" aria-describedby="ayudaSerie errHSerie" />
+                        <div class="Inv-Error" id="errHSerie"></div>
+                    </div>
+                    <div class="Sol-Campo" id="campoCantidad">
+                        <label for="hCantidad">Piezas</label>
+                        <small class="text-muted" id="ayudaCantidad">Puede ser 0 si las piezas llegarán con una compra.</small>
+                        <input type="number" id="hCantidad" class="form-control" min="0" max="100000" step="1" inputmode="numeric" aria-describedby="ayudaCantidad errHCantidad" />
+                        <div class="Inv-Error" id="errHCantidad"></div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="hValor">Valor de reposición (pesos, por pieza)</label>
+                        <input type="number" id="hValor" class="form-control" min="0" step="0.01" inputmode="decimal" aria-describedby="errHValor" />
+                        <div class="Inv-Error" id="errHValor"></div>
+                    </div>
+                    <div class="Sol-Campo" id="campoFecha">
+                        <label for="hFecha">Fecha de adquisición</label>
+                        <input id="hFecha" type="date" class="form-control" aria-describedby="errHFecha" />
+                        <div class="Inv-Error" id="errHFecha"></div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="hCondicion">Condición</label>
+                        <select id="hCondicion" class="form-select" aria-describedby="errHCondicion"></select>
+                        <div class="Inv-Error" id="errHCondicion"></div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="hEstado">Estado</label>
+                        <select id="hEstado" class="form-select" aria-describedby="errHEstado"></select>
+                        <div class="Inv-Error" id="errHEstado"></div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="hArea">Área</label>
+                        <select id="hArea" class="form-select" aria-describedby="errHArea"></select>
+                        <div class="Inv-Error" id="errHArea"></div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="hCategoria">Categoría <span class="fw-normal text-muted">(opcional)</span></label>
+                        <select id="hCategoria" class="form-select" aria-describedby="errHCategoria"></select>
+                        <div class="Inv-Error" id="errHCategoria"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary Sol-Boton" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary Sol-Boton" id="btnGuardarHerramienta">Agregar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Altas y bajas de piezas -->
+    <div class="modal fade" id="modalAjuste" tabindex="-1" aria-labelledby="modalAjusteTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" id="formAjuste" novalidate>
+                <div class="modal-header">
+                    <h1 class="modal-title h5 fw-bold" id="modalAjusteTitulo">Altas y bajas</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="errAjuste" role="alert" tabindex="-1"></div>
+                    <p class="mb-3" id="piezasActuales"></p>
+                    <fieldset class="Sol-Campo">
+                        <legend>Movimiento</legend>
+                        <div class="Inv-Opciones">
+                            <label class="Sol-Opcion" id="opcionAlta"><input type="radio" name="tipoAjuste" value="Entrada" class="form-check-input" /> Alta (llegaron piezas)</label>
+                            <label class="Sol-Opcion"><input type="radio" name="tipoAjuste" value="Salida" class="form-check-input" /> Baja (se dañaron o perdieron)</label>
+                        </div>
+                        <p class="text-muted small m-0" id="notaSerie" hidden>Tiene número de serie: es una sola pieza y no admite altas. Si llegó otra, da de alta otra herramienta.</p>
+                    </fieldset>
+                    <div class="Sol-Campo">
+                        <label for="ajCantidad">Cantidad</label>
+                        <input type="number" id="ajCantidad" class="form-control" min="1" step="1" inputmode="numeric" aria-describedby="piezasActuales errAjCantidad" />
+                        <div class="Inv-Error" id="errAjCantidad"></div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="ajMotivo">Motivo</label>
+                        <small class="text-muted" id="ayudaMotivo">Queda en la bitácora. Hasta 200 caracteres.</small>
+                        <textarea id="ajMotivo" class="form-control" rows="2" aria-describedby="ayudaMotivo errAjMotivo"></textarea>
+                        <div class="Inv-Error" id="errAjMotivo"></div>
+                    </div>
+                    <p class="Inv-Previa m-0" id="previaAjuste" role="status"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary Sol-Boton" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary Sol-Boton" id="btnGuardarAjuste">Registrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Alta y edición de material -->
+    <div class="modal fade" id="modalMaterial" tabindex="-1" aria-labelledby="modalMaterialTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <form class="modal-content" id="formMaterial" novalidate>
+                <div class="modal-header">
+                    <h1 class="modal-title h5 fw-bold" id="modalMaterialTitulo">Agregar material</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="errMaterial" role="alert" tabindex="-1"></div>
+                    <div class="Sol-Campo" id="campoCodigo">
+                        <label for="mCodigo">Código (número de artículo)</label>
+                        <small class="text-muted" id="ayudaCodigo">No se puede cambiar después. Hasta 20 caracteres.</small>
+                        <input type="text" id="mCodigo" class="form-control" autocomplete="off" spellcheck="false" aria-describedby="ayudaCodigo errMCodigo" />
+                        <div class="Inv-Error" id="errMCodigo"></div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="mNombre">Nombre</label>
+                        <input type="text" id="mNombre" class="form-control" autocomplete="off" aria-describedby="errMNombre" />
+                        <div class="Inv-Error" id="errMNombre"></div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="mUnidad">Unidad de medida</label>
+                        <input type="text" id="mUnidad" class="form-control" autocomplete="off" list="unidadesComunes" aria-describedby="errMUnidad" />
+                        <datalist id="unidadesComunes">
+                            <option value="pieza"></option><option value="metro"></option><option value="rollo"></option><option value="litro"></option>
+                            <option value="cubeta"></option><option value="caja"></option><option value="tramo"></option><option value="kilo"></option>
+                        </datalist>
+                        <div class="Inv-Error" id="errMUnidad"></div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="mMinima">Cantidad mínima</label>
+                        <small class="text-muted" id="ayudaMinima">Con esta cantidad o menos, el material aparece "Por agotarse".</small>
+                        <input type="number" id="mMinima" class="form-control" min="0" step="1" inputmode="numeric" aria-describedby="ayudaMinima errMMinima" />
+                        <div class="Inv-Error" id="errMMinima"></div>
+                    </div>
+                    <div class="Sol-Campo" id="campoInicial">
+                        <label for="mInicial">Existencia inicial</label>
+                        <input type="number" id="mInicial" class="form-control" min="0" step="1" inputmode="numeric" aria-describedby="errMInicial" />
+                        <div class="Inv-Error" id="errMInicial"></div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="mCategoria">Categoría <span class="fw-normal text-muted">(opcional)</span></label>
+                        <select id="mCategoria" class="form-select" aria-describedby="errMCategoria"></select>
+                        <div class="Inv-Error" id="errMCategoria"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary Sol-Boton" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary Sol-Boton" id="btnGuardarMaterial">Agregar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Entrada de material -->
+    <div class="modal fade" id="modalEntrada" tabindex="-1" aria-labelledby="modalEntradaTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" id="formEntrada" novalidate>
+                <div class="modal-header">
+                    <h1 class="modal-title h5 fw-bold" id="modalEntradaTitulo">Registrar entrada</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="errEntrada" role="alert" tabindex="-1"></div>
+                    <p class="mb-3" id="existenciaActual"></p>
+                    <div class="Sol-Campo">
+                        <label for="enCantidad">Cantidad que llegó</label>
+                        <input type="number" id="enCantidad" class="form-control" min="1" step="1" inputmode="numeric" aria-describedby="existenciaActual errEnCantidad" />
+                        <div class="Inv-Error" id="errEnCantidad"></div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="enObservaciones">Observaciones <span class="fw-normal text-muted">(opcional)</span></label>
+                        <small class="text-muted" id="ayudaObservaciones">Por ejemplo, de dónde vino. Si llegó de una compra, regístrala mejor en "Compras recibidas".</small>
+                        <textarea id="enObservaciones" class="form-control" rows="2" aria-describedby="ayudaObservaciones errEnObservaciones"></textarea>
+                        <div class="Inv-Error" id="errEnObservaciones"></div>
+                    </div>
+                    <p class="Inv-Previa m-0" id="previaEntrada" role="status"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary Sol-Boton" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary Sol-Boton" id="btnGuardarEntrada">Registrar entrada</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/JefeArea/resolucion.js" asp-append-version="true"></script>
+<script src="~/js/Inventario/inventario.js" asp-append-version="true"></script>
+<script src="~/js/Inventario/fuenteInventario.js" asp-append-version="true"></script>
+<script src="~/js/Inventario/PantallaInventario.js" asp-append-version="true"></script>

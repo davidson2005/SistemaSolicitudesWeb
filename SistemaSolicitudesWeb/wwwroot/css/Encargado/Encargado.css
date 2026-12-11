@@ -1,0 +1,81 @@
+/* Jefe ejecutor (Encargado). Usa Solicitante.css, JefeArea.css y Subdirector.css (se cargan antes): Sol-*, JA-* y SD-*.
+   Navegador mínimo: Chrome o Edge actuales (focusgroup, anidado de CSS) */
+
+/* Pestañas que bajan de renglón (nunca un desplazamiento oculto) con subrayado: forma, no solo color */
+.Enc-Pestanas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    border-block-end: 1px solid #e5e7eb;
+
+    [role="tab"] {
+        position: relative;
+        min-block-size: var(--sol-objetivo);
+        padding: 0 1rem;
+        border: 0;
+        background: none;
+        color: #4b5563;
+        font-weight: 600;
+    }
+
+    [role="tab"][aria-selected="true"] {
+        color: var(--sol-azul);
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: auto 0 0;
+            border-block-end: 3px solid var(--sol-azul);
+        }
+    }
+}
+
+.Enc-Campos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 0.75rem 1rem;
+
+    .Sol-Campo { margin: 0; }
+
+    &[hidden] { display: none; }
+}
+
+.Enc-Error {
+    color: #b91c1c;
+    font-size: 0.875rem;
+
+    &:empty { display: none; }
+}
+
+#errOrden:focus, #errAccion:focus {
+    outline: 2px solid var(--sol-azul);
+    outline-offset: 2px;
+}
+
+/* Bloque de una acción con texto (motivo, nota, contraseña, observaciones) */
+.Enc-Bloque {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-block-start: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+
+    &[hidden] { display: none; }
+}
+
+.Enc-Alerta {
+    padding: 0.6rem 0.8rem;
+    border-inline-start: 5px solid #b45309;
+    border-radius: 8px;
+    background: #fffbeb;
+    color: #78350f;
+
+    &[hidden] { display: none; }
+}
+
+.Enc-Lista {
+    margin: 0;
+    padding-inline-start: 1.25rem;
+}

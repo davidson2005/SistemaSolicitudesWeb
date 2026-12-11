@@ -1,0 +1,105 @@
+@* Maestro-detalle de órdenes del jefe ejecutor (Autorizaciones y Por cerrar). Lo maneja wwwroot\js\Encargado\bandeja.js.
+   ViewData["ConCierre"] = true agrega el panel del cierre (trabajo realizado, materiales y préstamos) y el campo de contraseña *@
+@{
+    var conCierre = ViewData["ConCierre"] is true;
+}
+<div class="alert alert-danger d-none" id="avisoError" role="alert" tabindex="-1"></div>
+<div id="avisoResultado" class="SD-Resultado" role="status"></div>
+
+<div class="JA-Maestro" role="@(ViewData["ConPestanas"] is true ? "tabpanel" : null)" id="panelBandeja" aria-labelledby="@ViewData["PestanaInicial"]">
+    <div class="JA-Cuerpo">
+        <section class="JA-Lista Sol-Tarjeta" aria-label="Órdenes">
+            <p class="Sol-Estado text-muted" id="estadoLista" tabindex="-1">Cargando órdenes...</p>
+            <ul class="JA-Items" id="listaOrdenes"></ul>
+        </section>
+
+        <section class="JA-Detalle Sol-Tarjeta" aria-labelledby="detTitulo">
+            <button type="button" class="btn btn-outline-secondary Sol-Boton JA-Volver" id="btnVolverLista">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a la lista
+            </button>
+            <p class="text-muted m-0" id="detalleVacio" tabindex="-1">Elige una orden de la lista para verla.</p>
+            <p class="text-muted m-0 d-none" id="detCargando" role="status">Cargando la orden...</p>
+
+            <div class="d-none" id="detalleContenido">
+                <h3 class="h5 fw-bold" id="detTitulo" tabindex="-1">
+                    Orden <span id="detNumero"></span>
+                    <span class="SD-Urgente d-none" id="detUrgente">Urgente</span>
+                </h3>
+                <dl class="Sol-Detalle">
+                    <dt>Folio</dt><dd id="detFolio"></dd>
+                    <dt>Pidió</dt><dd id="detSolicitante"></dd>
+                    <dt>Área</dt><dd id="detArea"></dd>
+                    <dt>Lugar</dt><dd id="detLugar"></dd>
+                    <dt>Qué falla</dt><dd id="detDescripcion" class="SD-Texto"></dd>
+                    <dt>Servicio</dt><dd id="detServicio"></dd>
+                    <dt>Trabajo a realizar</dt><dd id="detTrabajo" class="SD-Texto"></dd>
+                    <dt>Quién lo hace</dt><dd id="detResponsable"></dd>
+                </dl>
+
+                @if (conCierre)
+                {
+                    <section class="SD-Panel" id="panelCierre" aria-labelledby="tituloCierre">
+                        <h4 class="h6 fw-bold" id="tituloCierre">Lo que hizo el técnico</h4>
+                        <p class="m-0 SD-Texto" id="cieRealizado"></p>
+                        <h5 class="h6 fw-bold mt-2">Materiales usados</h5>
+                        <ul class="Enc-Lista" id="cieMateriales"></ul>
+                        <h5 class="h6 fw-bold mt-2">Herramientas prestadas</h5>
+                        <ul class="Enc-Lista" id="ciePrestamos"></ul>
+                        <p class="Enc-Alerta mt-2" id="cieAlerta" hidden></p>
+                    </section>
+                }
+
+                <section class="SD-Panel d-none" id="panelDictamen" aria-labelledby="tituloDictamen">
+                    <h4 class="h6 fw-bold" id="tituloDictamen">Dictamen del técnico</h4>
+                    <dl class="Sol-Detalle">
+                        <dt>Técnico</dt><dd id="dicTecnico"></dd>
+                        <dt>Fecha</dt><dd id="dicFecha"></dd>
+                        <dt>Diagnóstico</dt><dd id="dicDescripcion" class="SD-Texto"></dd>
+                        <dt>Costo estimado</dt><dd id="dicCosto" class="fw-bold"></dd>
+                        <dt>Refacciones</dt><dd id="dicRefacciones" class="SD-Texto"></dd>
+                    </dl>
+                </section>
+
+                <section class="SD-Panel d-none" id="panelExterna" aria-labelledby="tituloExterna">
+                    <h4 class="h6 fw-bold" id="tituloExterna">Trabajo externo</h4>
+                    <p class="m-0">Lo hace <strong id="extProveedor" class="SD-Texto"></strong>.</p>
+                </section>
+
+                <section class="SD-Panel d-none" id="panelDecisiones" aria-labelledby="tituloDecisiones">
+                    <h4 class="h6 fw-bold" id="tituloDecisiones">Decisiones de la autorización</h4>
+                    <ul class="SD-Decisiones" id="listaDecisiones"></ul>
+                </section>
+
+                <!-- Los botones los pone el script según la pestaña -->
+                <div class="Sol-Acciones SD-Acciones" id="accionesOrden"></div>
+
+                <!-- Bloque de la acción con texto (o contraseña). El botón que confirma va debajo del campo, lejos del que lo abrió -->
+                <div class="Enc-Bloque" id="bloqueAccion" hidden>
+                    <form id="formAccion" class="d-flex flex-column gap-2" novalidate>
+                        <div id="errAccion" role="alert" tabindex="-1"></div>
+                        <div class="Sol-Campo" id="campoTexto">
+                            <label for="textoAccion" id="etiquetaAccion"></label>
+                            <textarea id="textoAccion" class="form-control" rows="3" aria-describedby="ayudaAccion contadorAccion errTextoAccion"></textarea>
+                            <small class="text-muted" id="ayudaAccion"></small>
+                            <small class="text-muted" id="contadorAccion" aria-live="off"></small>
+                            <div class="Enc-Error" id="errTextoAccion"></div>
+                        </div>
+                        @if (conCierre)
+                        {
+                            <div class="Sol-Campo" id="campoClave" hidden>
+                                <label for="claveAccion">Tu contraseña</label>
+                                <input type="password" id="claveAccion" class="form-control" autocomplete="current-password" aria-describedby="ayudaClave errClaveAccion" />
+                                <small class="text-muted" id="ayudaClave">Cerrar una orden pide otra vez tu contraseña. En esta vista de muestra tu contraseña no se revisa ni se guarda: el campo se vacía al terminar.</small>
+                                <div class="Enc-Error" id="errClaveAccion"></div>
+                            </div>
+                        }
+                        <div class="Sol-Acciones">
+                            <button type="submit" class="btn btn-primary Sol-Boton" id="btnConfirmarAccion">Confirmar</button>
+                            <button type="button" class="btn btn-outline-secondary Sol-Boton" id="btnVolverAccion">No, volver</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>

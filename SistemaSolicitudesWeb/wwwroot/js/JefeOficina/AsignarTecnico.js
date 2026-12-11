@@ -245,7 +245,7 @@
         $('detalleVacio').classList.remove('d-none');
         $('detalleVacio').textContent = ordenes.length
             ? 'Elige una orden de la lista para verla.'
-            : 'Cuando mantenimiento genere una orden para tu oficina, aparecerá aquí.';
+            : 'Cuando mantenimiento genere una orden por asignar, aparecerá aquí.';
     }
 
     function marcarTecnico(tecnicoId) {

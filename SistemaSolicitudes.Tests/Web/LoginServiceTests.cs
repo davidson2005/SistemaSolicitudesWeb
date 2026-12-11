@@ -68,11 +68,11 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal("jwt-de-prueba", autenticacion.Firmada.FindFirst("JWToken")!.Value);
         }
 
-        // Un rol sin pantalla se rechaza antes de firmar la cookie
+        // Un rol sin pantalla (hoy, uno que la Web no conoce: los 8 tienen pantalla) se rechaza antes de firmar la cookie
         [Fact]
         public async Task UnRolSinPantallaNoInicia()
         {
-            var (servicio, _, autenticacion) = Crear(Respuesta(temporal: false, rol: "FINANZAS"));
+            var (servicio, _, autenticacion) = Crear(Respuesta(temporal: false, rol: "ALMACENISTA"));
 
             var resultado = await servicio.IniciarSesionAsync("ana@campeche.tecnm.mx", "Secreta123");
 

@@ -286,6 +286,181 @@ namespace SistemaSolicitudes.Tests.Web
         }
 
         [Fact]
+        public async Task UnSuperAdminAbreBitacora()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.SuperAdmin);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Admin/Bitacora");
+            var html = await respuesta.Content.ReadAsStringAsync();
+            var texto = WebUtility.HtmlDecode(html);
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            Assert.Contains("Vista de muestra", texto);
+            Assert.DoesNotContain("/Proxy/", html);
+            Assert.Contains("<search", html);
+            foreach (var id in new[] { "fDesde", "fHasta" })
+                Assert.Matches("<input[^>]*id=\"" + id + "\"[^>]*type=\"date\"", html);
+            // Regiones presentes y vacías; las que reciben el foco con tabindex
+            foreach (var id in new[] { "errFiltros", "errPurga" })
+            {
+                var region = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"" + id + "\"[^>]*>").Value;
+                Assert.Contains("role=\"alert\"", region);
+                Assert.Contains("tabindex=\"-1\"", region);
+            }
+            Assert.Matches("<div[^>]*id=\"avisoResultado\"[^>]*role=\"status\"", html);
+            // La purga explica qué borra, exige motivo y confirmación, y el motivo no lleva maxlength (la API recorta)
+            Assert.Contains("más de 2 años", texto);
+            Assert.Matches("<input[^>]*type=\"checkbox\"[^>]*id=\"pEntiendo\"", html);
+            Assert.DoesNotMatch("<textarea[^>]*id=\"pMotivo\"[^>]*maxlength", html);
+            foreach (var previo in new[] { "Bitacora/bitacora", "Bitacora/fuenteBitacora", "JefeArea/resolucion", "Solicitante/aviso" })
+                Assert.Matches("<script src=\"[^\"]*/js/" + previo + "\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Bitacora/PantallaBitacora\\.js", html);
+        }
+
+        [Fact]
+        public async Task UnSuperAdminAbreReportes()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.SuperAdmin);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Admin/Reportes");
+            var html = await respuesta.Content.ReadAsStringAsync();
+            var texto = WebUtility.HtmlDecode(html);
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            Assert.Contains("Vista de muestra", texto);
+            Assert.DoesNotContain("/Proxy/", html);
+            // Tres reportes en pestañas
+            foreach (var tipo in new[] { "ordenes", "prestamos", "materiales" })
+                Assert.Matches("<button[^>]*role=\"tab\"[^>]*data-tipo=\"" + tipo + "\"", html);
+            foreach (var id in new[] { "fDesde", "fHasta" })
+                Assert.Matches("<input[^>]*id=\"" + id + "\"[^>]*type=\"date\"", html);
+            // Regiones presentes y vacías; el error recibe el foco
+            var error = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"errFiltros\"[^>]*>").Value;
+            Assert.Contains("role=\"alert\"", error);
+            Assert.Contains("tabindex=\"-1\"", error);
+            Assert.Matches("<[^>]*id=\"estadoReporte\"[^>]*role=\"status\"", html);
+            // El PDF espera a la API y lo dice
+            Assert.Contains("Se activa al conectar con la API", texto);
+            foreach (var previo in new[] { "Reportes/reportes", "Reportes/fuenteReportes", "Solicitante/aviso" })
+                Assert.Matches("<script src=\"[^\"]*/js/" + previo + "\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Reportes/PantallaReportes\\.js", html);
+        }
+
+        [Fact]
+        public async Task UnSuperAdminAbreCompras()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.SuperAdmin);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Admin/Compras");
+            var html = await respuesta.Content.ReadAsStringAsync();
+            var texto = WebUtility.HtmlDecode(html);
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            Assert.Contains("Vista de muestra: los cambios no se guardan.", texto);
+            Assert.DoesNotContain("/Proxy/", html);
+            Assert.Contains("<search", html);
+            // Filtros y fecha de recepción con selector de fecha
+            foreach (var id in new[] { "filtroDesde", "filtroHasta", "cFecha" })
+                Assert.Matches("<input[^>]*id=\"" + id + "\"[^>]*type=\"date\"", html);
+            // Regiones presentes y vacías; las que reciben el foco con tabindex; el total en vivo se anuncia
+            var avisoResultado = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"avisoResultado\"[^>]*>").Value;
+            Assert.Contains("role=\"status\"", avisoResultado);
+            foreach (var id in new[] { "errCompra", "errPartidas" })
+            {
+                var region = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"" + id + "\"[^>]*>").Value;
+                Assert.Contains("role=\"alert\"", region);
+                Assert.Contains("tabindex=\"-1\"", region);
+            }
+            Assert.Matches("<[^>]*id=\"totalCompra\"[^>]*role=\"status\"", html);
+            // Las compras no se editan ni se borran (la API no lo permite): la pantalla lo dice
+            Assert.Contains("no se pueden editar ni borrar", texto);
+            foreach (var id in new[] { "cProveedor", "cFactura", "cOrdenCompra", "cObservaciones" })
+                Assert.DoesNotMatch("<(input|textarea)[^>]*id=\"" + id + "\"[^>]*maxlength", html);
+            foreach (var previo in new[] { "Compras/compras", "Compras/fuenteCompras", "JefeArea/resolucion", "Solicitante/aviso" })
+                Assert.Matches("<script src=\"[^\"]*/js/" + previo + "\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Compras/PantallaCompras\\.js", html);
+        }
+
+        [Fact]
+        public async Task UnSuperAdminAbreInventario()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.SuperAdmin);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Admin/Inventario");
+            var html = await respuesta.Content.ReadAsStringAsync();
+            var texto = WebUtility.HtmlDecode(html);
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            Assert.Contains("Vista de muestra: los cambios no se guardan.", texto);
+            Assert.DoesNotContain("/Proxy/", html);
+            // Pestañas Herramientas y Materiales con el estado inicial en el HTML
+            Assert.Matches("<div[^>]*role=\"tablist\"[^>]*focusgroup=\"tablist nomemory\"", html);
+            Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(html, "role=\"tab\"").Count);
+            Assert.Matches("<button[^>]*id=\"tab-herramientas\"[^>]*aria-selected=\"true\"", html);
+            // Tarjetas de resumen: son botones (filtran al hacer clic) y su número se anuncia
+            foreach (var id in new[] { "tarjetaPorAgotarse", "tarjetaAgotados", "tarjetaPrestadas" })
+                Assert.Matches("<button[^>]*id=\"" + id + "\"", html);
+            Assert.Contains("<search", html);
+            // Regiones presentes y vacías desde el inicio; las que reciben el foco llevan tabindex
+            var avisoResultado = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"avisoResultado\"[^>]*>").Value;
+            Assert.Contains("role=\"status\"", avisoResultado);
+            Assert.DoesNotContain("d-none", avisoResultado);
+            foreach (var id in new[] { "errTabla", "errHerramienta", "errAjuste", "errMaterial", "errEntrada" })
+            {
+                var region = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"" + id + "\"[^>]*>").Value;
+                Assert.Contains("role=\"alert\"", region);
+                Assert.Contains("tabindex=\"-1\"", region);
+            }
+            // Fecha de adquisición con selector de fecha; sin maxlength donde la API recorta
+            Assert.Matches("<input[^>]*id=\"hFecha\"[^>]*type=\"date\"", html);
+            foreach (var id in new[] { "hNombre", "hMarca", "hSerie", "mCodigo", "mNombre", "mUnidad", "ajMotivo", "enObservaciones" })
+                Assert.DoesNotMatch("<(input|textarea)[^>]*id=\"" + id + "\"[^>]*maxlength", html);
+            Assert.Contains("id=\"btnExportar\"", html);
+            foreach (var previo in new[] { "Inventario/inventario", "Inventario/fuenteInventario", "JefeArea/resolucion", "Solicitante/aviso" })
+                Assert.Matches("<script src=\"[^\"]*/js/" + previo + "\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Inventario/PantallaInventario\\.js", html);
+        }
+
+        [Fact]
+        public async Task UnSuperAdminAbreAreas()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.SuperAdmin);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Admin/Areas");
+            var html = await respuesta.Content.ReadAsStringAsync();
+            var texto = WebUtility.HtmlDecode(html);
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            // Vista sin conectar (decisión de David): lo dice a la vista y no llama al proxy
+            Assert.Contains("Vista de muestra: los cambios no se guardan.", texto);
+            Assert.DoesNotContain("/Proxy/", html);
+            Assert.Contains("<search", html);
+            Assert.Contains("<caption", html);
+            // Regiones presentes y vacías desde el inicio; las que reciben el foco llevan tabindex
+            var avisoResultado = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"avisoResultado\"[^>]*>").Value;
+            Assert.Contains("role=\"status\"", avisoResultado);
+            Assert.DoesNotContain("d-none", avisoResultado);
+            foreach (var id in new[] { "errTabla", "errArea", "errJefe" })
+            {
+                var region = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"" + id + "\"[^>]*>").Value;
+                Assert.Contains("role=\"alert\"", region);
+                Assert.Contains("tabindex=\"-1\"", region);
+                Assert.DoesNotContain("d-none", region);
+            }
+            // El jefe se elige con radios agrupados y nombrados; la ayuda describe el grupo
+            Assert.Matches("<form[^>]*id=\"formJefe\"[\\s\\S]*?<fieldset[^>]*aria-describedby=\"ayudaJefe[\\s\\S]*?<legend", html);
+            // El aviso del rol es una región viva presente desde el inicio (si apareciera con hidden, no se anunciaría)
+            Assert.Matches("<div[^>]*id=\"avisoRol\"[^>]*role=\"status\"", html);
+            // El atajo cuenta las áreas sin quien apruebe (el jefe de un área superior también aprueba), no las "sin jefe"
+            Assert.Contains("Sin quien apruebe", texto);
+            Assert.DoesNotMatch("<input[^>]*id=\"aNombre\"[^>]*maxlength", html);
+            // Lógica pura, fuente de ejemplo y ayudas antes del script de la pantalla (que no se llama Areas.js: chocaría en Windows)
+            foreach (var previo in new[] { "Areas/areas", "Areas/fuenteAreas", "JefeArea/resolucion", "Solicitante/aviso" })
+                Assert.Matches("<script src=\"[^\"]*/js/" + previo + "\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Areas/PantallaAreas\\.js", html);
+        }
+
+        [Fact]
         public async Task UnSuperAdminAbreCatalogos()
         {
             await using var web = new WebDePrueba(rolConSesion: Roles.SuperAdmin);
@@ -383,6 +558,11 @@ namespace SistemaSolicitudes.Tests.Web
         [InlineData("/Admin/Ordenes")]
         [InlineData("/Admin/Usuarios")]
         [InlineData("/Admin/Catalogos")]
+        [InlineData("/Admin/Areas")]
+        [InlineData("/Admin/Inventario")]
+        [InlineData("/Admin/Compras")]
+        [InlineData("/Admin/Reportes")]
+        [InlineData("/Admin/Bitacora")]
         public async Task UnSolicitanteNoEntraALasPantallasDeAdmin(string ruta)
         {
             await using var web = new WebDePrueba(rolConSesion: Roles.Solicitante);
@@ -1015,6 +1195,274 @@ namespace SistemaSolicitudes.Tests.Web
             using var cliente = web.Cliente();
 
             using var respuesta = await cliente.GetAsync("/Subdirector/PorVistoBueno");
+
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+            Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
+        }
+
+        [Fact]
+        public async Task ElJefeEjecutorAbrePorAceptarConSusControles()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.JefeEjecutor);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Encargado/PorAceptar");
+            var html = await respuesta.Content.ReadAsStringAsync();
+            var texto = WebUtility.HtmlDecode(html);
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            foreach (var id in new[] { "vistaPorAceptar", "franjaEjemplo", "avisoError", "avisoResultado", "tab-porAceptar", "tab-sinOrden", "listaSolicitudes",
+                         "estadoLista", "detalleVacio", "detalleContenido", "detTitulo", "btnAceptar", "btnRechazar", "btnNoRechazar", "bloqueRechazo",
+                         "formRechazo", "motivo", "btnCrearOrden", "modalOrden", "formOrden", "oServicio", "oTrabajo", "oGestion", "campoPrograma",
+                         "oPrograma", "oPrioridad", "oTecnico", "campoTecnico", "campoProveedor", "oProveedor", "oContacto", "errOrden", "btnGuardarOrden" })
+                Assert.Contains($"id=\"{id}\"", html);
+
+            Assert.Contains("Datos de ejemplo: esta pantalla todavía no está conectada al sistema.", texto);
+            Assert.DoesNotContain("/Proxy/", html);
+            Assert.Matches("<form[^>]*id=\"formOrden\"[^>]*novalidate", html);
+            foreach (var id in new[] { "oTrabajo", "oProveedor", "oContacto", "motivo" })
+                Assert.DoesNotMatch("<(input|textarea)[^>]*id=\"" + id + "\"[^>]*maxlength", html);
+            var error = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"errOrden\"[^>]*>").Value;
+            Assert.Contains("role=\"alert\"", error);
+            Assert.Contains("tabindex=\"-1\"", error);
+            foreach (var previo in new[] { "Solicitante/aviso", "JefeArea/resolucion", "Subdirector/vistoBueno", "Subdirector/fuenteSubdirector", "Encargado/encargado", "Encargado/fuenteEncargado" })
+                Assert.Matches("<script src=\"[^\"]*/js/" + previo + "\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Encargado/PorAceptar\\.js", html);
+        }
+
+        [Theory]
+        [InlineData("/Encargado/Autorizaciones", "vistaAutorizaciones", "Encargado/Autorizaciones")]
+        [InlineData("/Encargado/PorCerrar", "vistaPorCerrar", "Encargado/PorCerrar")]
+        public async Task ElJefeEjecutorAbreSusBandejasDeOrdenes(string ruta, string raiz, string script)
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.JefeEjecutor);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync(ruta);
+            var html = await respuesta.Content.ReadAsStringAsync();
+            var texto = WebUtility.HtmlDecode(html);
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            foreach (var id in new[] { raiz, "franjaEjemplo", "resumenPendientes", "avisoError", "avisoResultado", "listaOrdenes", "estadoLista",
+                         "btnVolverLista", "detalleVacio", "detCargando", "detalleContenido", "detTitulo", "panelDictamen", "panelExterna",
+                         "panelDecisiones", "accionesOrden", "bloqueAccion", "formAccion", "etiquetaAccion", "textoAccion", "errAccion",
+                         "btnConfirmarAccion", "btnVolverAccion" })
+                Assert.Contains($"id=\"{id}\"", html);
+            Assert.Contains("Datos de ejemplo: esta pantalla todavía no está conectada al sistema.", texto);
+            Assert.DoesNotContain("/Proxy/", html);
+            Assert.Matches("<form[^>]*id=\"formAccion\"[^>]*novalidate", html);
+            Assert.DoesNotMatch("<textarea[^>]*id=\"textoAccion\"[^>]*maxlength", html);
+            var error = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"errAccion\"[^>]*>").Value;
+            Assert.Contains("role=\"alert\"", error);
+            Assert.Contains("tabindex=\"-1\"", error);
+            foreach (var previo in new[] { "Solicitante/aviso", "JefeArea/resolucion", "Subdirector/vistoBueno", "Subdirector/fuenteSubdirector", "Encargado/encargado", "Encargado/fuenteEncargado", "Encargado/bandeja" })
+                Assert.Matches("<script src=\"[^\"]*/js/" + previo + "\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/" + script + "\\.js", html);
+        }
+
+        [Fact]
+        public async Task PorCerrarPideLaContrasenaSinGuardarlaYLoDice()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.JefeEjecutor);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Encargado/PorCerrar");
+            var html = await respuesta.Content.ReadAsStringAsync();
+            var texto = WebUtility.HtmlDecode(html);
+
+            // Campo de contraseña de verdad, sin valor precargado, y el aviso de que en la muestra no se revisa ni se guarda
+            Assert.Matches("<input(?=[^>]*id=\"claveAccion\")(?=[^>]*type=\"password\")[^>]*autocomplete=\"current-password\"", html);
+            Assert.DoesNotMatch("<input[^>]*id=\"claveAccion\"[^>]*value=", html);
+            Assert.Contains("tu contraseña no se revisa ni se guarda", texto);
+            foreach (var id in new[] { "panelCierre", "cieRealizado", "cieMateriales", "ciePrestamos", "cieAlerta" })
+                Assert.Contains($"id=\"{id}\"", html);
+        }
+
+        [Fact]
+        public async Task ElJefeEjecutorAbrePrestamosConSusPestanasYSuModal()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.JefeEjecutor);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Encargado/Prestamos");
+            var html = await respuesta.Content.ReadAsStringAsync();
+            var texto = WebUtility.HtmlDecode(html);
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            foreach (var id in new[] { "vistaPrestamos", "franjaEjemplo", "avisoError", "avisoResultado", "resumenPrestamos", "cuerpoPrestamos", "estadoTabla",
+                         "modalPrestamo", "formPrestamo", "modalPrestamoTitulo", "pResumen", "campoCondicion", "pCondicion", "pTexto", "pEtiqueta",
+                         "pMonto", "errPrestamo", "errPTexto", "btnConfirmarPrestamo" })
+                Assert.Contains($"id=\"{id}\"", html);
+            foreach (var pestana in new[] { "Solicitada", "Prestada", "Perdida" })
+                Assert.Matches("<button[^>]*role=\"tab\"[^>]*data-estado=\"" + pestana + "\"", html);
+            Assert.Contains("Datos de ejemplo: esta pantalla todavía no está conectada al sistema.", texto);
+            Assert.DoesNotContain("/Proxy/", html);
+            Assert.Matches("<form[^>]*id=\"formPrestamo\"[^>]*novalidate", html);
+            Assert.DoesNotMatch("<textarea[^>]*id=\"pTexto\"[^>]*maxlength", html);
+            var error = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"errPrestamo\"[^>]*>").Value;
+            Assert.Contains("role=\"alert\"", error);
+            Assert.Contains("tabindex=\"-1\"", error);
+            foreach (var previo in new[] { "Solicitante/aviso", "JefeArea/resolucion", "Subdirector/vistoBueno", "Encargado/encargado", "Encargado/fuenteEncargado" })
+                Assert.Matches("<script src=\"[^\"]*/js/" + previo + "\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Encargado/Prestamos\\.js", html);
+        }
+
+        [Fact]
+        public async Task LasAutorizacionesTienenSusDosPestanas()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.JefeEjecutor);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Encargado/Autorizaciones");
+            var html = await respuesta.Content.ReadAsStringAsync();
+
+            Assert.Matches("<button[^>]*role=\"tab\"[^>]*data-pestana=\"porValidar\"[^>]*aria-selected=\"true\"", html);
+            Assert.Matches("<button[^>]*role=\"tab\"[^>]*data-pestana=\"rechazadas\"[^>]*aria-selected=\"false\"", html);
+        }
+
+        [Theory]
+        [InlineData("/Encargado/AsignarTecnico", "vistaAsignar")]
+        [InlineData("/Encargado/Compras", "vistaCompras")]
+        [InlineData("/Encargado/Reportes", "vistaReportes")]
+        public async Task ElJefeEjecutorAbreLasPantallasCompartidas(string ruta, string raiz)
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.JefeEjecutor);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync(ruta);
+            var html = await respuesta.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            Assert.Contains($"id=\"{raiz}\"", html);
+        }
+
+        [Theory]
+        [InlineData("/Admin/DashBoardPrincipal")]
+        [InlineData("/Admin/Usuarios")]
+        [InlineData("/Admin/Inventario")]
+        [InlineData("/Admin/Bitacora")]
+        [InlineData("/Admin/Compras")]
+        [InlineData("/JefeOficina/AsignarTecnico")]
+        [InlineData("/Finanzas/PorAutorizar")]
+        [InlineData("/Subdirector/PorVistoBueno")]
+        public async Task ElJefeEjecutorNoEntraALasPantallasDeOtrosRoles(string ruta)
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.JefeEjecutor);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync(ruta);
+
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+            Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
+        }
+
+        public static TheoryData<string, string> RolesYPantallasDelJefeEjecutor()
+        {
+            var datos = new TheoryData<string, string>();
+            foreach (var rol in new[] { Roles.SuperAdmin, Roles.Tecnico, Roles.Solicitante, Roles.JefeAreaSolicitante, Roles.JefeOficina, Roles.SubdirAdmin, Roles.Finanzas })
+                foreach (var ruta in new[] { "/Encargado/PorAceptar", "/Encargado/Autorizaciones", "/Encargado/PorCerrar", "/Encargado/Prestamos",
+                             "/Encargado/AsignarTecnico", "/Encargado/Compras", "/Encargado/Reportes" })
+                    datos.Add(rol, ruta);
+            return datos;
+        }
+
+        [Theory]
+        [MemberData(nameof(RolesYPantallasDelJefeEjecutor))]
+        public async Task LosDemasRolesNoEntranALasPantallasDelJefeEjecutor(string rol, string ruta)
+        {
+            await using var web = new WebDePrueba(rolConSesion: rol);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync(ruta);
+
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+            Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
+        }
+
+        [Fact]
+        public async Task UnoDeFinanzasAbrePorAutorizarConSusControles()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.Finanzas);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Finanzas/PorAutorizar");
+            var html = await respuesta.Content.ReadAsStringAsync();
+            var texto = WebUtility.HtmlDecode(html);
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            foreach (var id in new[] { "vistaPorAutorizar", "franjaEjemplo", "resumenPendientes", "avisoError", "avisoResultado", "listaPendientes",
+                         "estadoLista", "btnVolverLista", "detalleVacio", "detalleContenido", "detTitulo", "panelDictamen", "dicCosto", "panelExterna",
+                         "panelDecisiones", "formAutorizar", "aPartida", "aMonto", "aDiferencia", "campoMotivo", "aMotivo", "aCotizacion", "errAutorizar",
+                         "btnAutorizar", "ranuraRechazo", "btnRechazar", "btnNoRechazar", "bloqueRechazo", "formRechazo", "motivo", "btnConfirmarRechazo" })
+                Assert.Contains($"id=\"{id}\"", html);
+
+            Assert.Contains("Datos de ejemplo: esta pantalla todavía no está conectada al sistema.", texto);
+            Assert.DoesNotContain("/Proxy/", html);
+            Assert.Matches("<form[^>]*id=\"formAutorizar\"[^>]*novalidate", html);
+            // La cotización: solo PDF, JPG o PNG; la partida con teclado numérico; sin maxlength en lo que la API recorta
+            Assert.Matches("<input(?=[^>]*id=\"aCotizacion\")(?=[^>]*type=\"file\")[^>]*accept=\"[^\"]*application/pdf", html);
+            Assert.Matches("<input(?=[^>]*id=\"aPartida\")[^>]*inputmode=\"numeric\"", html);
+            Assert.DoesNotMatch("<textarea[^>]*id=\"aMotivo\"[^>]*maxlength", html);
+            var error = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"errAutorizar\"[^>]*>").Value;
+            Assert.Contains("role=\"alert\"", error);
+            Assert.Contains("tabindex=\"-1\"", error);
+
+            foreach (var previo in new[] { "Solicitante/aviso", "JefeArea/resolucion", "Subdirector/vistoBueno", "Subdirector/fuenteSubdirector", "Finanzas/autorizacionGasto", "Finanzas/fuenteFinanzas" })
+                Assert.Matches("<script src=\"[^\"]*/js/" + previo + "\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Finanzas/PorAutorizar\\.js", html);
+        }
+
+        [Fact]
+        public async Task UnoDeFinanzasAbreSuHistorial()
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.Finanzas);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync("/Finanzas/Historial");
+            var html = await respuesta.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            foreach (var id in new[] { "vistaHistorialFinanzas", "franjaEjemplo", "avisoError", "buscarPartida", "ordenHistorial", "tbodyHistorial", "estadoLista", "totalAutorizado" })
+                Assert.Contains($"id=\"{id}\"", html);
+            Assert.Matches("data-filtro=\"\"[^>]*aria-pressed=\"true\"", html);
+            Assert.Contains("data-filtro=\"Aprobada\"", html);
+            Assert.Contains("data-filtro=\"Rechazada\"", html);
+            Assert.DoesNotContain("/Proxy/", html);
+            Assert.Matches("<[^>]*id=\"totalAutorizado\"[^>]*role=\"status\"", html);
+        }
+
+        public static TheoryData<string, string> RolesYPantallasDeFinanzas()
+        {
+            var datos = new TheoryData<string, string>();
+            foreach (var rol in new[] { Roles.SuperAdmin, Roles.Tecnico, Roles.JefeEjecutor, Roles.Solicitante, Roles.JefeAreaSolicitante, Roles.JefeOficina, Roles.SubdirAdmin })
+                foreach (var ruta in new[] { "/Finanzas/PorAutorizar", "/Finanzas/Historial" })
+                    datos.Add(rol, ruta);
+            return datos;
+        }
+
+        [Theory]
+        [MemberData(nameof(RolesYPantallasDeFinanzas))]
+        public async Task LosDemasRolesNoEntranALasPantallasDeFinanzas(string rol, string ruta)
+        {
+            await using var web = new WebDePrueba(rolConSesion: rol);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync(ruta);
+
+            Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+            Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);
+        }
+
+        [Theory]
+        [InlineData("/Admin/DashBoardPrincipal")]
+        [InlineData("/Admin/Reportes")]
+        [InlineData("/Subdirector/PorVistoBueno")]
+        [InlineData("/JefeOficina/AsignarTecnico")]
+        [InlineData("/Tecnico/MisOrdenes")]
+        [InlineData("/Solicitante/MisSolicitudes")]
+        [InlineData("/JefeArea/PorAprobar")]
+        public async Task FinanzasNoEntraALasPantallasDeOtrosRoles(string ruta)
+        {
+            await using var web = new WebDePrueba(rolConSesion: Roles.Finanzas);
+            using var cliente = web.Cliente();
+
+            using var respuesta = await cliente.GetAsync(ruta);
 
             Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
             Assert.Equal("/Login/Index", respuesta.Headers.Location!.AbsolutePath);

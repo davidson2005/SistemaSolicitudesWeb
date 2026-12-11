@@ -1,0 +1,53 @@
+/* Finanzas. Usa Solicitante.css, JefeArea.css y Subdirector.css (se cargan antes): Sol-*, JA-* y SD-*.
+   Navegador mínimo: Chrome o Edge actuales (anidado de CSS) */
+
+.Fin-Autorizar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.Fin-Campos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 0.75rem 1rem;
+
+    .Sol-Campo { margin: 0; }
+}
+
+.Fin-Error {
+    color: #b91c1c;
+    font-size: 0.875rem;
+
+    &:empty { display: none; }
+}
+
+#errAutorizar:focus {
+    outline: 2px solid var(--sol-azul);
+    outline-offset: 2px;
+}
+
+.Fin-Barra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: flex-end;
+}
+
+.Fin-Buscar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+
+    input, select { min-block-size: var(--sol-objetivo); }
+}
+
+.Fin-Total {
+    font-weight: 700;
+    color: var(--sol-azul);
+}
+
+.Fin-Rechazada { color: #b91c1c; font-weight: 600; }
+.Fin-Aprobada { color: #166534; font-weight: 600; }

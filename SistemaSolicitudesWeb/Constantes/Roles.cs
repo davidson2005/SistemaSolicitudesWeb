@@ -20,7 +20,7 @@ namespace SistemaSolicitudesWeb.Constantes
 
         // Única fuente de los roles con pantalla y de a dónde entra cada uno tras el login. Para habilitar un rol,
         // crea su controlador y agrégalo aquí. Los demás se rechazan en LoginService antes de firmar la cookie
-        // (JEFE_EJECUTOR y FINANZAS siguen fuera: sus controladores no existen)
+        // (desde el 2026-12-11 los 8 roles tienen pantalla: FINANZAS y JEFE_EJECUTOR, con pantallas sin conectar)
         public static readonly IReadOnlyDictionary<string, (string Accion, string Controlador)> Destinos =
             new Dictionary<string, (string, string)>
             {
@@ -29,7 +29,9 @@ namespace SistemaSolicitudesWeb.Constantes
                 [JefeAreaSolicitante] = ("PorAprobar", "JefeArea"),
                 [JefeOficina] = ("AsignarTecnico", "JefeOficina"),
                 [Tecnico] = ("MisOrdenes", "Tecnico"),
-                [SubdirAdmin] = ("PorVistoBueno", "Subdirector")
+                [SubdirAdmin] = ("PorVistoBueno", "Subdirector"),
+                [Finanzas] = ("PorAutorizar", "Finanzas"),
+                [JefeEjecutor] = ("PorAceptar", "Encargado")
             };
 
         public static bool TienePantalla(string rol) => Destinos.ContainsKey(rol);

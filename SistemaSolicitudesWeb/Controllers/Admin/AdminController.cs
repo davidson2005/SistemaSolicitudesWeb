@@ -49,6 +49,41 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
             return VistaPantalla();
         }
 
+        // Áreas y jefes. Sin conectar por ahora: los datos salen de wwwroot/js/Areas/fuenteAreas.js
+        [HttpGet]
+        public IActionResult Areas()
+        {
+            return VistaPantalla();
+        }
+
+        // Inventario: herramientas y materiales. Sin conectar por ahora: los datos salen de wwwroot/js/Inventario/fuenteInventario.js
+        [HttpGet]
+        public IActionResult Inventario()
+        {
+            return VistaPantalla();
+        }
+
+        // Compras recibidas en el almacén. Sin conectar por ahora: los datos salen de wwwroot/js/Compras/fuenteCompras.js
+        [HttpGet]
+        public IActionResult Compras()
+        {
+            return VistaPantalla();
+        }
+
+        // Reportes de órdenes, préstamos y consumo de materiales. Sin conectar por ahora: wwwroot/js/Reportes/fuenteReportes.js
+        [HttpGet]
+        public IActionResult Reportes()
+        {
+            return VistaPantalla();
+        }
+
+        // Bitácora de auditoría y su purga. Sin conectar por ahora: wwwroot/js/Bitacora/fuenteBitacora.js
+        [HttpGet]
+        public IActionResult Bitacora()
+        {
+            return VistaPantalla();
+        }
+
         [HttpGet]
         public IActionResult Ordenes(string? folio)
         {

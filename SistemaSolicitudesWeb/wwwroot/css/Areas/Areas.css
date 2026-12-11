@@ -1,0 +1,102 @@
+/* Áreas y jefes (SUPER_ADMIN). Usa las variables y clases de Solicitante.css (se carga antes): Sol-Pagina, Sol-Tabla, Sol-Campo...
+   Navegador mínimo: Chrome o Edge actuales (anidado de CSS, container queries) */
+
+.Ar-Muestra {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+}
+
+.Ar-Barra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.Ar-Buscar {
+    flex: 1 1 20rem;
+    max-inline-size: 36rem;
+
+    label { display: block; }
+    input { inline-size: 100%; min-block-size: var(--sol-objetivo); }
+}
+
+.Ar-Resumen {
+    font-weight: 700;
+    color: var(--sol-azul);
+}
+
+/* Árbol: cada nivel se aleja 1.25rem del borde y lleva una guía a la izquierda (forma, no solo espacio) */
+/* La sangría tiene tope (8 niveles) para que un árbol muy profundo no empuje el nombre fuera de la tabla */
+.Sol-Tabla .Ar-Nombre {
+    padding-inline-start: calc(1rem + min(var(--ar-nivel, 0), 8) * 1.25rem);
+    position: relative;
+}
+
+.Sol-Tabla .Ar-Nombre:not([data-nivel="1"])::before {
+    content: "";
+    position: absolute;
+    inset-block: 0.6rem;
+    inset-inline-start: calc(0.4rem + min(var(--ar-nivel, 0), 8) * 1.25rem);
+    border-inline-start: 2px solid #d1d5db;
+}
+
+.Ar-Acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.Ar-Error {
+    color: #b91c1c;
+    font-size: 0.875rem;
+
+    &:empty { display: none; }
+}
+
+.Ar-Candidatos {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    legend { font-size: 1rem; font-weight: 700; margin-block-end: 0.25rem; }
+}
+
+#listaCandidatos {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.Ar-Candidato {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-block-size: var(--sol-objetivo);
+    padding: 0.4rem 0.75rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    cursor: pointer;
+
+    &:has(:checked) {
+        border-color: var(--sol-azul);
+        border-inline-start-width: 4px;
+        background: #f3f4f6;
+    }
+
+    input { margin: 0; flex: none; }
+}
+
+.Ar-Candidato-Texto {
+    display: flex;
+    flex-direction: column;
+}
+
+#errTabla:focus,
+#errArea:focus,
+#errJefe:focus { outline: 2px solid var(--sol-azul); outline-offset: 2px; }

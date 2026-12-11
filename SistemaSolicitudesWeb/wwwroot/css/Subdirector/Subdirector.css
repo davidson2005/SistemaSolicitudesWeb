@@ -111,17 +111,18 @@
 
 #avisoError:focus-visible { outline: 2px solid #b91c1c; outline-offset: 2px; }
 
-/* Un proveedor o una dirección sin espacios no desborda el ítem de la lista (JefeArea.css no lo parte) */
-#vistaVistoBueno .JA-Item-Meta { overflow-wrap: anywhere; }
+/* Estas reglas valen también para las pantallas de Finanzas y del jefe ejecutor, que usan el mismo maestro-detalle.
+   Un proveedor o una dirección sin espacios no desborda el ítem de la lista (JefeArea.css no lo parte) */
+:is(#vistaVistoBueno, #vistaPorAutorizar, #vistaPorAceptar, #vistaAutorizaciones, #vistaPorCerrar, #vistaPrestamos) .JA-Item-Meta { overflow-wrap: anywhere; }
 
 /* Con el menú lateral a 1280 px el maestro mide unos 880 px, por debajo de los 56rem de JefeArea.css: aquí lista y detalle
    van lado a lado desde 52rem (la lista es más angosta). Gana a las reglas de data-vista por especificidad (#id) */
 @container ja-maestro (inline-size >= 52rem) {
-    #vistaVistoBueno .JA-Cuerpo {
+    :is(#vistaVistoBueno, #vistaPorAutorizar, #vistaPorAceptar, #vistaAutorizaciones, #vistaPorCerrar, #vistaPrestamos) .JA-Cuerpo {
         grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr);
         align-items: start;
     }
 
-    #vistaVistoBueno[data-vista] :is(.JA-Lista, .JA-Detalle) { display: block; }
-    #vistaVistoBueno[data-vista] .JA-Volver { display: none; }
+    :is(#vistaVistoBueno, #vistaPorAutorizar, #vistaPorAceptar, #vistaAutorizaciones, #vistaPorCerrar, #vistaPrestamos)[data-vista] :is(.JA-Lista, .JA-Detalle) { display: block; }
+    :is(#vistaVistoBueno, #vistaPorAutorizar, #vistaPorAceptar, #vistaAutorizaciones, #vistaPorCerrar, #vistaPrestamos)[data-vista] .JA-Volver { display: none; }
 }

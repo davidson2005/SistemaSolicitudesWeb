@@ -1,0 +1,38 @@
+@{
+    ViewData["Title"] = "Autorizaciones";
+    ViewData["ConPestanas"] = true;
+    ViewData["PestanaInicial"] = "tab-porValidar";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/JefeArea/JefeArea.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Subdirector/Subdirector.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Encargado/Encargado.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaAutorizaciones" data-vista="lista">
+    <partial name="_FranjaEjemplo" />
+
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Autorizaciones</h2>
+            <p class="text-muted m-0">Primer paso del gasto: valida el dictamen y pasa al subdirector. Aquí también decides qué hacer con lo que se rechazó.</p>
+        </div>
+        <p class="JA-Resumen m-0" id="resumenPendientes" role="status">Cargando...</p>
+    </div>
+
+    <div class="Enc-Pestanas" role="tablist" focusgroup="tablist nomemory" aria-label="Autorizaciones">
+        <button type="button" role="tab" id="tab-porValidar" data-pestana="porValidar" aria-selected="true" aria-controls="panelBandeja" focusgroupstart>Por validar</button>
+        <button type="button" role="tab" id="tab-rechazadas" data-pestana="rechazadas" aria-selected="false" aria-controls="panelBandeja">Rechazadas</button>
+    </div>
+
+    <partial name="_BandejaOrdenes" />
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/JefeArea/resolucion.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/vistoBueno.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/fuenteSubdirector.js" asp-append-version="true"></script>
+<script src="~/js/Encargado/encargado.js" asp-append-version="true"></script>
+<script src="~/js/Encargado/fuenteEncargado.js" asp-append-version="true"></script>
+<script src="~/js/Encargado/bandeja.js" asp-append-version="true"></script>
+<script src="~/js/Encargado/Autorizaciones.js" asp-append-version="true"></script>

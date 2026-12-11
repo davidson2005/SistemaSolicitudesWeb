@@ -1,0 +1,169 @@
+@{
+    ViewData["Title"] = "Por aceptar";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/JefeArea/JefeArea.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Subdirector/Subdirector.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Encargado/Encargado.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaPorAceptar" data-vista="lista">
+    <partial name="_FranjaEjemplo" />
+
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Por aceptar</h2>
+            <p class="text-muted m-0">Solicitudes que ya aprobó el jefe de área. Acéptalas o recházalas, y crea la orden de las aceptadas.</p>
+        </div>
+        <p class="JA-Resumen m-0" id="resumenPendientes" role="status">Cargando...</p>
+    </div>
+
+    <div class="alert alert-danger d-none" id="avisoError" role="alert" tabindex="-1"></div>
+    <div id="avisoResultado" class="SD-Resultado" role="status"></div>
+
+    <div class="Enc-Pestanas" role="tablist" focusgroup="tablist nomemory" aria-label="Solicitudes">
+        <button type="button" role="tab" id="tab-porAceptar" data-pestana="porAceptar" aria-selected="true" aria-controls="panelSolicitudes" focusgroupstart>Por aceptar</button>
+        <button type="button" role="tab" id="tab-sinOrden" data-pestana="sinOrden" aria-selected="false" aria-controls="panelSolicitudes">Sin orden</button>
+    </div>
+
+    <div class="JA-Maestro" role="tabpanel" id="panelSolicitudes" aria-labelledby="tab-porAceptar">
+        <div class="JA-Cuerpo">
+            <section class="JA-Lista Sol-Tarjeta" aria-label="Solicitudes">
+                <p class="Sol-Estado text-muted" id="estadoLista" tabindex="-1">Cargando solicitudes...</p>
+                <ul class="JA-Items" id="listaSolicitudes"></ul>
+            </section>
+
+            <section class="JA-Detalle Sol-Tarjeta" aria-labelledby="detTitulo">
+                <button type="button" class="btn btn-outline-secondary Sol-Boton JA-Volver" id="btnVolverLista">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a la lista
+                </button>
+                <p class="text-muted m-0" id="detalleVacio" tabindex="-1">Elige una solicitud de la lista para verla.</p>
+
+                <div class="d-none" id="detalleContenido">
+                    <h3 class="h5 fw-bold" id="detTitulo" tabindex="-1">Solicitud <span id="detFolio"></span></h3>
+                    <dl class="Sol-Detalle">
+                        <dt>Pidió</dt><dd id="detSolicitante"></dd>
+                        <dt>Área</dt><dd id="detArea"></dd>
+                        <dt>Lugar</dt><dd id="detLugar"></dd>
+                        <dt>Qué falla</dt><dd id="detDescripcion" class="SD-Texto"></dd>
+                        <dt>Se pidió como</dt><dd id="detEjecucion"></dd>
+                        <dt>Fecha</dt><dd id="detFecha"></dd>
+                    </dl>
+
+                    <div class="Sol-Acciones SD-Acciones" id="accionesAceptar">
+                        <button type="button" class="btn btn-primary Sol-Boton" id="btnAceptar">Aceptar</button>
+                        <div class="Sol-Ranura" id="ranuraRechazo">
+                            <button type="button" class="btn btn-outline-danger Sol-Boton" id="btnRechazar" aria-controls="bloqueRechazo" aria-expanded="false">Rechazar</button>
+                            <button type="button" class="btn btn-outline-secondary Sol-Boton Sol-Oculto" id="btnNoRechazar" aria-controls="bloqueRechazo" aria-expanded="true">No rechazar</button>
+                        </div>
+                    </div>
+                    <div class="Sol-Acciones SD-Acciones">
+                        <button type="button" class="btn btn-primary Sol-Boton d-none" id="btnCrearOrden">Crear orden</button>
+                    </div>
+
+                    <div class="SD-Rechazo" id="bloqueRechazo" hidden>
+                        <form id="formRechazo" class="Sol-Campo" novalidate>
+                            <label for="motivo">Motivo del rechazo</label>
+                            <p class="text-muted small m-0" id="ayudaRechazo">Quien la pidió verá tu motivo.</p>
+                            <textarea id="motivo" class="form-control" rows="3" aria-describedby="ayudaRechazo contador errMotivo"></textarea>
+                            <small class="text-muted" id="contador" aria-live="off">0 de 250 caracteres</small>
+                            <div class="Enc-Error" id="errMotivo"></div>
+                            <div class="Sol-Acciones">
+                                <button type="submit" class="btn btn-danger Sol-Boton" id="btnConfirmarRechazo">Sí, rechazar la solicitud</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Crear orden. novalidate y sin maxlength: el script valida en el orden de la API (los largos del DTO miden sin recortar) -->
+    <div class="modal fade" id="modalOrden" tabindex="-1" aria-labelledby="modalOrdenTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+            <form class="modal-content" id="formOrden" novalidate>
+                <div class="modal-header">
+                    <h1 class="modal-title h5 fw-bold" id="modalOrdenTitulo">Crear orden</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="errOrden" role="alert" tabindex="-1"></div>
+                    <p class="text-muted small" id="ordenDescripcion"></p>
+                    <div class="Enc-Campos">
+                        <div class="Sol-Campo">
+                            <label for="oServicio">Tipo de servicio</label>
+                            <select id="oServicio" class="form-select" aria-describedby="errOServicio"></select>
+                            <div class="Enc-Error" id="errOServicio"></div>
+                        </div>
+                        <div class="Sol-Campo">
+                            <label for="oGestion">Tipo de mantenimiento</label>
+                            <select id="oGestion" class="form-select" aria-describedby="errOGestion"></select>
+                            <div class="Enc-Error" id="errOGestion"></div>
+                        </div>
+                        <div class="Sol-Campo" id="campoPrograma" hidden>
+                            <label for="oPrograma">Programa</label>
+                            <select id="oPrograma" class="form-select" aria-describedby="errOPrograma"></select>
+                            <div class="Enc-Error" id="errOPrograma"></div>
+                        </div>
+                        <div class="Sol-Campo">
+                            <label for="oPrioridad">Prioridad</label>
+                            <select id="oPrioridad" class="form-select" aria-describedby="errOPrioridad">
+                                <option value="Normal">Normal</option>
+                                <option value="Urgente">Urgente</option>
+                            </select>
+                            <div class="Enc-Error" id="errOPrioridad"></div>
+                        </div>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="oTrabajo">Trabajo a realizar</label>
+                        <textarea id="oTrabajo" class="form-control" rows="2" aria-describedby="contadorTrabajo errOTrabajo"></textarea>
+                        <small class="text-muted" id="contadorTrabajo" aria-live="off">0 de 200 caracteres</small>
+                        <div class="Enc-Error" id="errOTrabajo"></div>
+                    </div>
+                    <fieldset class="Sol-Campo">
+                        <legend class="fs-6 fw-bold">¿Quién lo hace?</legend>
+                        <div class="form-check form-check-inline">
+                            <input type="radio" class="form-check-input" name="oEjecucion" id="oInterno" value="Interno" aria-describedby="errOEjecucion" />
+                            <label class="form-check-label" for="oInterno">Personal del instituto (interna)</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input type="radio" class="form-check-input" name="oEjecucion" id="oExterno" value="Externo" aria-describedby="errOEjecucion" />
+                            <label class="form-check-label" for="oExterno">Un proveedor (externa)</label>
+                        </div>
+                        <div class="Enc-Error" id="errOEjecucion"></div>
+                    </fieldset>
+                    <div class="Sol-Campo" id="campoTecnico" hidden>
+                        <label for="oTecnico">Técnico <span class="fw-normal text-muted">(opcional)</span></label>
+                        <select id="oTecnico" class="form-select" aria-describedby="ayudaTecnico errOTecnico"></select>
+                        <small class="text-muted" id="ayudaTecnico">Sin técnico, la orden queda "Por asignar": la asignas después en "Asignar técnico" o lo hace el jefe de oficina.</small>
+                        <div class="Enc-Error" id="errOTecnico"></div>
+                    </div>
+                    <div class="Enc-Campos" id="campoProveedor" hidden>
+                        <div class="Sol-Campo">
+                            <label for="oProveedor">Proveedor</label>
+                            <input type="text" id="oProveedor" class="form-control" autocomplete="off" aria-describedby="errOProveedor" />
+                            <div class="Enc-Error" id="errOProveedor"></div>
+                        </div>
+                        <div class="Sol-Campo">
+                            <label for="oContacto">Teléfono o correo del proveedor</label>
+                            <input type="text" id="oContacto" class="form-control" autocomplete="off" aria-describedby="errOContacto" />
+                            <div class="Enc-Error" id="errOContacto"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary Sol-Boton" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary Sol-Boton" id="btnGuardarOrden">Crear orden</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/JefeArea/resolucion.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/vistoBueno.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/fuenteSubdirector.js" asp-append-version="true"></script>
+<script src="~/js/Encargado/encargado.js" asp-append-version="true"></script>
+<script src="~/js/Encargado/fuenteEncargado.js" asp-append-version="true"></script>
+<script src="~/js/Encargado/PorAceptar.js" asp-append-version="true"></script>

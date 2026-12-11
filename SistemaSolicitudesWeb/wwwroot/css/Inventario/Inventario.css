@@ -1,0 +1,193 @@
+/* Inventario (SUPER_ADMIN). Usa las variables y clases de Solicitante.css (se carga antes): Sol-Pagina, Sol-Tabla, Sol-Campo...
+   Navegador mínimo: Chrome o Edge actuales (focusgroup, container queries, anidado de CSS) */
+
+.Inv-Muestra {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+}
+
+/* Tarjetas de resumen: se acomodan solas según el ancho */
+.Inv-Tarjetas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 0.75rem;
+}
+
+.Inv-Tarjeta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid #e5e7eb;
+    border-inline-start: 6px solid var(--sol-azul);
+    border-radius: 12px;
+    background: #fff;
+    text-align: start;
+    color: inherit;
+}
+
+button.Inv-Tarjeta:hover { background: #f3f4f6; }
+.Inv-Alerta { border-inline-start-color: #b45309; }
+.Inv-Peligro { border-inline-start-color: #b91c1c; }
+.Inv-Informativa { border-inline-start-color: #6b7280; }
+
+.Inv-Numero {
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.Inv-Etiqueta {
+    font-size: 0.875rem;
+    color: #4b5563;
+}
+
+/* Pestañas en una sola fila con subrayado (forma, no solo color) */
+.Inv-Pestanas {
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-block-end: 1px solid #e5e7eb;
+
+    [role="tab"] {
+        flex: none;
+        position: relative;
+        min-block-size: var(--sol-objetivo);
+        padding: 0 1rem;
+        border: 0;
+        background: none;
+        color: #4b5563;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    [role="tab"][aria-selected="true"] {
+        color: var(--sol-azul);
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: auto 0 0;
+            border-block-end: 3px solid var(--sol-azul);
+        }
+    }
+}
+
+.Inv-Panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-block-start: 0.75rem;
+}
+
+.Inv-Barra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.Inv-Filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    flex: 1 1 24rem;
+}
+
+.Inv-Buscar {
+    flex: 1 1 14rem;
+
+    input { inline-size: 100%; min-block-size: var(--sol-objetivo); }
+}
+
+.Inv-Filtro {
+    flex: 0 1 13rem;
+
+    select { min-block-size: var(--sol-objetivo); }
+}
+
+.Inv-Filtro[hidden], .Inv-Chips[hidden] { display: none; }
+
+.Inv-Chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.Inv-Botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.Inv-Resumen {
+    font-weight: 700;
+    color: var(--sol-azul);
+}
+
+.Inv-Activo {
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+    font-size: 0.9rem;
+}
+
+.Inv-Activo[hidden] { display: none; }
+
+.Inv-Acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+/* El estado se dice con texto; el color solo acompaña */
+.Inv-Estado {
+    display: inline-block;
+    padding: 0 0.5rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.Inv-Estado-Disponible { color: #166534; }
+.Inv-Estado-PorAgotarse { color: #92400e; }
+.Inv-Estado-Agotado { color: #b91c1c; }
+
+.Inv-Rejilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    column-gap: 1rem;
+}
+
+.Inv-Completo { grid-column: 1 / -1; }
+.Sol-Campo[hidden] { display: none; }
+
+.Inv-Opciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.Inv-Opciones .Sol-Opcion[hidden] { display: none; }
+
+.Inv-Previa {
+    font-weight: 600;
+    color: var(--sol-azul);
+}
+
+.Inv-Error {
+    color: #b91c1c;
+    font-size: 0.875rem;
+
+    &:empty { display: none; }
+}
+
+#errTabla:focus, #errHerramienta:focus, #errAjuste:focus, #errMaterial:focus, #errEntrada:focus {
+    outline: 2px solid var(--sol-azul);
+    outline-offset: 2px;
+}

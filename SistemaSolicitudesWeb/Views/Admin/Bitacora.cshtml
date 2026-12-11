@@ -1,0 +1,137 @@
+@{
+    ViewData["Title"] = "Bitácora";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Bitacora/Bitacora.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaBitacora">
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Bitácora</h2>
+            <p class="text-muted m-0">Quién hizo qué y cuándo: solicitudes, órdenes, usuarios, inventario, compras y catálogos. Solo se agregan registros; nadie los edita.</p>
+        </div>
+        <button type="button" class="btn btn-outline-danger Sol-Boton" id="btnPurgar">
+            <i class="bi bi-trash3" aria-hidden="true"></i> Purgar lo de más de 2 años
+        </button>
+    </div>
+
+    <!-- Vista sin conectar (decisión de David, 2026-12-10): los datos salen de js/Bitacora/fuenteBitacora.js -->
+    <p class="alert alert-warning m-0 Bit-Muestra">
+        <i class="bi bi-cone-striped" aria-hidden="true"></i>
+        Vista de muestra: los registros son de ejemplo y la purga no borra nada de verdad. Todo vuelve a como estaba al recargar la página.
+    </p>
+
+    <div class="alert alert-danger d-none" id="avisoError" role="alert"></div>
+    <div id="avisoResultado" role="status"></div>
+
+    <search class="Bit-Filtros">
+        <div class="Bit-Atajos" role="group" aria-label="Periodos rápidos">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-atajo="hoy">Hoy</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-atajo="ultimos7">Últimos 7 días</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-atajo="esteMes">Este mes</button>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary align-self-start Bit-Limpiar" id="btnLimpiar">Limpiar filtros</button>
+        <div class="Bit-Campos">
+            <div class="Sol-Campo">
+                <label for="fDesde">Desde</label>
+                <input id="fDesde" type="date" class="form-control" />
+            </div>
+            <div class="Sol-Campo">
+                <label for="fHasta">Hasta</label>
+                <input id="fHasta" type="date" class="form-control" />
+            </div>
+            <div class="Sol-Campo">
+                <label for="fEntidad">Qué se tocó</label>
+                <select id="fEntidad" class="form-select"></select>
+            </div>
+            <div class="Sol-Campo">
+                <label for="fAccion">Acción</label>
+                <select id="fAccion" class="form-select"></select>
+            </div>
+            <div class="Sol-Campo">
+                <label for="fUsuario">Quién</label>
+                <select id="fUsuario" class="form-select"></select>
+            </div>
+            <div class="Sol-Campo">
+                <label for="fClave">Folio o número</label>
+                <input type="search" id="fClave" class="form-control" autocomplete="off" spellcheck="false" aria-describedby="ayudaClave" />
+                <small class="text-muted" id="ayudaClave">Exacto. Se aplica con Enter o al salir del campo.</small>
+            </div>
+        </div>
+        <div id="errFiltros" role="alert" tabindex="-1"></div>
+        <p class="Bit-Chip m-0" id="chipHistorial" hidden>
+            <span id="textoHistorial"></span>
+            <button type="button" class="btn btn-sm btn-link Bit-Quitar" id="btnQuitarHistorial">Quitar</button>
+        </p>
+    </search>
+
+    <div class="Bit-Barra">
+        <p class="m-0 Bit-Resumen" id="resumenBitacora" role="status"></p>
+        <button type="button" class="btn btn-sm btn-outline-primary Sol-Boton" id="btnCsv">
+            <i class="bi bi-filetype-csv" aria-hidden="true"></i> Exportar esta página (CSV)
+        </button>
+    </div>
+
+    <div class="Sol-Tabla" tabindex="0" role="region" aria-labelledby="tituloTablaBitacora">
+        <table role="table">
+            <caption id="tituloTablaBitacora" class="visually-hidden">Registros de la bitácora, de lo más reciente a lo más antiguo</caption>
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th scope="col" role="columnheader">Fecha y hora</th>
+                    <th scope="col" role="columnheader">Quién</th>
+                    <th scope="col" role="columnheader">Qué se tocó</th>
+                    <th scope="col" role="columnheader">Acción</th>
+                    <th scope="col" role="columnheader">Detalle</th>
+                </tr>
+            </thead>
+            <tbody id="cuerpoBitacora" role="rowgroup"></tbody>
+        </table>
+    </div>
+    <p class="Sol-Estado text-muted" id="estadoTabla" role="status">Cargando...</p>
+
+    <div class="Sol-Paginacion d-none" id="paginacion">
+        <small class="text-muted" id="paginacionTexto" role="status"></small>
+        <div class="btn-group">
+            <button type="button" class="btn btn-outline-secondary" id="btnAnterior" aria-label="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+            <button type="button" class="btn btn-outline-secondary" id="btnSiguiente" aria-label="Página siguiente"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+    </div>
+
+    <!-- Purga. novalidate y sin maxlength: la API recorta el motivo y lo mide después -->
+    <div class="modal fade" id="modalPurga" tabindex="-1" aria-labelledby="modalPurgaTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" id="formPurga" novalidate>
+                <div class="modal-header">
+                    <h1 class="modal-title h5 fw-bold" id="modalPurgaTitulo">Purgar la bitácora</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="errPurga" role="alert" tabindex="-1"></div>
+                    <p>Se borran <strong>para siempre</strong> los registros de <strong>más de 2 años</strong>. Lo más reciente no se toca. Queda constancia de quién purgó, cuándo y por qué.</p>
+                    <div class="Sol-Campo">
+                        <label for="pMotivo">Motivo</label>
+                        <textarea id="pMotivo" class="form-control" rows="3" aria-describedby="errPMotivo ayudaMotivo"></textarea>
+                        <small class="text-muted" id="ayudaMotivo">Hasta 300 caracteres. Por ejemplo: cierre del ciclo escolar 2024.</small>
+                        <div class="Bit-Error" id="errPMotivo"></div>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" id="pEntiendo" class="form-check-input" aria-describedby="errPEntiendo" />
+                        <label class="form-check-label" for="pEntiendo">Entiendo que esos registros se borran para siempre.</label>
+                        <div class="Bit-Error" id="errPEntiendo"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary Sol-Boton" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger Sol-Boton" id="btnConfirmarPurga">Purgar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/JefeArea/resolucion.js" asp-append-version="true"></script>
+<script src="~/js/Bitacora/bitacora.js" asp-append-version="true"></script>
+<script src="~/js/Bitacora/fuenteBitacora.js" asp-append-version="true"></script>
+<script src="~/js/Bitacora/PantallaBitacora.js" asp-append-version="true"></script>

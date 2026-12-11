@@ -20,7 +20,12 @@ namespace SistemaSolicitudesWeb.Services.Menu
             new("Solicitudes", "bi-file-text-fill", "Admin", "Solicitudes"),
             new("Órdenes de Trabajo", "bi-receipt-cutoff", "Admin", "Ordenes"),
             new("Usuarios", "bi-people-fill", "Admin", "Usuarios"),
-            new("Catálogos", "bi-tags-fill", "Admin", "Catalogos")
+            new("Catálogos", "bi-tags-fill", "Admin", "Catalogos"),
+            new("Áreas y jefes", "bi-diagram-3-fill", "Admin", "Areas"),
+            new("Inventario", "bi-box-seam-fill", "Admin", "Inventario"),
+            new("Compras recibidas", "bi-truck", "Admin", "Compras"),
+            new("Reportes", "bi-file-earmark-bar-graph-fill", "Admin", "Reportes"),
+            new("Bitácora", "bi-journal-text", "Admin", "Bitacora")
         };
 
         private static readonly OpcionMenu[] OpcionesSolicitante =
@@ -49,6 +54,24 @@ namespace SistemaSolicitudesWeb.Services.Menu
             new("Historial", "bi-clock-history", "Subdirector", "Historial")
         };
 
+        private static readonly OpcionMenu[] OpcionesFinanzas =
+        {
+            new("Por autorizar", "bi-cash-coin", "Finanzas", "PorAutorizar"),
+            new("Historial", "bi-clock-history", "Finanzas", "Historial")
+        };
+
+        // El jefe ejecutor (Encargado). Las tres últimas son pantallas de otros roles que la API también le permite
+        private static readonly OpcionMenu[] OpcionesJefeEjecutor =
+        {
+            new("Por aceptar", "bi-inbox", "Encargado", "PorAceptar"),
+            new("Autorizaciones", "bi-clipboard-check", "Encargado", "Autorizaciones"),
+            new("Por cerrar", "bi-flag", "Encargado", "PorCerrar"),
+            new("Préstamos", "bi-tools", "Encargado", "Prestamos"),
+            new("Asignar técnico", "bi-person-gear", "Encargado", "AsignarTecnico"),
+            new("Compras recibidas", "bi-truck", "Encargado", "Compras"),
+            new("Reportes", "bi-file-earmark-bar-graph-fill", "Encargado", "Reportes")
+        };
+
         private static readonly OpcionMenu[] OpcionesTecnico =
         {
             new("Mis órdenes", "bi-wrench-adjustable", "Tecnico", "MisOrdenes"),
@@ -70,6 +93,8 @@ namespace SistemaSolicitudesWeb.Services.Menu
                 Roles.JefeOficina => new MenuRol(OpcionesJefeOficina.Append(CambiarContrasena).ToArray(), Buscador: false),
                 Roles.Tecnico => new MenuRol(OpcionesTecnico.Append(CambiarContrasena).ToArray(), Buscador: false),
                 Roles.SubdirAdmin => new MenuRol(OpcionesSubdirector.Append(CambiarContrasena).ToArray(), Buscador: false),
+                Roles.Finanzas => new MenuRol(OpcionesFinanzas.Append(CambiarContrasena).ToArray(), Buscador: false),
+                Roles.JefeEjecutor => new MenuRol(OpcionesJefeEjecutor.Append(CambiarContrasena).ToArray(), Buscador: false),
                 _ => new MenuRol(new[] { CambiarContrasena }, Buscador: false)
             };
         }

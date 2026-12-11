@@ -7,6 +7,8 @@ using SistemaSolicitudesWeb.Controllers.JefeArea;
 using SistemaSolicitudesWeb.Controllers.JefeOficina;
 using SistemaSolicitudesWeb.Controllers.Tecnico;
 using SistemaSolicitudesWeb.Controllers.Solicitante;
+using SistemaSolicitudesWeb.Controllers.Encargado;
+using SistemaSolicitudesWeb.Controllers.Finanzas;
 using SistemaSolicitudesWeb.Controllers.Subdirector;
 using SistemaSolicitudesWeb.Services.Menu;
 
@@ -33,7 +35,7 @@ namespace SistemaSolicitudes.Tests.Web
             var menu = MenuPorRol.Para(Roles.SuperAdmin, false);
 
             Assert.True(menu.Buscador);
-            Assert.Equal(new[] { "Inicio", "Solicitudes", "Órdenes de Trabajo", "Usuarios", "Catálogos", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
+            Assert.Equal(new[] { "Inicio", "Solicitudes", "Órdenes de Trabajo", "Usuarios", "Catálogos", "Áreas y jefes", "Inventario", "Compras recibidas", "Reportes", "Bitácora", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
         }
 
         [Fact]
@@ -164,6 +166,63 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Equal(Roles.SubdirAdmin, autorizacion.Roles);
             Assert.All(controlador.GetMethods().Where(m => m.DeclaringType == controlador),
                 m => Assert.Empty(m.GetCustomAttributes(typeof(AuthorizeAttribute), true)));
+        }
+
+        [Fact]
+        public void FinanzasVeSusPantallasYCambiarContrasenaSinBuscador()
+        {
+            var menu = MenuPorRol.Para(Roles.Finanzas, false);
+
+            Assert.False(menu.Buscador);
+            Assert.Equal(new[] { "Por autorizar", "Historial", "Cambiar contraseña" }, menu.Opciones.Select(o => o.Texto));
+            Assert.Equal(("Finanzas", "PorAutorizar"), (menu.Opciones[0].Controlador, menu.Opciones[0].Accion));
+            Assert.Equal(("Finanzas", "Historial"), (menu.Opciones[1].Controlador, menu.Opciones[1].Accion));
+        }
+
+        [Fact]
+        public void FinanzasTienePantallaYSuControladorExigeSoloEseRol()
+        {
+            Assert.True(Roles.TienePantalla(Roles.Finanzas));
+            Assert.Equal(("PorAutorizar", "Finanzas"), Roles.Destinos[Roles.Finanzas]);
+
+            var controlador = typeof(FinanzasController);
+            Assert.True(typeof(ControladorPantalla).IsAssignableFrom(controlador));
+            var autorizacion = Assert.Single(controlador.GetCustomAttributes(typeof(AuthorizeAttribute), true).Cast<AuthorizeAttribute>());
+            Assert.Equal(Roles.Finanzas, autorizacion.Roles);
+            Assert.All(controlador.GetMethods().Where(m => m.DeclaringType == controlador),
+                m => Assert.Empty(m.GetCustomAttributes(typeof(AuthorizeAttribute), true)));
+        }
+
+        [Fact]
+        public void ElJefeEjecutorVeSusPantallasYLasCompartidasSinBuscador()
+        {
+            var menu = MenuPorRol.Para(Roles.JefeEjecutor, false);
+
+            Assert.False(menu.Buscador);
+            Assert.Equal(new[] { "Por aceptar", "Autorizaciones", "Por cerrar", "Préstamos", "Asignar técnico", "Compras recibidas", "Reportes", "Cambiar contraseña" },
+                menu.Opciones.Select(o => o.Texto));
+            Assert.All(menu.Opciones.Take(7), o => Assert.Equal("Encargado", o.Controlador));
+        }
+
+        [Fact]
+        public void ElJefeEjecutorTienePantallaYSuControladorExigeSoloEseRol()
+        {
+            Assert.True(Roles.TienePantalla(Roles.JefeEjecutor));
+            Assert.Equal(("PorAceptar", "Encargado"), Roles.Destinos[Roles.JefeEjecutor]);
+
+            var controlador = typeof(EncargadoController);
+            Assert.True(typeof(ControladorPantalla).IsAssignableFrom(controlador));
+            var autorizacion = Assert.Single(controlador.GetCustomAttributes(typeof(AuthorizeAttribute), true).Cast<AuthorizeAttribute>());
+            Assert.Equal(Roles.JefeEjecutor, autorizacion.Roles);
+            Assert.All(controlador.GetMethods().Where(m => m.DeclaringType == controlador),
+                m => Assert.Empty(m.GetCustomAttributes(typeof(AuthorizeAttribute), true)));
+        }
+
+        [Fact]
+        public void TodosLosRolesTienenPantalla()
+        {
+            foreach (var rol in TodosLosRoles)
+                Assert.True(Roles.TienePantalla(rol), rol);
         }
 
         [Fact]
