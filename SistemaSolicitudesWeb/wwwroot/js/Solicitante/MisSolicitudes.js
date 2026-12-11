@@ -21,6 +21,8 @@
     let estado = '';
     let peticion = null;
     let peticionDetalle = null;
+    let folioAbierto = null;   // folio del detalle abierto (el que se cancelaría)
+    let enviando = false;      // hay una cancelación en curso: el modal no se cierra
     window.__misSolicitudesCancelar = () => { peticion?.abort(); peticionDetalle?.abort(); };
 
     const fecha = valor => (valor ? new Date(valor).toLocaleDateString('es-MX') : '');
@@ -144,19 +146,34 @@
     // Bootstrap solo devuelve el foco al botón que abrió el modal cuando se abre con data-bs-toggle, no con show() desde código:
     // sin esto, al cerrar el foco cae en <body> y quien navega con teclado o lector de pantalla pierde su lugar en la tabla
     let disparador = null;
+    // Mientras sale la cancelación el modal no se cierra (Esc, la X o el fondo): el resultado se ve aquí
+    modalEl.addEventListener('hide.bs.modal', e => { if (enviando) e.preventDefault(); });
     modalEl.addEventListener('hidden.bs.modal', () => {
         peticionDetalle?.abort();
-        if (disparador?.isConnected) disparador.focus({ preventScroll: true });
+        const { elemento, preventScroll } = Cancelacion.focoAlCerrar({
+            disparador, aviso: $('avisoCreada'), folios: [...tbody.querySelectorAll('.Sol-Folio')],
+            folio: folioAbierto, respaldo: raiz.querySelector('.Sol-Tabla')
+        });
+        elemento.focus({ preventScroll });
         disparador = null;
     });
 
-    async function abrirDetalle(folio, boton) {
+    // conservarAviso: la recarga que sigue a un fallo al cancelar deja visible el mensaje de la API
+    async function abrirDetalle(folio, boton, { conservarAviso = false } = {}) {
         peticionDetalle?.abort();
         // Cada apertura tiene su propio controlador: una respuesta de una apertura anterior no escribe en la actual
         const mia = new AbortController();
         peticionDetalle = mia;
         const vigente = () => peticionDetalle === mia;
         disparador = boton;
+        folioAbierto = folio;
+
+        // Tras un fallo al cancelar el pie sigue a la vista con el motivo (y el foco); el botón espera a saber el estado real
+        if (!conservarAviso) {
+            $('detAcciones').classList.add('d-none');
+            ocultarErrorCancelar();
+            mostrarConfirmacion(false);
+        }
 
         poner('detFolio', folio);
         $('detCargando').classList.remove('d-none');
@@ -181,6 +198,14 @@
                 $('detMotivo').classList.remove('d-none');
             }
 
+            // El pie solo aparece si aún se puede cancelar, o para dejar a la vista el motivo de un fallo al cancelar
+            // Sin nada que cancelar se oculta la ranura entera: el "No" invisible conserva su alto y dejaría un hueco bajo el error
+            const cancelable = Cancelacion.sePuedeCancelar(d.estado);
+            if (!cancelable) mostrarConfirmacion(false);
+            $('ranuraCancelar').hidden = !cancelable;
+            const hayError = $('detCancelarError').hasChildNodes();
+            $('detAcciones').classList.toggle('d-none', !cancelable && !hayError);
+
             if (d.orden) {
                 poner('ordNumero', d.orden.numControl != null ? '#' + d.orden.numControl : '');
                 poner('ordEstado', window.Avance.textoOrden(d.orden.estado));
@@ -199,6 +224,109 @@
             if (vigente()) $('detCargando').classList.add('d-none');
         }
     }
+
+    // ---- Cancelar solicitud ----
+    // La confirmación reemplaza al botón en el mismo modal: "No" queda donde estaba "Cancelar solicitud"
+    const botonCancelar = $('btnCancelarSolicitud');
+    const botonSi = $('btnSiCancelar');
+    const botonNo = $('btnNoCancelar');
+    const errorCancelar = $('detCancelarError');
+    const ranura = $('ranuraCancelar');
+    const TEXTO_SI = botonSi.textContent;
+
+    function mostrarConfirmacion(si) {
+        $('detConfirmar').hidden = !si;
+        botonSi.hidden = !si;
+        // "No" y "Cancelar solicitud" comparten su ranura: se alternan con visibility para que "No" quede donde estaba el otro
+        botonNo.classList.toggle('Sol-Oculto', !si);
+        botonCancelar.classList.toggle('Sol-Oculto', si);
+    }
+
+    // La región role=alert siempre está en la página; el recuadro rojo se pone y se quita dentro de ella
+    function mostrarErrorCancelar(texto) {
+        const caja = document.createElement('div');
+        caja.className = 'alert alert-danger small mb-2';
+        caja.textContent = texto;
+        errorCancelar.replaceChildren(caja);
+    }
+
+    function ocultarErrorCancelar() {
+        errorCancelar.replaceChildren();
+    }
+
+    // aria-disabled y no `disabled`: un botón deshabilitado con el foco lo suelta a <body>
+    function bloquear(si) {
+        [botonCancelar, botonSi, botonNo].forEach(b => disponible(b, !si));
+    }
+
+    function terminarEnvio() {
+        enviando = false;
+        bloquear(false);
+        botonSi.textContent = TEXTO_SI;
+    }
+
+    botonCancelar.addEventListener('click', () => {
+        if (!estaDisponible(botonCancelar) || !folioAbierto) return;
+        ocultarErrorCancelar();
+        $('detConfirmarTexto').textContent = '¿Cancelar la solicitud ' + folioAbierto + '?';
+        mostrarConfirmacion(true);
+        botonNo.focus();
+    });
+
+    botonNo.addEventListener('click', () => {
+        if (!estaDisponible(botonNo)) return;
+        mostrarConfirmacion(false);
+        botonCancelar.focus();
+    });
+
+    function alCancelar(folio) {
+        terminarEnvio();
+        const avisoCreada = $('avisoCreada');
+        avisoCreada.className = 'alert alert-success';
+        avisoCreada.textContent = Cancelacion.textoCancelada(folio);
+        // La fila del folio se vuelve a dibujar: al cerrar, el foco va al aviso y no a <body>
+        disparador = avisoCreada;
+        modal().hide();
+        cargar();
+    }
+
+    function alFallarCancelar(folio, error) {
+        terminarEnvio();
+        mostrarErrorCancelar(Cancelacion.mensajeDeFallo(error));
+        mostrarConfirmacion(false);
+        if (Cancelacion.debeRecargar(error)) {
+            // 409 (alguien la aceptó), 404 (ya no existe) o tiempo vencido: se muestra su estado real sin borrar el motivo.
+            // La ranura se oculta hasta que el detalle recargue y diga si aún se puede cancelar
+            ranura.hidden = true;
+            errorCancelar.focus();
+            cargar();
+            abrirDetalle(folio, disparador, { conservarAviso: true });
+        } else {
+            botonCancelar.focus();
+        }
+    }
+
+    async function cancelar() {
+        const folio = folioAbierto;
+        enviando = true;
+        bloquear(true);
+        botonSi.textContent = Cancelacion.TEXTO_ENVIANDO;
+        try {
+            await Cancelacion.ejecutar({
+                enviar: () => apiClient.put(Cancelacion.rutaCancelar(folio), undefined,
+                    { signal: AbortSignal.timeout(Cancelacion.TIEMPO_LIMITE_MS) }),
+                // Si la persona se fue a otra pantalla (Navegacion.js quitó esta vista), la respuesta no toca nada
+                vigente: () => raiz.isConnected,
+                alExito: () => alCancelar(folio),
+                alFallo: error => alFallarCancelar(folio, error)
+            });
+        } finally {
+            terminarEnvio();
+        }
+    }
+
+    const cancelarUnaVez = Resolucion.unaALaVez(cancelar);
+    botonSi.addEventListener('click', () => { if (estaDisponible(botonSi)) cancelarUnaVez(); });
 
     // ---- Eventos ----
     raiz.querySelectorAll('.Sol-Filtro').forEach(boton => boton.addEventListener('click', () => {

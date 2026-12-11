@@ -273,3 +273,13 @@
     margin: 0;
     padding-inline-start: 1.25rem;
 }
+
+/* Pie del detalle: "No" ocupa exactamente la caja de "Cancelar solicitud" (misma celda de la cuadrícula, ancho del más largo).
+   visibility y no display: el oculto sigue midiendo, y además sale del orden de tabulación y del árbol de accesibilidad */
+.Sol-Ranura {
+    display: grid;
+
+    > * { grid-area: 1 / 1; }
+}
+
+.Sol-Oculto { visibility: hidden; }

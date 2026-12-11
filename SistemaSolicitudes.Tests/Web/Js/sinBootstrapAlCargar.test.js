@@ -37,7 +37,7 @@ async function usaBootstrapAlCargar(codigo, nombre) {
         const global = comodin();
         const entorno = {
             document: global, window: global, history: global, apiClient: global, AvisoError: global,
-            Avance: global, Paginacion: global, FormularioSolicitud: global, Resolucion: global, Asignacion: global, Trabajo: global, PanelDictamen: global, PanelEjecucion: global, Option: global,
+            Avance: global, Paginacion: global, FormularioSolicitud: global, Resolucion: global, Cancelacion: global, Asignacion: global, Trabajo: global, PanelDictamen: global, PanelEjecucion: global, Option: global,
             URLSearchParams, AbortController, setTimeout, clearTimeout, console
             // bootstrap NO se define a propósito
         };

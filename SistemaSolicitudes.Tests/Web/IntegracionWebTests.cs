@@ -203,6 +203,30 @@ namespace SistemaSolicitudes.Tests.Web
             Assert.Matches("<script src=\"[^\"]*/js/Solicitante/aviso\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Solicitante/MisSolicitudes\\.js", html);
             Assert.Matches("<script src=\"[^\"]*/js/Solicitante/paginacion\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Solicitante/MisSolicitudes\\.js", html);
             Assert.DoesNotContain("Sol-Aviso", html);
+
+            // Cancelar solicitud: el pie empieza oculto (se muestra solo si el estado lo permite) y el aviso de éxito recibe el foco
+            // al cerrar el modal, porque la fila del folio se vuelve a dibujar
+            Assert.Matches("<div[^>]*class=\"modal-footer d-none\"[^>]*id=\"detAcciones\"", html);
+            // "No" y "Cancelar solicitud" comparten una ranura del mismo ancho y el oculto conserva su lugar (visibility, no `hidden`):
+            // con `hidden` el "No" angosto dejaba "Sí, cancelar" bajo el puntero y un doble clic cancelaba (visto en el navegador)
+            Assert.Matches("<div class=\"Sol-Ranura\"[^>]*>\\s*<button[^>]*id=\"btnNoCancelar\"[^>]*>No</button>\\s*<button[^>]*id=\"btnCancelarSolicitud\"", html);
+            // Los dos botones de la confirmación se describen con la pregunta Y la advertencia "No se puede deshacer."
+            Assert.Matches("<button[^>]*id=\"btnNoCancelar\"[^>]*class=\"[^\"]*Sol-Oculto[^\"]*\"[^>]*aria-describedby=\"detConfirmar\"", html);
+            Assert.Matches("<button[^>]*id=\"btnSiCancelar\"[^>]*aria-describedby=\"detConfirmar\"", html);
+            Assert.DoesNotContain("Sol-Confirmar", html);
+            Assert.DoesNotMatch("<button[^>]*id=\"btnNoCancelar\"[^>]*hidden", html);
+            // La región del error existe y está vacía desde el inicio (sin d-none): un lector de pantalla solo anuncia lo que cambia
+            // dentro de una región ya presente
+            var errorCancelar = System.Text.RegularExpressions.Regex.Match(html, "<div[^>]*id=\"detCancelarError\"[^>]*>").Value;
+            Assert.Contains("role=\"alert\"", errorCancelar);
+            Assert.DoesNotContain("d-none", errorCancelar);
+            Assert.Matches("<div[^>]*id=\"detCancelarError\"[^>]*></div>", html);
+            Assert.Contains("tabindex=\"-1\"", avisoCreada);
+            Assert.Matches("<script src=\"[^\"]*/js/JefeArea/resolucion\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Solicitante/MisSolicitudes\\.js", html);
+            Assert.Matches("<script src=\"[^\"]*/js/Solicitante/cancelacion\\.js[^\"]*\"[\\s\\S]*<script src=\"[^\"]*/js/Solicitante/MisSolicitudes\\.js", html);
+            var texto = System.Net.WebUtility.HtmlDecode(html);
+            Assert.Contains("Cancelar solicitud", texto);
+            Assert.Contains("Sí, cancelar", texto);
         }
 
         [Fact]

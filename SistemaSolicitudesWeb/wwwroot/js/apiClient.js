@@ -40,7 +40,8 @@
         try {
             resp = await fetch(construirUrl(url, parametros), opciones);
         } catch (e) {
-            if (e.name === 'AbortError') throw e; // la petición se canceló a propósito
+            // Cancelada a propósito (AbortError) o vencido su tiempo límite (TimeoutError de AbortSignal.timeout): quien llamó decide
+            if (e.name === 'AbortError' || e.name === 'TimeoutError') throw e;
             throw new Error('Sin conexión con el servidor, intenta más tarde.');
         }
 
@@ -125,7 +126,7 @@
         // opciones.signal permite cancelar la petición con un AbortController
         get: (url, parametros, opciones = {}) => solicitar('GET', url, { parametros, signal: opciones.signal }),
         post: (url, cuerpo) => solicitar('POST', url, { cuerpo }),
-        put: (url, cuerpo) => solicitar('PUT', url, { cuerpo }),
+        put: (url, cuerpo, opciones = {}) => solicitar('PUT', url, { cuerpo, signal: opciones.signal }),
         delete: (url, parametros) => solicitar('DELETE', url, { parametros }),
         // Subida de archivos: formulario es un FormData
         postForm: (url, formulario) => solicitar('POST', url, { formulario }),

@@ -103,6 +103,14 @@ test('pedir: una petición cancelada a propósito deja pasar el AbortError tal c
     await assert.rejects(pedir('GET', '/x'), e => e === abortada);
 });
 
+test('pedir: un tiempo límite vencido (AbortSignal.timeout) deja pasar el TimeoutError tal cual', async t => {
+    t.after(limpiar);
+    const vencida = new DOMException('sin respuesta', 'TimeoutError');
+    entorno({ error: vencida });
+
+    await assert.rejects(pedir('PUT', '/x'), e => e === vencida);
+});
+
 test('pedir: manda el token antiforgery, el encabezado de fetch y el cuerpo como JSON', async t => {
     t.after(limpiar);
     const { llamadas } = entorno({ respuesta: new Response('{}', { status: 200 }), token: 'abc123' });
