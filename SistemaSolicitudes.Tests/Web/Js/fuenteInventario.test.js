@@ -12,6 +12,7 @@ test('los datos de ejemplo cubren lo que la pantalla necesita', () => {
     assert.equal(EJEMPLO.materiales.length, 12);
     assert.ok(EJEMPLO.herramientas.some(h => h.numeroSerie));
     assert.ok(EJEMPLO.herramientas.some(h => h.prestadas > 0));
+    assert.ok(EJEMPLO.herramientas.some(h => h.pedidas > 0));
     assert.ok(EJEMPLO.herramientas.some(h => h.cantidad === 0));
     assert.ok(EJEMPLO.herramientas.some(h => h.areaId == null) && EJEMPLO.herramientas.some(h => h.areaId != null));
 });
@@ -29,6 +30,7 @@ test('herramientas: disponibles = piezas - prestadas, con los nombres de sus cat
     const f = crear();
     for (const h of await f.herramientas()) {
         assert.equal(h.disponibles, h.cantidad - h.prestadas, h.nombre);
+        assert.ok(Number.isInteger(h.pedidas) && h.pedidas >= 0, h.nombre); // como la API: 0 si no hay peticiones
         assert.ok(h.condicion && h.estado, h.nombre);
         if (h.areaId == null) assert.equal(h.area, null);
     }

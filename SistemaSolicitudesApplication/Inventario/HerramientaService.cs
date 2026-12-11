@@ -229,13 +229,16 @@ namespace SistemaSolicitudesApplication.Inventario
                 : ResultadoServicio<HerramientaDto>.Ok(dto);
         }
 
-        // Prestadas se cuenta con una subconsulta: no depende de haber cargado los préstamos
+        // Prestadas y Pedidas se cuentan con subconsultas: no dependen de haber cargado los préstamos
         private IQueryable<HerramientaDto> Proyectar(IQueryable<Herramienta> consulta) =>
             consulta.Select(h => new
             {
                 Herramienta = h,
                 Prestadas = _context.OrdenHerramientas
                     .Where(oh => oh.Cod_Herramientas == h.Cod_Herramientas && oh.Estado == EstadoPrestamo.Prestada)
+                    .Sum(oh => (int?)oh.Cantidad_Utilizada) ?? 0,
+                Pedidas = _context.OrdenHerramientas
+                    .Where(oh => oh.Cod_Herramientas == h.Cod_Herramientas && oh.Estado == EstadoPrestamo.Solicitada)
                     .Sum(oh => (int?)oh.Cantidad_Utilizada) ?? 0
             }).Select(x => new HerramientaDto
             {
@@ -246,6 +249,7 @@ namespace SistemaSolicitudesApplication.Inventario
                 Cantidad = x.Herramienta.Cantidad,
                 Prestadas = x.Prestadas,
                 Disponibles = x.Herramienta.Cantidad - x.Prestadas < 0 ? 0 : x.Herramienta.Cantidad - x.Prestadas,
+                Pedidas = x.Pedidas,
                 ValorReposicion = x.Herramienta.ValorReposicion,
                 FechaAdquisicion = x.Herramienta.Fecha_Adquisicion,
                 CondicionId = x.Herramienta.CondicionId,

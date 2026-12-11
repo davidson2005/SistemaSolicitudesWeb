@@ -73,7 +73,7 @@
 
     function actualizarDisponibles() {
         const h = herramientas.find(x => String(x.id) === selHerramienta.value);
-        disponibles.textContent = h ? h.disponibles + (h.disponibles === 1 ? ' pieza disponible' : ' piezas disponibles') : '';
+        disponibles.textContent = Herramientas.textoDisponibles(h, Herramientas.leerCantidad(cantidad.value));
         if (h) cantidad.max = String(h.disponibles); else cantidad.removeAttribute('max');
     }
 
@@ -229,6 +229,7 @@
     });
 
     selHerramienta.addEventListener('change', actualizarDisponibles);
+    cantidad.addEventListener('input', actualizarDisponibles); // el aviso de "puede no alcanzar" depende de la cantidad
     botonAgregar.addEventListener('click', agregarLinea);
 
     // Enter en la cantidad agrega la línea; sin esto el envío implícito del formulario mandaría el pedido sin querer

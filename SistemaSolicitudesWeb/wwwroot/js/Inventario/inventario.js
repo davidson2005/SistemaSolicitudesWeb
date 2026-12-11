@@ -158,8 +158,17 @@
         return { pestana: 'materiales', filtrosM: { texto: '', estado: tarjeta === 'agotados' ? 'Agotado' : 'PorAgotarse' } };
     }
 
+    // Columna "Piezas" de la tabla. Las pedidas (peticiones que el Encargado aún no entrega) no se restan: solo la entrega descuenta
+    function textoPiezas(h) {
+        const partes = [h.disponibles + ' de ' + h.cantidad + ' disponibles'];
+        if (h.prestadas) partes.push(h.prestadas + (h.prestadas === 1 ? ' prestada' : ' prestadas'));
+        if (h.pedidas) partes.push(h.pedidas + (h.pedidas === 1 ? ' pedida' : ' pedidas') + ' sin entregar');
+        return partes.join(' · ');
+    }
+
     // Contexto de los modales (se repinta si la lista se recarga con el modal abierto)
-    const textoPiezasActuales = h => 'Hoy: ' + h.cantidad + ' pieza(s), ' + h.disponibles + ' disponible(s) y ' + h.prestadas + ' prestada(s).';
+    const textoPiezasActuales = h => 'Hoy: ' + h.cantidad + ' pieza(s), ' + h.disponibles + ' disponible(s) y ' + h.prestadas + ' prestada(s)'
+        + (h.pedidas ? '; ' + h.pedidas + ' pedida(s) sin entregar.' : '.');
     const textoExistenciaActual = m => 'Hoy hay ' + numero(m.cantidadDisponible) + ' ' + m.unidadMedida + ' (mínimo ' + numero(m.cantidadMinima) + '): '
         + (TEXTO_ESTADO_MATERIAL[m.estado] ?? m.estado) + '.';
 
@@ -171,7 +180,11 @@
             return 'Quedarán ' + (h.cantidad + cantidad) + ' pieza(s), ' + (h.disponibles + cantidad) + ' disponible(s).';
         }
         if (cantidad > h.disponibles) return 'Solo hay ' + h.disponibles + ' pieza(s) sin prestar.';
-        return 'Quedarán ' + (h.cantidad - cantidad) + ' pieza(s), ' + (h.disponibles - cantidad) + ' disponible(s).';
+        const quedan = 'Quedarán ' + (h.cantidad - cantidad) + ' pieza(s), ' + (h.disponibles - cantidad) + ' disponible(s).';
+        // La baja sí se permite (las pedidas no apartan piezas), pero el Encargado ya no podría entregarlas todas
+        return h.pedidas && h.disponibles - cantidad < h.pedidas
+            ? quedan + ' Hay ' + h.pedidas + ' pedida(s) sin entregar: no alcanzarían para todas.'
+            : quedan;
     }
     function textoPreviaEntrada(m, cantidad) {
         if (!entero(cantidad) || cantidad < 1) return '';
@@ -187,7 +200,7 @@
     const api = {
         estadoMaterial, TEXTO_ESTADO_MATERIAL, filtrarHerramientas, filtrarMateriales, resumen, validarHerramienta, validarAjuste,
         validarMaterial, validarEntrada, aCsv, dinero, primeroVisible, esClicSimple,
-        faltaRequerido, REQUERIDOS, filtrosDeTarjeta, textoPiezasActuales, textoExistenciaActual, textoPreviaAjuste, textoPreviaEntrada
+        faltaRequerido, REQUERIDOS, filtrosDeTarjeta, textoPiezas, textoPiezasActuales, textoExistenciaActual, textoPreviaAjuste, textoPreviaEntrada
     };
     if (typeof window !== 'undefined') window.Inventario = api;
     if (typeof module !== 'undefined') module.exports = api;

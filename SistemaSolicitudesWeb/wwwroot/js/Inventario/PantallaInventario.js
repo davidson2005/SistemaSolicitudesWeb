@@ -210,11 +210,10 @@
         tr.setAttribute('role', 'row');
         tr.dataset.id = String(h.id);
         const quien = h.nombre + (h.numeroSerie ? ' (serie ' + h.numeroSerie + ')' : h.marca ? ' (' + h.marca + ')' : '');
-        const piezas = h.disponibles + ' de ' + h.cantidad + ' disponibles' + (h.prestadas ? ' · ' + h.prestadas + ' prestadas' : '');
         tr.append(
             cabecera(h.nombre),
             celda('Marca y serie', [h.marca || 'Sin marca', h.numeroSerie ? 'serie ' + h.numeroSerie : null].filter(Boolean).join(' · ')),
-            celda('Piezas', piezas),
+            celda('Piezas', I.textoPiezas(h)),
             celda('Condición', h.condicion),
             celda('Estado', h.estado),
             celda('Área', h.area ?? 'Almacén general'),
@@ -378,10 +377,10 @@
         if (!estaDisponible(e.currentTarget)) return;
         const esH = pestana === 'herramientas';
         const columnas = esH
-            ? ['Nombre', 'Marca', 'Número de serie', 'Piezas', 'Prestadas', 'Disponibles', 'Condición', 'Estado', 'Área', 'Categoría', 'Valor de reposición', 'Fecha de adquisición']
+            ? ['Nombre', 'Marca', 'Número de serie', 'Piezas', 'Prestadas', 'Disponibles', 'Pedidas sin entregar', 'Condición', 'Estado', 'Área', 'Categoría', 'Valor de reposición', 'Fecha de adquisición']
             : ['Código', 'Nombre', 'Unidad', 'Existencia', 'Mínimo', 'Estado', 'Categoría'];
         const filas = esH
-            ? visiblesH().map(h => [h.nombre, h.marca, h.numeroSerie ?? '', h.cantidad, h.prestadas, h.disponibles, h.condicion, h.estado, h.area ?? 'Almacén general', h.categoria ?? '', h.valorReposicion.toFixed(2), (h.fechaAdquisicion ?? '').slice(0, 10)])
+            ? visiblesH().map(h => [h.nombre, h.marca, h.numeroSerie ?? '', h.cantidad, h.prestadas, h.disponibles, h.pedidas ?? 0, h.condicion, h.estado, h.area ?? 'Almacén general', h.categoria ?? '', h.valorReposicion.toFixed(2), (h.fechaAdquisicion ?? '').slice(0, 10)])
             : visiblesM().map(m => [m.codigo, m.nombre, m.unidadMedida, m.cantidadDisponible, m.cantidadMinima, I.TEXTO_ESTADO_MATERIAL[m.estado] ?? m.estado, m.categoria ?? '']);
         const blob = new Blob([I.aCsv(columnas, filas)], { type: 'text/csv;charset=utf-8' });
         const enlace = document.createElement('a');

@@ -43,8 +43,22 @@
             .map(h => ({
                 id: h.id,
                 texto: h.nombre + (h.marca ? ' (' + h.marca + ')' : '') + ' · ' + h.disponibles + (h.disponibles === 1 ? ' disponible' : ' disponibles'),
-                disponibles: h.disponibles
+                disponibles: h.disponibles,
+                pedidas: h.pedidas ?? 0
             }));
+    }
+
+    // Lo que se ve bajo la herramienta elegida. Las pedidas (peticiones de cualquier técnico, incluidas las propias, que el Encargado
+    // aún no entrega) no apartan piezas: solo la entrega las descuenta. Si las pedidas más lo que se va a pedir (1 mientras no haya
+    // una cantidad válida) pasan lo disponible, la entrega de esta petición puede fallar
+    function textoDisponibles(opcion, cantidad) {
+        if (!opcion) return '';
+        const texto = opcion.disponibles + (opcion.disponibles === 1 ? ' pieza disponible' : ' piezas disponibles');
+        const pedidas = opcion.pedidas ?? 0;
+        if (pedidas <= 0) return texto;
+        const pide = Number.isInteger(cantidad) && cantidad > 0 ? cantidad : 1;
+        return texto + ' · ' + pedidas + (pedidas === 1 ? ' ya pedida' : ' ya pedidas') + ', sin entregar'
+            + (pedidas + pide > opcion.disponibles ? (pedidas === 1 ? ': si se entrega' : ': si se entregan') + ' antes, puede no alcanzar.' : '.');
     }
 
     function opcionesOrdenes(lista) {
@@ -105,7 +119,7 @@
         return { numControl: Number(numControl), codHerramientas: Number(codHerramientas), cantidad: Number(String(cantidad).trim()) };
     }
 
-    const api = { MAXIMO_CANTIDAD, MAXIMO_LINEAS, textoEstado, notaDe, mensajeConMotivo, opcionesHerramientas, opcionesOrdenes, leerCantidad, validarLineas, validarPedido, anuncioDeLinea, resumenDelEnvio, cuerpoPedido };
+    const api = { MAXIMO_CANTIDAD, MAXIMO_LINEAS, textoEstado, notaDe, mensajeConMotivo, opcionesHerramientas, textoDisponibles, opcionesOrdenes, leerCantidad, validarLineas, validarPedido, anuncioDeLinea, resumenDelEnvio, cuerpoPedido };
     if (typeof window !== 'undefined') window.Herramientas = api;
     if (typeof module !== 'undefined') module.exports = api;
 })();

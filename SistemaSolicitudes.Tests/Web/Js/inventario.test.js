@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const {
     estadoMaterial, TEXTO_ESTADO_MATERIAL, filtrarHerramientas, filtrarMateriales, resumen, validarHerramienta, validarAjuste,
     validarMaterial, validarEntrada, aCsv, dinero, primeroVisible, esClicSimple,
-    faltaRequerido, REQUERIDOS, filtrosDeTarjeta, textoPiezasActuales, textoExistenciaActual, textoPreviaAjuste, textoPreviaEntrada
+    faltaRequerido, REQUERIDOS, filtrosDeTarjeta, textoPiezas, textoPiezasActuales, textoExistenciaActual, textoPreviaAjuste, textoPreviaEntrada
 } = require('../../../SistemaSolicitudesWeb/wwwroot/js/Inventario/inventario.js');
 
 const CATALOGOS = {
@@ -183,6 +183,8 @@ test('filtrosDeTarjeta: cada tarjeta deja solo su filtro (sin texto, área ni es
 
 test('textos de contexto de los modales: piezas y existencia de hoy', () => {
     assert.equal(textoPiezasActuales({ cantidad: 6, disponibles: 4, prestadas: 2 }), 'Hoy: 6 pieza(s), 4 disponible(s) y 2 prestada(s).');
+    assert.equal(textoPiezasActuales({ cantidad: 6, disponibles: 4, prestadas: 2, pedidas: 3 }),
+        'Hoy: 6 pieza(s), 4 disponible(s) y 2 prestada(s); 3 pedida(s) sin entregar.');
     assert.equal(textoExistenciaActual({ cantidadDisponible: 1200, unidadMedida: 'metro', cantidadMinima: 50, estado: 'Disponible' }), 'Hoy hay 1,200 metro (mínimo 50): Disponible.');
 });
 
@@ -200,4 +202,19 @@ test('vistas previas: avisan del tope en lugar de prometer un total que la valid
 test('la búsqueda no distingue acentos', () => {
     assert.equal(filtrarHerramientas([{ nombre: 'Multímetro', marca: 'Fluke', numeroSerie: null, prestadas: 0 }], { texto: 'multimetro' }).length, 1);
     assert.equal(filtrarMateriales([{ codigo: 'X', nombre: 'Cinta teflón', estado: 'Disponible' }], { texto: 'TEFLON' }).length, 1);
+});
+
+test('textoPiezas dice disponibles de total, prestadas y pedidas sin entregar solo cuando las hay', () => {
+    assert.equal(textoPiezas({ cantidad: 3, prestadas: 0, disponibles: 3 }), '3 de 3 disponibles');
+    assert.equal(textoPiezas({ cantidad: 3, prestadas: 1, disponibles: 2, pedidas: 0 }), '2 de 3 disponibles · 1 prestada');
+    assert.equal(textoPiezas({ cantidad: 10, prestadas: 4, disponibles: 6, pedidas: 2 }), '6 de 10 disponibles · 4 prestadas · 2 pedidas sin entregar');
+    assert.equal(textoPiezas({ cantidad: 3, prestadas: 1, disponibles: 2, pedidas: 1 }), '2 de 3 disponibles · 1 prestada · 1 pedida sin entregar');
+});
+
+test('textoPreviaAjuste avisa si la baja deja menos piezas disponibles que las pedidas sin entregar', () => {
+    const h = { cantidad: 6, disponibles: 4, prestadas: 2, pedidas: 2 };
+    assert.equal(textoPreviaAjuste(h, 'Salida', 2), 'Quedarán 4 pieza(s), 2 disponible(s).');
+    assert.equal(textoPreviaAjuste(h, 'Salida', 3),
+        'Quedarán 3 pieza(s), 1 disponible(s). Hay 2 pedida(s) sin entregar: no alcanzarían para todas.');
+    assert.equal(textoPreviaAjuste({ ...h, pedidas: 0 }, 'Salida', 3), 'Quedarán 3 pieza(s), 1 disponible(s).');
 });

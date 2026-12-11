@@ -2,7 +2,7 @@
 // API para no mandar nada inválido. Se corre con: node --test SistemaSolicitudes.Tests/Web/Js
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { textoEstado, notaDe, mensajeConMotivo, opcionesHerramientas, opcionesOrdenes, leerCantidad, validarLineas, validarPedido, anuncioDeLinea, resumenDelEnvio, cuerpoPedido, MAXIMO_CANTIDAD, MAXIMO_LINEAS } =
+const { textoEstado, notaDe, mensajeConMotivo, opcionesHerramientas, textoDisponibles, opcionesOrdenes, leerCantidad, validarLineas, validarPedido, anuncioDeLinea, resumenDelEnvio, cuerpoPedido, MAXIMO_CANTIDAD, MAXIMO_LINEAS } =
     require('../../../SistemaSolicitudesWeb/wwwroot/js/Tecnico/herramientas.js');
 
 const herramienta = (extra = {}) => ({ id: 5, nombre: 'Taladro', marca: 'Bosch', estado: 'Activa', disponibles: 3, ...extra });
@@ -44,13 +44,35 @@ test('mensajeConMotivo conserva el motivo del fallo cuando llega un aviso nuevo'
 
 test('opcionesHerramientas deja solo las activas con piezas disponibles', () => {
     const lista = [herramienta(), herramienta({ id: 6, disponibles: 0 }), herramienta({ id: 7, estado: 'Baja', disponibles: 2 })];
-    assert.deepEqual(opcionesHerramientas(lista), [{ id: 5, texto: 'Taladro (Bosch) · 3 disponibles', disponibles: 3 }]);
+    assert.deepEqual(opcionesHerramientas(lista), [{ id: 5, texto: 'Taladro (Bosch) · 3 disponibles', disponibles: 3, pedidas: 0 }]);
     assert.deepEqual(opcionesHerramientas([]), []);
     assert.deepEqual(opcionesHerramientas(null), []);
 });
 
 test('opcionesHerramientas omite los paréntesis sin marca y usa el singular con una pieza', () => {
     assert.equal(opcionesHerramientas([herramienta({ marca: '', disponibles: 1 })])[0].texto, 'Taladro · 1 disponible');
+});
+
+test('opcionesHerramientas lleva las piezas ya pedidas por entregar (0 si la API no las manda)', () => {
+    assert.equal(opcionesHerramientas([herramienta({ pedidas: 2 })])[0].pedidas, 2);
+    assert.equal(opcionesHerramientas([herramienta()])[0].pedidas, 0);
+});
+
+test('textoDisponibles avisa cuántas piezas ya están pedidas sin entregar', () => {
+    assert.equal(textoDisponibles({ disponibles: 3, pedidas: 0 }), '3 piezas disponibles');
+    assert.equal(textoDisponibles({ disponibles: 1 }), '1 pieza disponible');
+    assert.equal(textoDisponibles({ disponibles: 3, pedidas: 2 }), '3 piezas disponibles · 2 ya pedidas, sin entregar.');
+    assert.equal(textoDisponibles(null), '');
+});
+
+test('textoDisponibles advierte cuando lo pedido más lo que se va a pedir pasa lo disponible (sin cantidad cuenta 1)', () => {
+    const aviso = ': si se entregan antes, puede no alcanzar.';
+    assert.equal(textoDisponibles({ disponibles: 1, pedidas: 1 }), '1 pieza disponible · 1 ya pedida, sin entregar: si se entrega antes, puede no alcanzar.');
+    assert.equal(textoDisponibles({ disponibles: 2, pedidas: 3 }), '2 piezas disponibles · 3 ya pedidas, sin entregar' + aviso);
+    assert.equal(textoDisponibles({ disponibles: 3, pedidas: 2 }, 1), '3 piezas disponibles · 2 ya pedidas, sin entregar.');
+    assert.equal(textoDisponibles({ disponibles: 3, pedidas: 2 }, 2), '3 piezas disponibles · 2 ya pedidas, sin entregar' + aviso);
+    assert.equal(textoDisponibles({ disponibles: 3, pedidas: 2 }, NaN), '3 piezas disponibles · 2 ya pedidas, sin entregar.');
+    assert.equal(textoDisponibles({ disponibles: 3, pedidas: 0 }, 5), '3 piezas disponibles');
 });
 
 test('opcionesOrdenes arma el texto con el folio y el servicio', () => {

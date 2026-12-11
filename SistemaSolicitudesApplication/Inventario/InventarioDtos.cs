@@ -13,6 +13,7 @@ namespace SistemaSolicitudesApplication.Inventario
         public int Cantidad { get; set; }                     // piezas en total
         public int Prestadas { get; set; }                    // piezas que tiene algún técnico
         public int Disponibles { get; set; }                  // Cantidad - Prestadas
+        public int Pedidas { get; set; }                      // peticiones sin entregar: no apartan piezas, solo avisan
         public decimal ValorReposicion { get; set; }
         public DateTime FechaAdquisicion { get; set; }
         public int CondicionId { get; set; }

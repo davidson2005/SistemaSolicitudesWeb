@@ -19,12 +19,12 @@
         estados: [{ id: 1, nombre: 'Activa' }, { id: 2, nombre: 'En reparación' }, { id: 3, nombre: 'Dada de baja' }, { id: 4, nombre: 'Extraviada' }]
     };
 
-    // prestadas: piezas que hoy tiene algún técnico (en la API salen de los préstamos; aquí son fijas)
+    // prestadas: piezas que hoy tiene algún técnico; pedidas: peticiones sin entregar (en la API salen de los préstamos; aquí son fijas)
     const EJEMPLO = {
         catalogos: CATALOGOS,
         herramientas: [
-            { id: 1, nombre: 'Taladro percutor', marca: 'Bosch', numeroSerie: null, cantidad: 6, prestadas: 2, valorReposicion: 2350, fechaAdquisicion: '2025-03-10', condicionId: 2, estadoId: 1, areaId: 7, categoriaId: 1 },
-            { id: 2, nombre: 'Multímetro digital', marca: 'Fluke', numeroSerie: 'FL-117-0042', cantidad: 1, prestadas: 0, valorReposicion: 4800, fechaAdquisicion: '2024-08-22', condicionId: 1, estadoId: 1, areaId: 8, categoriaId: 1 },
+            { id: 1, nombre: 'Taladro percutor', marca: 'Bosch', numeroSerie: null, cantidad: 6, prestadas: 2, pedidas: 2, valorReposicion: 2350, fechaAdquisicion: '2025-03-10', condicionId: 2, estadoId: 1, areaId: 7, categoriaId: 1 },
+            { id: 2, nombre: 'Multímetro digital', marca: 'Fluke', numeroSerie: 'FL-117-0042', cantidad: 1, prestadas: 0, pedidas: 1, valorReposicion: 4800, fechaAdquisicion: '2024-08-22', condicionId: 1, estadoId: 1, areaId: 8, categoriaId: 1 },
             { id: 3, nombre: 'Escalera tijera 6', marca: 'Cuprum', numeroSerie: null, cantidad: 3, prestadas: 1, valorReposicion: 1900, fechaAdquisicion: '2023-11-05', condicionId: 2, estadoId: 1, areaId: null, categoriaId: 3 },
             { id: 4, nombre: 'Llave Stillson 14', marca: 'Truper', numeroSerie: null, cantidad: 5, prestadas: 0, valorReposicion: 420, fechaAdquisicion: '2024-02-14', condicionId: 3, estadoId: 1, areaId: 7, categoriaId: 2 },
             { id: 5, nombre: 'Pistola de calor', marca: 'Makita', numeroSerie: null, cantidad: 2, prestadas: 0, valorReposicion: 1350, fechaAdquisicion: '2025-06-30', condicionId: 4, estadoId: 2, areaId: 9, categoriaId: 1 },
@@ -70,6 +70,7 @@
         const dtoHerramienta = h => ({
             ...structuredClone(h),
             disponibles: Math.max(0, h.cantidad - h.prestadas),
+            pedidas: h.pedidas ?? 0,
             condicion: nombreDe(datos.catalogos.condiciones, h.condicionId),
             estado: nombreDe(datos.catalogos.estados, h.estadoId),
             area: nombreDe(datos.catalogos.areas, h.areaId),

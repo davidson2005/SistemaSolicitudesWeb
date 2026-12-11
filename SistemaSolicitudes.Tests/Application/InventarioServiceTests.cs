@@ -105,9 +105,30 @@ namespace SistemaSolicitudes.Tests.Application
             var fila = Assert.Single((await Herramientas(contexto, ComoEncargado()).ListarAsync(null, null, null)).Valor!);
 
             Assert.Equal((5, 2, 3, "Buena", "Activa"), (fila.Cantidad, fila.Prestadas, fila.Disponibles, fila.Condicion, fila.Estado));
+            Assert.Equal(3, fila.Pedidas);
             Assert.Empty((await Herramientas(contexto, ComoEncargado()).ListarAsync("martillo", null, null)).Valor!);
             Assert.Empty((await Herramientas(contexto, ComoEncargado()).ListarAsync(null, null, estadoId: 2)).Valor!);
             Assert.Single((await Herramientas(contexto, ComoEncargado()).ListarAsync("DeWalt", null, 1)).Valor!);
+        }
+
+        // Las pedidas avisan al técnico que otra petición puede llevarse las piezas; no apartan nada (solo la entrega descuenta)
+        [Fact]
+        public async Task PedidasCuentaSoloLasPeticionesSinEntregar()
+        {
+            var (contexto, taladro) = Escenario();
+            var rechazada = OrdenHerramienta.Solicitar(Orden, taladro.Cod_Herramientas, 4, Perez, RelojDePrueba.Ahora);
+            rechazada.RechazarPeticion("No hay en el almacén");
+            var entregada = OrdenHerramienta.Solicitar(Orden, taladro.Cod_Herramientas, 3, Perez, RelojDePrueba.Ahora);
+            entregada.Entregar(RelojDePrueba.Ahora);
+            contexto.OrdenHerramientas.AddRange(
+                OrdenHerramienta.Solicitar(Orden, taladro.Cod_Herramientas, 1, Perez, RelojDePrueba.Ahora),
+                OrdenHerramienta.Solicitar(Orden, taladro.Cod_Herramientas, 1, Perez, RelojDePrueba.Ahora),
+                rechazada, entregada);
+            await contexto.SaveChangesAsync();
+
+            var fila = (await Herramientas(contexto, ComoPerez()).ObtenerAsync(taladro.Cod_Herramientas)).Valor!;
+
+            Assert.Equal((2, 3, 2), (fila.Pedidas, fila.Prestadas, fila.Disponibles));
         }
 
         [Fact]
