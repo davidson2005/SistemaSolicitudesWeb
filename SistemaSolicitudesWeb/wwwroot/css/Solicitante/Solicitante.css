@@ -1,0 +1,290 @@
+/* Pantallas del solicitante: una sola columna en teléfono, tabla en pantalla ancha.
+   Navegador mínimo: Chrome o Edge 120 (anidado de CSS sin "&", :has y :user-invalid, container queries) */
+:root {
+    --sol-objetivo: 40px;
+    --sol-azul: rgb(24, 24, 62);
+}
+
+/* Con dedo, objetivos de 44 px (WCAG 2.5.5); con ratón, 40 px */
+@media (pointer: coarse) {
+    :root { --sol-objetivo: 44px; }
+}
+
+.Sol-Pagina {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 0.5rem;
+    max-inline-size: 100%;
+
+    /* El contenedor de la vista tiene alto fijo y hace scroll: sin esto la tabla se encogería y, como .Sol-Tabla no se
+       desplaza en vertical (overflow-y: hidden), sus últimas filas quedarían recortadas sin aviso */
+    > * { flex-shrink: 0; }
+}
+
+.Sol-Encabezado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+
+    h2 { text-wrap: balance; }
+}
+
+.Sol-Barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    background: #fff;
+    border-radius: 12px;
+}
+
+.Sol-Filtro {
+    min-block-size: var(--sol-objetivo);
+    padding: 0 1rem;
+    border: 1px solid var(--sol-azul);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--sol-azul);
+    font-weight: 600;
+
+    &[aria-pressed="true"] {
+        background: var(--sol-azul);
+        color: #fff;
+    }
+}
+
+.Sol-Orden {
+    margin-inline-start: auto;
+
+    .form-select { min-block-size: var(--sol-objetivo); }
+}
+
+.Sol-Boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-block-size: var(--sol-objetivo);
+    padding: 0 1rem;
+}
+
+/* La tabla se adapta al ancho de su propio contenedor, no al de la ventana */
+.Sol-Tabla {
+    container: sol-tabla / inline-size;
+    /* Solo se desplaza de lado: la caja crece con la tabla y no tiene alto máximo. Con overflow: auto en vertical, un alto
+       con fracción (p. ej. 1193.4 px) Chrome lo redondea a 1193 para la caja y a 1194 para el contenido, y salía una barra
+       vertical sin nada que desplazar */
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-inline-size: 100%;
+    background: #fff;
+    border-radius: 12px;
+
+    table {
+        inline-size: 100%;
+        border-collapse: collapse;
+    }
+
+    th, td {
+        padding: 0.75rem 1rem;
+        border-block-end: 1px solid #eef0f3;
+        text-align: start;
+        vertical-align: middle;
+    }
+
+    thead th {
+        color: #4b5563;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+}
+
+.Sol-Folio {
+    min-block-size: var(--sol-objetivo);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--sol-azul);
+    font-weight: 700;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
+/* Barra de 4 pasos; el color lo da el tono, no solo el relleno */
+.Sol-Avance {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.Sol-Pasos {
+    display: flex;
+    gap: 4px;
+
+    i {
+        inline-size: 28px;
+        block-size: 6px;
+        border-radius: 3px;
+        background: #e5e5e5;
+    }
+
+    i.hecho { background: var(--sol-azul); }
+    i.actual { background: #d9a400; }
+}
+
+.Sol-Texto {
+    font-size: 0.85rem;
+    font-weight: 600;
+
+    &.ok { color: #14532d; }
+    &.espera { color: #8a5a00; }
+    &.info { color: #1d4ed8; }
+    &.alto { color: #b91c1c; }
+}
+
+.Sol-Estado {
+    margin: 0;
+    text-align: center;
+}
+
+.Sol-Paginacion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+
+    .btn {
+        min-inline-size: var(--sol-objetivo);
+        min-block-size: var(--sol-objetivo);
+    }
+}
+
+.Sol-Detalle {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.35rem 1rem;
+    margin: 0 0 1rem;
+
+    dt { color: #4b5563; font-weight: 600; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+}
+
+/* En teléfono la etiqueta va sobre su valor: con dos columnas, una etiqueta larga ("Interna o externa") deja al valor en unas pocas letras */
+@media (max-width: 30rem) {
+    .Sol-Detalle {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    .Sol-Detalle dt { margin-block-start: 0.6rem; }
+}
+
+/* Angosto: cada fila es una tarjeta y los encabezados salen de data-etiqueta */
+@container sol-tabla (inline-size < 40rem) {
+    .Sol-Tabla table,
+    .Sol-Tabla tbody,
+    .Sol-Tabla tr,
+    .Sol-Tabla th,
+    .Sol-Tabla td { display: block; }
+
+    .Sol-Tabla thead { display: none; }
+
+    .Sol-Tabla tr {
+        margin: 0.75rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+    }
+
+    .Sol-Tabla tbody th { background: #f3f4f6; border-radius: 10px 10px 0 0; }
+
+    .Sol-Tabla td[data-etiqueta]::before {
+        content: attr(data-etiqueta) ": ";
+        color: #4b5563;
+        font-weight: 600;
+    }
+}
+
+/* Nueva solicitud: una columna en teléfono, formulario y ayuda lado a lado en pantalla ancha */
+.Sol-Formulario {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 62rem) {
+    .Sol-Formulario { grid-template-columns: 1.6fr 1fr; align-items: start; }
+}
+
+.Sol-Tarjeta {
+    padding: 1.25rem;
+    background: #fff;
+    border-radius: 12px;
+    min-inline-size: 0;
+}
+
+.Sol-Campo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    border: 0;
+
+    label, legend { font-size: 0.9rem; font-weight: 600; margin: 0; }
+    .form-control, .form-select { min-block-size: var(--sol-objetivo); }
+}
+
+/* display: flex le gana al atributo hidden: sin esto, "Escribe el lugar" se vería aunque no se haya elegido "Otro" */
+.Sol-Campo[hidden] { display: none; }
+
+.Sol-Opciones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.Sol-Opcion {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: var(--sol-objetivo);
+    padding: 0 1rem;
+    border: 1px solid #c3c6d0;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+/* El error sale solo después de interactuar (:user-invalid), con texto y no solo con color */
+.Sol-Error {
+    display: none;
+    color: #b91c1c;
+    font-size: 0.875rem;
+}
+
+.Sol-Campo :is(input, select, textarea):user-invalid {
+    border-color: #b91c1c;
+    background-color: #fdecec;
+}
+
+.Sol-Campo:has(:user-invalid) > .Sol-Error { display: block; }
+
+.Sol-Acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.Sol-Pasos-Lista {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding-inline-start: 1.25rem;
+}
+
+/* Pie del detalle: "No" ocupa exactamente la caja de "Cancelar solicitud" (misma celda de la cuadrícula, ancho del más largo).
+   visibility y no display: el oculto sigue midiendo, y además sale del orden de tabulación y del árbol de accesibilidad */
+.Sol-Ranura {
+    display: grid;
+
+    > * { grid-area: 1 / 1; }
+}
+
+.Sol-Oculto { visibility: hidden; }

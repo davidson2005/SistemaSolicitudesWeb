@@ -12,7 +12,8 @@ namespace SistemaSolicitudesApplication.Dashboard
         public int HerramientasDisponibles { get; set; }
         public int TecnicosAsignados { get; set; }
         public int TotalTecnicos { get; set; }
-        public int MantenimientosFinalizados { get; set; }
+        public int MantenimientosFinalizados { get; set; }   // cerradas por el jefe ejecutor
+        public int OrdenesPorCerrar { get; set; }       // terminadas por el técnico, esperando el cierre
         public int EficienciaMes { get; set; }
         public int ObjetivoEficiencia { get; set; }
         public List<AlertaDto> Alertas { get; set; } = new();

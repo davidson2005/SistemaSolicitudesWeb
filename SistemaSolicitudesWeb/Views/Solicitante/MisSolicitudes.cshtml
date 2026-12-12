@@ -1,0 +1,130 @@
+@{
+    ViewData["Title"] = "Mis solicitudes";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaMisSolicitudes">
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Mis solicitudes</h2>
+            <p class="text-muted m-0">Aquí ves en qué va cada trabajo de mantenimiento que pediste.</p>
+        </div>
+        @* La pone el controlador del rol que abre la pantalla (ControladorPantalla.PantallaMisSolicitudes) *@
+        <a class="btn btn-primary Sol-Boton" href="@ViewData["UrlNueva"]">
+            <i class="bi bi-plus-circle" aria-hidden="true"></i> Nueva solicitud
+        </a>
+    </div>
+
+    <!-- Visible y vacío desde el inicio: los lectores de pantalla solo anuncian lo que cambia dentro de una región ya presente -->
+    <!-- tabindex="-1": al cancelar una solicitud el foco vuelve aquí, porque la fila de su folio se vuelve a dibujar -->
+    <div id="avisoCreada" role="status" tabindex="-1"></div>
+
+    <div class="Sol-Barra" role="group" aria-label="Filtrar por estado">
+        <!-- data-estado es el nombre de EstadoSolicitud (vacío = todas) -->
+        <button type="button" class="Sol-Filtro" data-estado="" aria-pressed="true">Todas</button>
+        <button type="button" class="Sol-Filtro" data-estado="PorAprobar" aria-pressed="false">Por aprobar</button>
+        <button type="button" class="Sol-Filtro" data-estado="Pendiente" aria-pressed="false">Pendientes</button>
+        <button type="button" class="Sol-Filtro" data-estado="Aceptada" aria-pressed="false">Aceptadas</button>
+        <button type="button" class="Sol-Filtro" data-estado="Rechazada" aria-pressed="false">Rechazadas</button>
+        <button type="button" class="Sol-Filtro" data-estado="Cancelada" aria-pressed="false">Canceladas</button>
+
+        <label class="Sol-Orden">
+            <span class="visually-hidden">Ordenar por</span>
+            <select id="ordenSolicitudes" class="form-select">
+                <option value="recientes" selected>Más recientes</option>
+                <option value="antiguas">Menos recientes</option>
+            </select>
+        </label>
+    </div>
+
+    <div class="alert alert-danger d-none" id="avisoError" role="alert"></div>
+
+    <div class="Sol-Tabla" tabindex="0" role="region" aria-labelledby="tituloTabla">
+        <!-- Roles explícitos: en modo tarjeta el CSS pone display:block y algunos lectores de pantalla dejan de tratarlo como tabla -->
+        <table role="table">
+            <caption id="tituloTabla" class="visually-hidden">Mis solicitudes de mantenimiento</caption>
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th scope="col" role="columnheader">Folio</th>
+                    <th scope="col" role="columnheader">Servicio</th>
+                    <th scope="col" role="columnheader">Descripción</th>
+                    <th scope="col" role="columnheader">Fecha</th>
+                    <th scope="col" role="columnheader">Avance</th>
+                </tr>
+            </thead>
+            <tbody id="tbodyMisSolicitudes" role="rowgroup"></tbody>
+        </table>
+    </div>
+
+    <p class="Sol-Estado text-muted" id="estadoLista" role="status">Cargando solicitudes...</p>
+
+    <div class="Sol-Paginacion d-none" id="paginacion">
+        <small class="text-muted" id="paginacionTexto" role="status"></small>
+        <div class="btn-group">
+            <button type="button" class="btn btn-outline-secondary" id="btnAnterior" aria-label="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+            <button type="button" class="btn btn-outline-secondary" id="btnSiguiente" aria-label="Página siguiente"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+    </div>
+
+    <!-- Detalle de una solicitud -->
+    <div class="modal fade" id="modalDetalle" tabindex="-1" aria-labelledby="modalDetalleTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="modalDetalleTitulo">Solicitud <span id="detFolio"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-0" id="detCargando" role="status">Cargando...</p>
+                    <div class="alert alert-danger small d-none" id="detError" role="alert"></div>
+                    <dl class="Sol-Detalle d-none" id="detDatos">
+                        <dt>Estado</dt><dd id="detEstado"></dd>
+                        <dt>Fecha</dt><dd id="detFecha"></dd>
+                        <dt>Lugar</dt><dd id="detLugar"></dd>
+                        <dt>Descripción</dt><dd id="detDescripcion"></dd>
+                        <dt>Interna o externa</dt><dd id="detEjecucion"></dd>
+                    </dl>
+                    <div class="alert alert-danger small d-none" id="detMotivo">
+                        <strong>Motivo del rechazo:</strong> <span id="detMotivoTexto"></span>
+                    </div>
+                    <div class="d-none" id="detOrden">
+                        <h6 class="fw-bold">Orden de trabajo <span id="ordNumero"></span></h6>
+                        <dl class="Sol-Detalle">
+                            <dt>Estado</dt><dd id="ordEstado"></dd>
+                            <dt>Técnico</dt><dd id="ordTecnico"></dd>
+                            <dt>Trabajo a realizar</dt><dd id="ordTrabajo"></dd>
+                            <dt>Trabajo realizado</dt><dd id="ordRealizado"></dd>
+                            <dt>Días estimados</dt><dd id="ordDias"></dd>
+                        </dl>
+                    </div>
+                </div>
+                <!-- Solo si la solicitud aún se puede cancelar (por aprobar o pendiente). "No" ocupa el lugar de "Cancelar solicitud"
+                     y "Sí, cancelar" queda a su izquierda: un doble clic sobre el mismo punto nunca confirma -->
+                <div class="modal-footer d-none" id="detAcciones">
+                    <!-- Región del error presente y vacía desde el inicio (los lectores de pantalla solo anuncian lo que cambia dentro de
+                         una región ya presente); el recuadro rojo se pone dentro al fallar -->
+                    <div class="w-100" id="detCancelarError" role="alert" tabindex="-1"></div>
+                    <p class="me-auto mb-0" id="detConfirmar" hidden>
+                        <strong id="detConfirmarTexto"></strong> <span>No se puede deshacer.</span>
+                    </p>
+                    <button type="button" class="btn btn-danger" id="btnSiCancelar" aria-describedby="detConfirmar" hidden>Sí, cancelar</button>
+                    <!-- Ranura: "No" y "Cancelar solicitud" se apilan en la misma celda y miden lo mismo; el que no toca se oculta con
+                         visibility (Sol-Oculto), que conserva su espacio. Así el segundo clic de un doble clic cae siempre en "No" -->
+                    <div class="Sol-Ranura" id="ranuraCancelar">
+                        <button type="button" id="btnNoCancelar" class="btn btn-outline-secondary Sol-Oculto" aria-describedby="detConfirmar">No</button>
+                        <button type="button" id="btnCancelarSolicitud" class="btn btn-outline-danger">Cancelar solicitud</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/Solicitante/paginacion.js" asp-append-version="true"></script>
+<script src="~/js/Solicitante/avance.js" asp-append-version="true"></script>
+<!-- unaALaVez y debeRecargar se comparten con "Por aprobar" del jefe de área -->
+<script src="~/js/JefeArea/resolucion.js" asp-append-version="true"></script>
+<script src="~/js/Solicitante/cancelacion.js" asp-append-version="true"></script>
+<script src="~/js/Solicitante/MisSolicitudes.js" asp-append-version="true"></script>

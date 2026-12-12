@@ -142,8 +142,7 @@
     flex-direction: column;
     gap: 0.35rem;
 
-    label,
-    .Etiqueta {
+    label {
         font-size: 0.78rem;
         font-weight: 600;
         color: #111827;
@@ -193,13 +192,13 @@
     .Ver-Contrasena {
         position: absolute;
         top: 50%;
-        right: 0.4rem;
+        right: 0.2rem;
         transform: translateY(-50%);
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 32px;
-        height: 32px;
+        width: 40px;
+        height: 40px;
         padding: 0;
         border: none;
         border-radius: 6px;
@@ -213,84 +212,13 @@
     }
 }
 
-/* Roles: todos en una fila, del mismo ancho sin importar cuántos haya; en pantallas muy angostas pasan a varias filas */
-.Roles {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    gap: 0.5rem;
-}
-
-.Rol {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.3rem;
-    min-height: 60px;
-    padding: 0.5rem 0.25rem;
-    background-color: #f8f9fa;
-    border: 2px solid transparent;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: border-color 0.2s, background-color 0.2s;
-
-    input {
-        position: absolute;
-        opacity: 0;
-        pointer-events: none;
-    }
-
-    i {
-        font-size: 1rem;
-        color: #374151;
-    }
-
-    span {
-        font-size: 0.68rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        text-align: center;
-        color: #374151;
-    }
-
-    &:hover {
-        border-color: #d4af37;
-        background-color: #fffbea;
-    }
-
-    &:has(input:checked) {
-        border-color: var(--navy);
-        background-color: #eaf2fa;
-
-        i, span {
-            color: var(--navy);
-        }
-    }
-
-    &:has(input:focus-visible) {
-        outline: 2px solid var(--navy);
-        outline-offset: 2px;
-    }
-}
-
 .Fila-Opciones {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 0.5rem;
     font-size: 0.78rem;
-
-    .Recordarme {
-        display: flex;
-        align-items: center;
-        gap: 0.4rem;
-        margin: 0;
-        font-weight: 400;
-        color: #374151;
-        cursor: pointer;
-    }
 
     .Olvide {
         color: #111827;
@@ -426,11 +354,6 @@
 }
 
 @media (max-width: 380px) {
-    .Roles {
-        grid-auto-flow: row;
-        grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-    }
-
     .Fila-Botones {
         grid-template-columns: 1fr;
     }

@@ -10,6 +10,8 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Inventario
         {
             e.ToTable("MovimientosInventario", t =>
             {
+                // Los movimientos son evidencia de auditoría (RNF-010): solo se insertan. El trigger impide editarlos y borrarlos
+                t.HasTrigger("TR_MovimientosInventario_Inmutable");
                 // Exactamente uno: material o herramienta
                 t.HasCheckConstraint("CK_MovimientoInventario_Articulo",
                     "([MaterialId] IS NULL AND [Cod_Herramientas] IS NOT NULL) OR ([MaterialId] IS NOT NULL AND [Cod_Herramientas] IS NULL)");
@@ -26,6 +28,11 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Inventario
             e.HasOne(m => m.Herramienta)
                 .WithMany(h => h.Movimientos)
                 .HasForeignKey(m => m.Cod_Herramientas)
+                .OnDelete(DeleteBehavior.Restrict);
+            // La compra de la que viene la entrada (Restrict: una compra tampoco se borra)
+            e.HasOne(m => m.Compra)
+                .WithMany(c => c.Movimientos)
+                .HasForeignKey(m => m.CompraId)
                 .OnDelete(DeleteBehavior.Restrict);
             e.HasOne(m => m.Usuario)
                 .WithMany(u => u.MovimientosInventario)

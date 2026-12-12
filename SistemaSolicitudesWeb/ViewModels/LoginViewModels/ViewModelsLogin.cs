@@ -13,10 +13,5 @@ namespace SistemaSolicitudesWeb.ViewModels.LoginViewModels
             [DataType(DataType.Password)]
             public string Password { get; set; } = string.Empty;
 
-            [Required(ErrorMessage = "Selecciona un {0}")]
-            public string? Rol { get; set; } = string.Empty;
-
-            public bool Recordarme { get; set; }
-        
     }
 }

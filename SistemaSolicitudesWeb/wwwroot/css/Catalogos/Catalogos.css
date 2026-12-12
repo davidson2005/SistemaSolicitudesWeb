@@ -1,0 +1,134 @@
+/* Catálogos (SUPER_ADMIN). Usa las variables y clases de Solicitante.css (se carga antes): Sol-Pagina, Sol-Tabla, Sol-Campo...
+   Navegador mínimo: Chrome o Edge actuales (focusgroup, scroll-driven animations, container queries) */
+
+.Cat-Muestra {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+}
+
+/* Pestañas en una sola fila: si no caben se desplazan (nunca dos filas). Los bordes se desvanecen donde hay más pestañas */
+@property --cat-fade-inicio {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --cat-fade-fin {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+.Cat-Pestanas {
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-block-end: 1px solid #e5e7eb;
+    --cat-fade: 2.5rem;
+    scroll-padding-inline: var(--cat-fade);
+    mask:
+        linear-gradient(black, black) no-clip subtract,
+        linear-gradient(to right, black, transparent) 0 0 / var(--cat-fade-inicio) 100% no-repeat no-clip,
+        linear-gradient(to right, transparent, black) 100% 0 / var(--cat-fade-fin) 100% no-repeat no-clip;
+    animation: cat-revela-inicio linear both, cat-oculta-fin linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--cat-fade), calc(100% - var(--cat-fade)) 100%;
+
+    [role="tab"] {
+        flex: none;
+        position: relative;
+        min-block-size: var(--sol-objetivo);
+        padding: 0 1rem;
+        border: 0;
+        background: none;
+        color: #4b5563;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    /* La elegida se marca con un subrayado (forma, no solo color) que no cambia el tamaño de la pestaña */
+    [role="tab"][aria-selected="true"] {
+        color: var(--sol-azul);
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: auto 0 0;
+            border-block-end: 3px solid var(--sol-azul);
+        }
+    }
+}
+
+@keyframes cat-revela-inicio {
+    to { --cat-fade-inicio: var(--cat-fade); }
+}
+
+@keyframes cat-oculta-fin {
+    from { --cat-fade-fin: var(--cat-fade); }
+}
+
+.Cat-Panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-block-start: 0.75rem;
+}
+
+.Cat-Barra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.Cat-Filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    flex: 1 1 20rem;
+}
+
+.Cat-Buscar {
+    flex: 1 1 14rem;
+
+    input { min-block-size: var(--sol-objetivo); }
+}
+
+.Cat-Edificio {
+    flex: 0 1 14rem;
+
+    select { min-block-size: var(--sol-objetivo); }
+}
+
+/* display:flex le ganaría al atributo hidden */
+.Cat-Edificio[hidden] { display: none; }
+
+.Cat-Resumen {
+    font-weight: 700;
+    color: var(--sol-azul);
+}
+
+.Cat-Acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.Cat-Nota {
+    color: #4b5563;
+    font-size: 0.875rem;
+}
+
+.Cat-Error {
+    color: #b91c1c;
+    font-size: 0.875rem;
+
+    &:empty { display: none; }
+}
+
+#errTabla:focus,
+#errElemento:focus { outline: 2px solid var(--sol-azul); outline-offset: 2px; }

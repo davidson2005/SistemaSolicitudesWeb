@@ -17,8 +17,10 @@ namespace SistemaSolicitudes.Tests.Controladores
         private static string[] Roles(params string[] roles) => roles.OrderBy(r => r).ToArray();
 
         private static readonly string[] VenOrdenes = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.JefeOficina, Rol.Tecnico, Rol.SubdirAdmin, Rol.Finanzas);
-        private static readonly string[] VenSolicitudes = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.Solicitante, Rol.Tecnico, Rol.JefeAreaSolicitante);
-        private static readonly string[] CreanSolicitudes = Roles(Rol.SuperAdmin, Rol.Solicitante, Rol.Tecnico, Rol.JefeAreaSolicitante);
+        // Todos piden servicios: cada quien crea, ve y cancela las suyas (qué ajenas ve lo decide SolicitudService)
+        private static readonly string[] Todos = Roles(Rol.SuperAdmin, Rol.Tecnico, Rol.JefeEjecutor, Rol.Solicitante, Rol.JefeAreaSolicitante, Rol.JefeOficina, Rol.SubdirAdmin, Rol.Finanzas);
+        private static readonly string[] VenSolicitudes = Todos;
+        private static readonly string[] CreanSolicitudes = Todos;
 
         // null = sin autenticación
         private static readonly Dictionary<string, string[]?> Esperado = new()
@@ -29,15 +31,58 @@ namespace SistemaSolicitudes.Tests.Controladores
             ["Areas.AsignarJefe"] = SA,
 
             ["Authenthi.Login"] = null,
+            ["Recuperacion.Solicitar"] = null,
+            ["Recuperacion.Restablecer"] = null,
 
             ["Bitacora.Purgar"] = SA,
+            ["Bitacora.Consultar"] = SA,
+            ["CatalogosAdmin.Listar"] = SA,
+            ["CatalogosAdmin.Crear"] = SA,
+            ["CatalogosAdmin.Actualizar"] = SA,
+            ["CatalogosAdmin.Eliminar"] = SA,
             ["Busqueda.Buscar"] = SA,
 
             ["Catalogos.Areas"] = SA,
-            ["Catalogos.Edificios"] = SA,
+            ["Catalogos.Edificios"] = CreanSolicitudes,
+            ["Catalogos.Lugares"] = CreanSolicitudes,
             ["Catalogos.TiposServicio"] = SA,
             ["Catalogos.Categorias"] = SA,
             ["Catalogos.Tecnicos"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.JefeOficina),
+
+            ["Usuarios.Listar"] = SA,
+            ["Usuarios.Obtener"] = SA,
+            ["Usuarios.Crear"] = SA,
+            ["Usuarios.Actualizar"] = SA,
+            ["Usuarios.Desactivar"] = SA,
+            ["Usuarios.Reactivar"] = SA,
+            ["Usuarios.RestablecerContrasena"] = SA,
+            ["Cuenta.CambiarContrasena"] = Roles(Rol.SuperAdmin, Rol.Tecnico, Rol.JefeEjecutor, Rol.Solicitante, Rol.JefeAreaSolicitante, Rol.JefeOficina, Rol.SubdirAdmin, Rol.Finanzas),
+
+            // Inventario: el administrador lo gestiona; el Encargado y el técnico lo consultan; el Encargado maneja los préstamos
+            ["Herramientas.Listar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.Tecnico),
+            ["Herramientas.Obtener"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.Tecnico),
+            ["Herramientas.Crear"] = SA,
+            ["Herramientas.Actualizar"] = SA,
+            ["Herramientas.AjustarPiezas"] = SA,
+            ["Materiales.Listar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.Tecnico),
+            ["Materiales.Obtener"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.Tecnico),
+            ["Materiales.Crear"] = SA,
+            ["Materiales.Actualizar"] = SA,
+            ["Materiales.RegistrarEntrada"] = SA,
+            ["Compras.Registrar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+            ["Compras.Listar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+            ["Compras.Obtener"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+            ["Prestamos.Listar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.Tecnico),
+            ["Prestamos.Pedir"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.Tecnico),
+            ["Prestamos.Entregar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+            ["Prestamos.Rechazar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+            ["Prestamos.Devolver"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+            ["Prestamos.ReportarPerdida"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+            ["Prestamos.Cobrar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+
+            ["Reportes.Ordenes"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+            ["Reportes.Prestamos"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+            ["Reportes.Materiales"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
 
             ["Dashboard.Resumen"] = SA,
             ["Dashboard.SolicitudesRecientes"] = SA,
@@ -52,11 +97,15 @@ namespace SistemaSolicitudes.Tests.Controladores
             ["Solicitudes.Rechazar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.JefeAreaSolicitante),
 
             ["Ordenes.Listar"] = VenOrdenes,
+            ["Ordenes.Detalle"] = VenOrdenes,
+            ["Ordenes.CargaTecnicos"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.JefeOficina),
             ["Ordenes.Materiales"] = VenOrdenes,
             ["Ordenes.ObtenerDictamen"] = VenOrdenes,
             ["Ordenes.FotoDelDictamen"] = VenOrdenes,
             ["Ordenes.ObtenerAutorizacion"] = VenOrdenes,
             ["Ordenes.Cotizacion"] = VenOrdenes,
+            ["Ordenes.Pdf"] = VenOrdenes,
+            ["Ordenes.Cancelar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
             ["Ordenes.SolicitudesDisponibles"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
             ["Ordenes.Crear"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
             ["Ordenes.IniciarDiagnostico"] = Roles(Rol.Tecnico),
@@ -71,6 +120,10 @@ namespace SistemaSolicitudes.Tests.Controladores
             ["Ordenes.RechazarAutorizacion"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor, Rol.SubdirAdmin, Rol.Finanzas),
             ["Ordenes.ReabrirAutorizacion"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
             ["Ordenes.CancelarPorRechazo"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+
+            // El cierre lo hace el jefe ejecutor (el Encargado); el solicitante no cierra. El servicio vuelve a revisar rol y cuenta en la base
+            ["Cierre.Cerrar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
+            ["Cierre.Rechazar"] = Roles(Rol.SuperAdmin, Rol.JefeEjecutor),
         };
 
         private static IEnumerable<MethodInfo> Acciones() =>
@@ -125,14 +178,14 @@ namespace SistemaSolicitudes.Tests.Controladores
         {
             var abiertas = Acciones().Where(a => RolesEfectivos(a) is null).Select(Nombre).ToArray();
 
-            Assert.Equal(["Authenthi.Login"], abiertas);
+            Assert.Equal(["Authenthi.Login", "Recuperacion.Restablecer", "Recuperacion.Solicitar"], abiertas.OrderBy(n => n));
         }
 
         [Fact]
         public void TodoControladorQueNoSeaElDeLoginExigeUnRolEnLaClase()
         {
             var controladores = typeof(OrdenesController).Assembly.GetTypes()
-                .Where(t => typeof(ControllerBase).IsAssignableFrom(t) && !t.IsAbstract && t != typeof(AuthenthiController));
+                .Where(t => typeof(ControllerBase).IsAssignableFrom(t) && !t.IsAbstract && t != typeof(AuthenthiController) && t != typeof(RecuperacionController));
 
             foreach (var controlador in controladores)
                 Assert.Contains(controlador.GetCustomAttributes<AuthorizeAttribute>(true), a => !string.IsNullOrWhiteSpace(a.Roles));
@@ -165,15 +218,19 @@ namespace SistemaSolicitudes.Tests.Controladores
         }
 
         [Fact]
-        public void ElSubdirectorYFinanzasSoloEntranAAutorizacionYALoQueNecesitanParaDecidir()
+        public void ElSubdirectorYFinanzasSoloEntranAAutorizacionALoQueNecesitanParaDecidirYASusSolicitudes()
         {
-            string[] Rutas(string rol) => Acciones().Where(a => RolesEfectivos(a) is { } r && r.Contains(rol)).Select(Nombre).OrderBy(n => n).ToArray();
+            // Cambiar la propia contraseña es de todos los roles y no cuenta como acceso a órdenes
+            string[] Rutas(string rol) => Acciones().Where(a => RolesEfectivos(a) is { } r && r.Contains(rol) && a.DeclaringType != typeof(CuentaController)).Select(Nombre).OrderBy(n => n).ToArray();
 
-            var consultas = new[] { "Ordenes.Listar", "Ordenes.Materiales", "Ordenes.ObtenerDictamen", "Ordenes.FotoDelDictamen",
-                "Ordenes.ObtenerAutorizacion", "Ordenes.Cotizacion" };
+            var consultas = new[] { "Ordenes.Listar", "Ordenes.Detalle", "Ordenes.Materiales", "Ordenes.ObtenerDictamen", "Ordenes.FotoDelDictamen",
+                "Ordenes.ObtenerAutorizacion", "Ordenes.Cotizacion", "Ordenes.Pdf" };
+            // Todos piden servicios: crean, ven y cancelan las suyas (SolicitudService les muestra solo las propias)
+            string[] susSolicitudes = ["Solicitudes.Listar", "Solicitudes.Resumen", "Solicitudes.Detalle", "Solicitudes.Crear", "Solicitudes.Cancelar",
+                "Catalogos.Edificios", "Catalogos.Lugares"];
 
-            Assert.Equal(consultas.Concat(["Ordenes.DarVistoBueno", "Ordenes.RechazarAutorizacion"]).OrderBy(n => n).ToArray(), Rutas(Rol.SubdirAdmin));
-            Assert.Equal(consultas.Concat(["Ordenes.Autorizar", "Ordenes.RechazarAutorizacion"]).OrderBy(n => n).ToArray(), Rutas(Rol.Finanzas));
+            Assert.Equal(consultas.Concat(susSolicitudes).Concat(["Ordenes.DarVistoBueno", "Ordenes.RechazarAutorizacion"]).OrderBy(n => n).ToArray(), Rutas(Rol.SubdirAdmin));
+            Assert.Equal(consultas.Concat(susSolicitudes).Concat(["Ordenes.Autorizar", "Ordenes.RechazarAutorizacion"]).OrderBy(n => n).ToArray(), Rutas(Rol.Finanzas));
         }
     }
 }

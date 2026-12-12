@@ -1,0 +1,207 @@
+@{
+    ViewData["Title"] = "Mis órdenes";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/JefeArea/JefeArea.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Tecnico/Tecnico.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaMisOrdenes" data-vista="lista">
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Mis órdenes</h2>
+            <p class="text-muted m-0">Las órdenes que tienes asignadas. Elige una para ver lo que toca hacer.</p>
+        </div>
+        <p class="JA-Resumen m-0" id="resumenOrdenes" role="status">Cargando...</p>
+    </div>
+
+    <div class="alert alert-danger d-none" id="avisoError" role="alert" tabindex="-1"></div>
+    <!-- Visible y vacío desde el inicio: los lectores de pantalla solo anuncian lo que cambia dentro de una región ya presente -->
+    <div id="avisoResultado" role="status"></div>
+
+    <!-- El contenedor se mide a sí mismo: lista y detalle van lado a lado si hay sitio y se alternan si no -->
+    <div class="JA-Maestro">
+        <div class="JA-Cuerpo">
+            <section class="JA-Lista Sol-Tarjeta" aria-label="Órdenes">
+                <p class="Sol-Estado text-muted" id="estadoLista" tabindex="-1">Cargando órdenes...</p>
+                <ul class="JA-Items" id="listaOrdenes"></ul>
+            </section>
+
+            <section class="JA-Detalle Sol-Tarjeta" aria-labelledby="detTitulo">
+                <button type="button" class="btn btn-outline-secondary Sol-Boton JA-Volver" id="btnVolverLista">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a la lista
+                </button>
+
+                <p class="text-muted m-0" id="detalleVacio" tabindex="-1">Elige una orden de la lista para verla.</p>
+
+                <!-- Fuera del contenido que se oculta: una región viva solo anuncia lo que cambia estando ya en pantalla -->
+                <p class="text-muted small m-0" id="detCargando" role="status"></p>
+
+                <div class="d-none" id="detalleContenido">
+                    <h3 class="h5 fw-bold" id="detTitulo" tabindex="-1">Orden <span id="detFolio"></span></h3>
+                    <p class="TE-Estado" id="detEstado"></p>
+                    <div class="alert alert-danger small d-none" id="detError" role="alert"></div>
+
+                    <dl class="Sol-Detalle">
+                        <dt>Trabajo a realizar</dt><dd id="detTrabajo"></dd>
+                        <dt>Servicio</dt><dd id="detServicio"></dd>
+                        <dt>Mantenimiento</dt><dd id="detGestion"></dd>
+                        <dt>Prioridad</dt><dd id="detPrioridad"></dd>
+                        <dt>Lugar</dt><dd id="detLugar"></dd>
+                        <dt>Pidió</dt><dd id="detSolicitante"></dd>
+                        <dt>Qué reportó</dt><dd id="detDescripcion"></dd>
+                    </dl>
+
+                    <!-- Lo que toca hacer según el estado: MisOrdenes.js muestra solo los paneles que aplican (d-none en el resto) -->
+                    <section class="TE-Panel d-none" id="panelEmpezar" aria-labelledby="tituloEmpezar">
+                        <h4 class="h6 fw-bold" id="tituloEmpezar">Empezar el diagnóstico</h4>
+                        <p class="text-muted small">Pulsa cuando llegues al sitio y empieces a revisar el equipo. Después emitirás el dictamen con fotos.</p>
+                        <button type="button" class="btn btn-primary Sol-Boton TE-Accion" id="btnEmpezar">Empezar diagnóstico</button>
+                    </section>
+
+                    <section class="TE-Panel d-none" id="panelDictamen" aria-labelledby="tituloDictamen">
+                        <h4 class="h6 fw-bold" id="tituloDictamen">Emitir el dictamen</h4>
+                        <p class="text-muted small">Cuenta qué encontraste y cómo se resuelve. El dictamen no se puede cambiar después de enviarlo.</p>
+
+                        <!-- Sin novalidate: el navegador exige primero lo obligatorio; el resto lo revisa PanelDictamen.js -->
+                        <form id="formDictamen">
+                            <div class="Sol-Campo">
+                                <label for="dicDescripcion">¿Qué encontraste?</label>
+                                <textarea id="dicDescripcion" class="form-control" rows="4" maxlength="1000" required
+                                          placeholder="Ejemplo: capacitor de arranque dañado y drenaje obstruido"></textarea>
+                            </div>
+
+                            <fieldset class="Sol-Campo">
+                                <legend>¿Cómo se resuelve?</legend>
+                                <div class="Sol-Opciones">
+                                    <label class="Sol-Opcion"><input type="radio" name="dicCamino" value="sin" checked /> Lo reparo con lo que hay</label>
+                                    <label class="Sol-Opcion"><input type="radio" name="dicCamino" value="compra" /> Necesita compra o proveedor</label>
+                                </div>
+                                <p class="text-muted small m-0">Con compra o proveedor, el gasto pasa por autorización antes de que empieces el trabajo.</p>
+                            </fieldset>
+
+                            <div id="grupoCompra" hidden>
+                                <div class="Sol-Campo">
+                                    <label for="dicCosto">Costo estimado en pesos (con punto decimal, por ejemplo 1500.50)</label>
+                                    <input id="dicCosto" type="text" inputmode="decimal" class="form-control" autocomplete="off" placeholder="1500.50" />
+                                </div>
+                                <div class="Sol-Campo">
+                                    <label for="dicRefacciones">Refacciones o proveedor (opcional)</label>
+                                    <textarea id="dicRefacciones" class="form-control" rows="2" maxlength="500"
+                                              placeholder="Ejemplo: capacitor 35 µF"></textarea>
+                                </div>
+                            </div>
+
+                            <div class="Sol-Campo">
+                                <label for="dicDias">Días estimados de reparación</label>
+                                <input id="dicDias" type="number" min="1" max="365" step="1" inputmode="numeric" class="form-control" required />
+                            </div>
+
+                            <div class="Sol-Campo">
+                                <label for="dicFotos">Fotos del estado en que encontraste el equipo (de 1 a 6 fotos, JPG o PNG, hasta 5 MB cada una)</label>
+                                <input id="dicFotos" type="file" class="form-control" multiple accept="image/jpeg,image/png" aria-describedby="listaFotosElegidas errDicFotos" />
+                                <ul class="TE-Elegidas" id="listaFotosElegidas" aria-label="Fotos elegidas"></ul>
+                                <div class="alert alert-danger small d-none" id="errDicFotos" role="alert"></div>
+                            </div>
+
+                            <div class="alert alert-danger small d-none" id="errDicFormulario" role="alert"></div>
+
+                            <div class="Sol-Acciones">
+                                <button type="submit" class="btn btn-primary Sol-Boton TE-Accion" id="btnDictamen">Enviar dictamen</button>
+                            </div>
+                        </form>
+                    </section>
+
+                    <section class="TE-Panel d-none" id="panelDictamenLeido" aria-labelledby="tituloDictamenLeido">
+                        <h4 class="h6 fw-bold" id="tituloDictamenLeido">Dictamen</h4>
+                        <dl class="Sol-Detalle">
+                            <dt>Diagnóstico</dt><dd id="leDescripcion"></dd>
+                            <dt>Cómo se resuelve</dt><dd id="leResolucion"></dd>
+                            <dt>Costo estimado</dt><dd id="leCosto"></dd>
+                            <dt>Refacciones</dt><dd id="leRefacciones"></dd>
+                            <dt>Días estimados</dt><dd id="leDias"></dd>
+                        </dl>
+                        <ul class="TE-Fotos" id="leFotos" aria-label="Fotos del dictamen"></ul>
+                    </section>
+
+                    <section class="TE-Panel d-none" id="panelAutorizacion" aria-labelledby="tituloAutorizacion">
+                        <h4 class="h6 fw-bold" id="tituloAutorizacion">Autorización del gasto</h4>
+                        <p id="textoAutorizacion"></p>
+                        <ul class="TE-Decisiones" id="listaDecisiones"></ul>
+                    </section>
+
+                    <section class="TE-Panel d-none" id="panelEjecucion" aria-labelledby="tituloEjecucion">
+                        <!-- En proceso: pausar o terminar -->
+                        <div id="bloqueProceso">
+                            <h4 class="h6 fw-bold" id="tituloEjecucion">Trabajo en proceso</h4>
+
+                            <form id="formPausa">
+                                <div class="Sol-Campo">
+                                    <label for="pausaMotivo">Si necesitas pausar la orden, explica por qué</label>
+                                    <textarea id="pausaMotivo" class="form-control" rows="2" maxlength="500" required
+                                              placeholder="Ejemplo: falta una refacción"></textarea>
+                                </div>
+                                <div class="alert alert-danger small d-none" id="errPausa" role="alert"></div>
+                                <div class="Sol-Acciones">
+                                    <button type="submit" class="btn btn-outline-secondary Sol-Boton TE-Accion" id="btnPausar">Pausar la orden</button>
+                                </div>
+                            </form>
+
+                            <hr />
+
+                            <form id="formTerminar">
+                                <h5 class="h6 fw-bold">Terminar el trabajo</h5>
+                                <div class="Sol-Campo">
+                                    <label for="terTrabajo">Trabajo realizado</label>
+                                    <textarea id="terTrabajo" class="form-control" rows="3" maxlength="1000" required
+                                              placeholder="Ejemplo: se cambió el capacitor y se destapó el drenaje"></textarea>
+                                </div>
+
+                                <fieldset class="Sol-Campo">
+                                    <legend>Material del almacén que usaste (opcional)</legend>
+                                    <div class="alert alert-danger small d-none" id="avisoMateriales" role="alert"></div>
+                                    <div class="TE-Material">
+                                        <label for="terMaterial" class="visually-hidden">Material</label>
+                                        <select id="terMaterial" class="form-select"><option value="">Cargando materiales...</option></select>
+                                        <label for="terCantidad" class="visually-hidden">Cantidad</label>
+                                        <input id="terCantidad" type="number" min="1" step="1" inputmode="numeric" class="form-control" placeholder="Cantidad" />
+                                        <button type="button" class="btn btn-outline-secondary Sol-Boton" id="btnAgregarMaterial">Agregar material</button>
+                                    </div>
+                                    <ul class="TE-Usados" id="listaMaterialesUsados" aria-label="Material usado"></ul>
+                                </fieldset>
+
+                                <div class="alert alert-danger small d-none" id="errTerminar" role="alert"></div>
+                                <div class="Sol-Acciones">
+                                    <button type="submit" class="btn btn-primary Sol-Boton TE-Accion" id="btnTerminar">Terminar trabajo</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- En pausa: solo reanudar -->
+                        <div class="d-none" id="panelReanudar">
+                            <h4 class="h6 fw-bold">Orden en pausa</h4>
+                            <p class="text-muted small">Cuando puedas retomar el trabajo, reanuda la orden.</p>
+                            <button type="button" class="btn btn-primary Sol-Boton TE-Accion" id="btnReanudar">Reanudar la orden</button>
+                        </div>
+                    </section>
+
+                    <section class="TE-Panel d-none" id="panelInforme" aria-labelledby="tituloInforme">
+                        <h4 class="h6 fw-bold" id="tituloInforme">Trabajo realizado</h4>
+                        <p id="leTrabajoRealizado"></p>
+                    </section>
+
+                    <p class="alert alert-info small d-none" id="panelEspera"><span id="textoEspera"></span></p>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/Solicitante/avance.js" asp-append-version="true"></script>
+<script src="~/js/Solicitante/formulario.js" asp-append-version="true"></script>
+<script src="~/js/JefeArea/resolucion.js" asp-append-version="true"></script>
+<script src="~/js/Tecnico/trabajo.js" asp-append-version="true"></script>
+<script src="~/js/Tecnico/PanelDictamen.js" asp-append-version="true"></script>
+<script src="~/js/Tecnico/PanelEjecucion.js" asp-append-version="true"></script>
+<script src="~/js/Tecnico/MisOrdenes.js" asp-append-version="true"></script>

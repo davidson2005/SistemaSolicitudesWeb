@@ -67,6 +67,15 @@
                 return;
             }
 
+            // Contraseña temporal: solo puede cambiarla
+            if (resp.status === 403) {
+                const datos = await resp.clone().json().catch(() => null);
+                if (datos && datos.cambiarContrasena === true) {
+                    window.location.href = apiClient.urlCambiarContrasena();
+                    return;
+                }
+            }
+
             if (!resp.ok) {
                 mostrarError(resp.status === 404
                     ? 'Esta sección todavía no está disponible.'
@@ -85,7 +94,7 @@
             zonaScroll.scrollTop = 0;
         } catch (e) {
             if (e.name === 'AbortError') return; // el usuario ya pidió otra vista
-            mostrarError('No se pudo conectar con el servidor.');
+            mostrarError('Sin conexión con el servidor, intenta más tarde.');
             console.error(e);
         } finally {
             if (peticionActual === controlador) {

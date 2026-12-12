@@ -15,6 +15,7 @@
   const ejecucion = $("ordenCampoEjecucion");
   const tecnico = $("ordenTecnico");
   const proveedor = $("ordenProveedor");
+  const contactoProveedor = $("ordenProveedorContacto");
   const trabajo = $("ordenTrabajo");
   const botonCrear = $("btnCrearOrden");
   const textoBoton = botonCrear.innerHTML;
@@ -139,6 +140,7 @@
       [programa, tipoGestion.value !== "Programada" || !!programa.value],
       [ejecucion, !!tipo],
       [proveedor, tipo !== "Externo" || proveedor.value.trim().length > 0],
+      [contactoProveedor, tipo !== "Externo" || contactoProveedor.value.trim().length > 0],
       [trabajo, trabajo.value.trim().length > 0],
     ];
     campos.forEach(([el, valido]) => el.classList.toggle("is-invalid", !valido));
@@ -176,6 +178,7 @@
     el.addEventListener("change", () => el.classList.remove("is-invalid"))
   );
   proveedor.addEventListener("input", () => proveedor.classList.remove("is-invalid"));
+  contactoProveedor.addEventListener("input", () => contactoProveedor.classList.remove("is-invalid"));
   trabajo.addEventListener("input", () => {
     trabajo.classList.remove("is-invalid");
     actualizarContador();
@@ -201,6 +204,7 @@
         // El técnico es opcional: sin él, la orden queda por asignar
         tecnicoId: tipo === "Interno" && tecnico.value ? Number(tecnico.value) : null,
         proveedorExterno: tipo === "Externo" ? proveedor.value.trim() : null,
+        contactoProveedor: tipo === "Externo" ? contactoProveedor.value.trim() : null,
       });
 
       $("ordenNumero").textContent = creada.numControl;

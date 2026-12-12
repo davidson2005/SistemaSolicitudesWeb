@@ -1,0 +1,68 @@
+@{
+    ViewData["Title"] = "Historial de Finanzas";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Subdirector/Subdirector.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Finanzas/Finanzas.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaHistorialFinanzas">
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Historial</h2>
+            <p class="text-muted m-0">Las órdenes que pasaron por Finanzas: autorizadas o rechazadas, con su partida, monto, quién decidió y en qué va cada una.</p>
+        </div>
+    </div>
+
+    <partial name="_FranjaEjemplo" />
+
+    <div class="alert alert-danger d-none" id="avisoError" role="alert" tabindex="-1"></div>
+
+    <search class="Fin-Barra">
+        <div class="Sol-Filtros" role="group" aria-label="Qué decisiones ver">
+            <button type="button" class="Sol-Filtro" data-filtro="" aria-pressed="true">Todas</button>
+            <button type="button" class="Sol-Filtro" data-filtro="Aprobada" aria-pressed="false">Autorizadas</button>
+            <button type="button" class="Sol-Filtro" data-filtro="Rechazada" aria-pressed="false">Rechazadas</button>
+        </div>
+        <label class="Fin-Buscar">
+            <span>Partida</span>
+            <input type="search" id="buscarPartida" class="form-control" inputmode="numeric" placeholder="Por ejemplo 351" autocomplete="off" />
+        </label>
+        <label class="Fin-Buscar">
+            <span>Orden</span>
+            <select id="ordenHistorial" class="form-select">
+                <option value="recientes">Más recientes primero</option>
+                <option value="antiguas">Más antiguas primero</option>
+            </select>
+        </label>
+    </search>
+
+    <p class="Fin-Total m-0" id="totalAutorizado" role="status"></p>
+
+    <div class="Sol-Tabla" tabindex="0" role="region" aria-labelledby="tituloHistorial">
+        <table role="table">
+            <caption id="tituloHistorial" class="visually-hidden">Decisiones de Finanzas</caption>
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th scope="col" role="columnheader">Orden</th>
+                    <th scope="col" role="columnheader">Servicio</th>
+                    <th scope="col" role="columnheader">Decisión</th>
+                    <th scope="col" role="columnheader">Partida</th>
+                    <th scope="col" role="columnheader">Monto</th>
+                    <th scope="col" role="columnheader">Fecha</th>
+                    <th scope="col" role="columnheader">Quién</th>
+                    <th scope="col" role="columnheader">En qué va</th>
+                </tr>
+            </thead>
+            <tbody id="tbodyHistorial" role="rowgroup"></tbody>
+        </table>
+    </div>
+    <p class="Sol-Estado text-muted" id="estadoLista">Cargando...</p>
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/vistoBueno.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/fuenteSubdirector.js" asp-append-version="true"></script>
+<script src="~/js/Finanzas/autorizacionGasto.js" asp-append-version="true"></script>
+<script src="~/js/Finanzas/fuenteFinanzas.js" asp-append-version="true"></script>
+<script src="~/js/Finanzas/Historial.js" asp-append-version="true"></script>

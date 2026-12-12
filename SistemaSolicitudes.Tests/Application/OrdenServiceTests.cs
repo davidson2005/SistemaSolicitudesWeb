@@ -13,11 +13,11 @@ namespace SistemaSolicitudes.Tests.Application
 {
     public class OrdenServiceTests
     {
-        private const int AdminId = 1, JefeEjecId = 2, JefeOficinaId = 3, Tecnico5 = 5, Tecnico6 = 6, JefeSinRolId = 9, TecnicoInactivoId = 7;
+        private const int AdminId = 1, JefeEjecId = 2, JefeOficinaId = 3, Tecnico5 = 5, Tecnico6 = 6, JefeSinRolId = 9, TecnicoInactivoId = 7, SolicitanteId = 8;
         private static readonly DateTime Ahora = RelojDePrueba.Ahora;
 
         private static OrdenDeTrabajo Nueva(int numero, EstadoOrden estado, int? tecnico, DateTime fecha, TipoEjecucion ejecucion = TipoEjecucion.Interno,
-            string? proveedor = null) => new()
+            string? proveedor = null) => new OrdenDePrueba
             {
                 Num_control = numero,
                 Folio_Solicitud = $"SOL-26-{numero:D3}",
@@ -51,13 +51,31 @@ namespace SistemaSolicitudes.Tests.Application
                 Nueva(3, EstadoOrden.EnProceso, Tecnico6, Ahora),
                 Nueva(4, EstadoOrden.Asignada, null, Ahora.AddDays(-1), TipoEjecucion.Externo, "ACME"));
             contexto.Materiales.AddRange(
-                new Material { Id = 1, Codigo = "M1", Nombre = "Foco", UnidadMedida = "Pieza", CantidadDisponible = 10 },
-                new Material { Id = 2, Codigo = "M2", Nombre = "Cable", UnidadMedida = "Metro", CantidadDisponible = 10 });
+                new MaterialDePrueba { Id = 1, Codigo = "M1", Nombre = "Foco", UnidadMedida = "Pieza", CantidadDisponible = 10 },
+                new MaterialDePrueba { Id = 2, Codigo = "M2", Nombre = "Cable", UnidadMedida = "Metro", CantidadDisponible = 10 });
             contexto.OrdenMateriales.AddRange(
-                new OrdenMaterial { Num_Control = 3, MaterialId = 1, Cantidad_Utilizada = 2 },
-                new OrdenMaterial { Num_Control = 3, MaterialId = 2, Cantidad_Utilizada = 15 });
+                new OrdenMaterialDePrueba { Num_Control = 3, MaterialId = 1, Cantidad_Utilizada = 2 },
+                new OrdenMaterialDePrueba { Num_Control = 3, MaterialId = 2, Cantidad_Utilizada = 15 });
             contexto.SaveChanges();
             return (new OrdenService(contexto, new RelojDePrueba(), new UsuarioDePrueba(usuarioId, rol)), contexto);
+        }
+
+        // Lo mismo, más la solicitud de cada orden (SOL-26-00N): la 1 con edificio y lugar; las demás sin ellos (solicitudes anteriores a esos
+        // campos). Solo las pruebas del detalle las necesitan: las de CrearAsync insertan las suyas con los mismos folios
+        private static (OrdenService Servicio, ContextoQueFalla Contexto) PrepararConSolicitudes(string? rol = Rol.JefeOficina, int? usuarioId = JefeOficinaId)
+        {
+            var (servicio, contexto) = Preparar(rol, usuarioId);
+            var solicitante = new Rol { Id = 3, RolNombre = Rol.Solicitante };
+            contexto.Roles.Add(solicitante);
+            contexto.Areas.Add(new Area { Id = 1, Nombre = "Sistemas" });
+            contexto.Edificios.Add(new Edificio { Id = 1, Nombre = "Edificio A" });
+            contexto.Usuarios.Add(new Usuario { Id = SolicitanteId, Nombre = "Sara", Apellido = "Gómez", Rol = solicitante, RolId = 3, FechaCreacion = Ahora });
+            for (var n = 1; n <= 4; n++)
+                contexto.Solicitudes.Add(Solicitud.Crear($"SOL-26-{n:D3}", $"Falla {n}", 1, SolicitanteId,
+                    n == 4 ? TipoEjecucion.Externo : TipoEjecucion.Interno, Ahora.AddDays(-3), false,
+                    n == 1 ? 1 : null, n == 1 ? "Aula 7" : null));
+            contexto.SaveChanges();
+            return (servicio, contexto);
         }
 
         private static int[] Numeros(ResultadoServicio<PaginaDto<OrdenListaDto>> resultado) =>
@@ -177,6 +195,271 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Null(filas[1].Tecnico);
             Assert.Equal("PorAsignar", filas[1].Estado);
             Assert.Equal(0, filas[1].CantidadMateriales);
+        }
+
+        // ---------- Listar: filtro por estado ----------
+
+        [Fact]
+        public async Task ListarFiltraPorUnEstado()
+        {
+            var (servicio, _) = Preparar();
+
+            Assert.Equal(new[] { 1 }, Numeros(await servicio.ListarAsync(new FiltroOrdenes { Estado = "PorAsignar" })));
+        }
+
+        [Fact]
+        public async Task ListarFiltraPorVariosEstadosSinImportarMayusculasNiEspacios()
+        {
+            var (servicio, _) = Preparar();
+
+            var resultado = await servicio.ListarAsync(new FiltroOrdenes { Estado = " asignada , PORASIGNAR " });
+
+            Assert.Equal(new[] { 4, 2, 1 }, Numeros(resultado));
+            Assert.Equal(3, resultado.Valor!.Total);
+        }
+
+        [Fact]
+        public async Task ListarIgnoraLosHuecosEntreComasYLosEstadosRepetidos()
+        {
+            var (servicio, _) = Preparar();
+
+            Assert.Equal(new[] { 4, 2, 1 }, Numeros(await servicio.ListarAsync(new FiltroOrdenes { Estado = "PorAsignar,,Asignada,asignada," })));
+        }
+
+        [Theory]
+        [InlineData("Inventado")]
+        [InlineData("1")]
+        [InlineData("PorAsignar,Inventado")]
+        public async Task ListarConUnEstadoQueNoExisteEsInvalidoYNoDevuelveTodas(string estado)
+        {
+            var (servicio, _) = Preparar();
+
+            var resultado = await servicio.ListarAsync(new FiltroOrdenes { Estado = estado });
+
+            Assert.False(resultado.Exito);
+            Assert.Equal(TipoError.Invalido, resultado.Error);
+            Assert.StartsWith("Estado no válido: ", resultado.Mensaje);
+        }
+
+        [Fact]
+        public async Task ElMensajeDeEstadoInvalidoDiceCualEstado()
+        {
+            var (servicio, _) = Preparar();
+
+            Assert.Equal("Estado no válido: Inventado.", (await servicio.ListarAsync(new FiltroOrdenes { Estado = "PorAsignar, Inventado" })).Mensaje);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        [InlineData(",")]
+        public async Task ListarSinEstadoDevuelveTodas(string? estado)
+        {
+            var (servicio, _) = Preparar();
+
+            Assert.Equal(4, (await servicio.ListarAsync(new FiltroOrdenes { Estado = estado })).Valor!.Total);
+        }
+
+        [Fact]
+        public async Task ElFiltroPorEstadoRespetaLoQueElRolVe()
+        {
+            var (servicio, _) = Preparar(Rol.Tecnico, Tecnico5);
+
+            // La orden 3 está en proceso pero es del técnico 6
+            Assert.Empty((await servicio.ListarAsync(new FiltroOrdenes { Estado = "EnProceso" })).Valor!.Datos);
+            Assert.Equal(new[] { 2 }, Numeros(await servicio.ListarAsync(new FiltroOrdenes { Estado = "Asignada" })));
+        }
+
+        // ---------- Detalle ----------
+
+        [Fact]
+        public async Task ElDetalleTraeLaOrdenYLosDatosDeSuSolicitud()
+        {
+            var (servicio, _) = PrepararConSolicitudes();
+
+            var resultado = await servicio.ObtenerDetalleAsync(1);
+
+            Assert.True(resultado.Exito);
+            var d = resultado.Valor!;
+            Assert.Equal((1, "SOL-26-001", "PorAsignar", "Correctivo", "Normal", "Interno"),
+                (d.NumControl, d.FolioSolicitud, d.Estado, d.TipoGestion, d.Prioridad, d.Ejecucion));
+            Assert.Equal(("Electricidad", "Trabajo 1", Ahora.AddDays(-2)), (d.TipoServicio, d.TrabajoARealizar, d.FechaRealizacion));
+            Assert.Equal(("Sara Gómez", "Sistemas", "Edificio A", "Aula 7", "Falla 1"),
+                (d.Solicitante, d.Area, d.Edificio, d.LugarFalla, d.DescripcionSolicitud));
+            Assert.Null(d.Tecnico);
+            Assert.Null(d.TecnicoId);
+            Assert.Null(d.Programa);
+            Assert.Null(d.ProveedorExterno);
+        }
+
+        // El detalle lo ven roles que no ven la autorización del gasto ni el contacto del proveedor: si alguien agrega uno de estos campos al DTO, falla
+        [Fact]
+        public void ElDetalleNoTieneCamposDeAutorizacionDelGastoNiContactoDelProveedor()
+        {
+            string[] prohibidos = ["Contacto", "Partida", "Monto", "Cotizacion", "Decision", "Autorizacion", "Verific", "Aprob"];
+
+            var presentes = typeof(OrdenDetalleDto).GetProperties().Select(p => p.Name)
+                .Where(n => prohibidos.Any(x => n.Contains(x, StringComparison.OrdinalIgnoreCase))).ToArray();
+
+            Assert.Empty(presentes);
+        }
+
+        [Fact]
+        public async Task ElDetalleDeUnaOrdenConTecnicoTraeSuNombreYSuId()
+        {
+            var (servicio, _) = PrepararConSolicitudes();
+
+            var d = (await servicio.ObtenerDetalleAsync(2)).Valor!;
+
+            Assert.Equal("Ana Pérez", d.Tecnico);
+            Assert.Equal(Tecnico5, d.TecnicoId);
+            Assert.Equal("Asignada", d.Estado);
+        }
+
+        [Fact]
+        public async Task ElDetalleDeUnaOrdenExternaNoTraeTecnicoYTraeElProveedor()
+        {
+            var (servicio, _) = PrepararConSolicitudes();
+
+            var d = (await servicio.ObtenerDetalleAsync(4)).Valor!;
+
+            Assert.Equal("Externo", d.Ejecucion);
+            Assert.Equal("ACME", d.ProveedorExterno);
+            Assert.Null(d.Tecnico);
+            Assert.Null(d.TecnicoId);
+        }
+
+        [Fact]
+        public async Task ElDetalleDeUnaSolicitudSinEdificioTraeEdificioYLugarNulos()
+        {
+            var (servicio, _) = PrepararConSolicitudes();
+
+            var d = (await servicio.ObtenerDetalleAsync(2)).Valor!;
+
+            Assert.Null(d.Edificio);
+            Assert.Null(d.LugarFalla);
+            Assert.Equal("Falla 2", d.DescripcionSolicitud);
+        }
+
+        [Theory]
+        [InlineData(Rol.SuperAdmin)]
+        [InlineData(Rol.JefeEjecutor)]
+        [InlineData(Rol.JefeOficina)]
+        public async Task LosJefesVenElDetalleDeCualquierOrden(string rol)
+        {
+            var (servicio, _) = PrepararConSolicitudes(rol);
+
+            foreach (var numero in new[] { 1, 2, 3, 4 })
+                Assert.True((await servicio.ObtenerDetalleAsync(numero)).Exito, $"orden {numero}");
+        }
+
+        [Fact]
+        public async Task UnTecnicoSoloVeElDetalleDeSusOrdenesYLaDeOtroSaleIgualQueUnaQueNoExiste()
+        {
+            var (servicio, _) = PrepararConSolicitudes(Rol.Tecnico, Tecnico5);
+
+            Assert.True((await servicio.ObtenerDetalleAsync(2)).Exito);
+            var ajena = await servicio.ObtenerDetalleAsync(3);
+            var inexistente = await servicio.ObtenerDetalleAsync(99);
+
+            Assert.Equal(TipoError.NoEncontrado, ajena.Error);
+            Assert.Equal(TipoError.NoEncontrado, inexistente.Error);
+            // El mensaje no delata cuál existe: solo cambia el número que la persona pidió
+            Assert.Equal("No existe la orden 3.", ajena.Mensaje);
+            Assert.Equal("No existe la orden 99.", inexistente.Mensaje);
+        }
+
+        [Theory]
+        [InlineData(Rol.Solicitante)]
+        [InlineData(Rol.JefeAreaSolicitante)]
+        [InlineData(null)]
+        public async Task LosRolesSinPermisoNoVenNingunDetalle(string? rol)
+        {
+            var (servicio, _) = PrepararConSolicitudes(rol, SolicitanteId);
+
+            Assert.Equal(TipoError.NoEncontrado, (await servicio.ObtenerDetalleAsync(1)).Error);
+        }
+
+        // ---------- Carga de los técnicos ----------
+
+        private static (int Id, string Nombre, int Abiertas)[] Carga(ResultadoServicio<List<CargaTecnicoDto>> resultado) =>
+            resultado.Valor!.Select(c => (c.TecnicoId, c.Nombre, c.OrdenesAbiertas)).ToArray();
+
+        [Fact]
+        public async Task LaCargaListaALosTecnicosActivosConSusOrdenesAbiertasPorNombre()
+        {
+            var (servicio, _) = Preparar();
+
+            var resultado = await servicio.ListarCargaTecnicosAsync();
+
+            Assert.True(resultado.Exito);
+            // La orden 2 está asignada a Ana y la 3 en proceso con Beto; Inés está inactiva; la 4 es externa y la 1 no tiene técnico
+            Assert.Equal([(Tecnico5, "Ana Pérez", 1), (Tecnico6, "Beto Ruiz", 1)], Carga(resultado));
+        }
+
+        [Fact]
+        public async Task LaCargaSoloCuentaLasOrdenesAbiertasDelTecnico()
+        {
+            var (servicio, contexto) = Preparar();
+            contexto.OrdenesDeTrabajo.AddRange(
+                Nueva(10, EstadoOrden.Cerrada, Tecnico5, Ahora),
+                Nueva(11, EstadoOrden.Cancelada, Tecnico5, Ahora),
+                Nueva(12, EstadoOrden.FinalizadaTecnico, Tecnico5, Ahora));
+            contexto.SaveChanges();
+
+            // Cerrada, cancelada y finalizada por el técnico (espera el cierre del jefe ejecutor) no son carga
+            Assert.Equal(1, (await servicio.ListarCargaTecnicosAsync()).Valor![0].OrdenesAbiertas);
+
+            contexto.OrdenesDeTrabajo.AddRange(
+                Nueva(13, EstadoOrden.EnDiagnostico, Tecnico5, Ahora),
+                Nueva(14, EstadoOrden.EnPausa, Tecnico5, Ahora));
+            contexto.SaveChanges();
+
+            Assert.Equal(3, (await servicio.ListarCargaTecnicosAsync()).Valor![0].OrdenesAbiertas);
+        }
+
+        [Fact]
+        public async Task UnTecnicoSinOrdenesApareceConCeroYLaOrdenPorAsignarNoEsCargaDeNadie()
+        {
+            var (servicio, contexto) = Preparar();
+            contexto.Usuarios.Add(new Usuario { Id = 10, Nombre = "Zoe", Apellido = "Sin", Rol = contexto.Roles.First(r => r.RolNombre == Rol.Tecnico), RolId = 1, FechaCreacion = Ahora });
+            // Una orden PorAsignar que ya trae técnico (aún no empieza): tampoco es carga
+            contexto.OrdenesDeTrabajo.Add(Nueva(15, EstadoOrden.PorAsignar, Tecnico5, Ahora));
+            contexto.SaveChanges();
+
+            var carga = Carga(await servicio.ListarCargaTecnicosAsync());
+
+            Assert.Equal((10, "Zoe Sin", 0), carga.Last());
+            Assert.Equal(1, carga.Single(c => c.Id == Tecnico5).Abiertas);
+        }
+
+        [Theory]
+        [InlineData(Rol.SuperAdmin)]
+        [InlineData(Rol.JefeEjecutor)]
+        [InlineData(Rol.JefeOficina)]
+        public async Task LaCargaLaVenQuienesAsignanTecnico(string rol)
+        {
+            var (servicio, _) = Preparar(rol);
+
+            Assert.True((await servicio.ListarCargaTecnicosAsync()).Exito);
+        }
+
+        [Theory]
+        [InlineData(Rol.Tecnico)]
+        [InlineData(Rol.Solicitante)]
+        [InlineData(Rol.JefeAreaSolicitante)]
+        [InlineData(Rol.SubdirAdmin)]
+        [InlineData(Rol.Finanzas)]
+        [InlineData(null)]
+        public async Task LosDemasRolesNoVenLaCarga(string? rol)
+        {
+            var (servicio, _) = Preparar(rol);
+
+            var resultado = await servicio.ListarCargaTecnicosAsync();
+
+            Assert.Equal(TipoError.Prohibido, resultado.Error);
+            Assert.Null(resultado.Valor);
         }
 
         // ---------- Materiales ----------
@@ -331,7 +614,7 @@ namespace SistemaSolicitudes.Tests.Application
         public async Task ElTecnicoSoloSeCambiaAntesDeQueEmpieceElDiagnostico(EstadoOrden estado)
         {
             var (servicio, contexto) = Preparar();
-            contexto.OrdenesDeTrabajo.Single(o => o.Num_control == 2).Estado = estado;
+            OrdenDePrueba.Fijar(contexto.OrdenesDeTrabajo.Single(o => o.Num_control == 2), nameof(OrdenDeTrabajo.Estado), estado);
             contexto.SaveChanges();
 
             Assert.Equal(TipoError.Conflicto, (await servicio.AsignarTecnicoAsync(2, Tecnico6)).Error);
@@ -379,7 +662,7 @@ namespace SistemaSolicitudes.Tests.Application
             if (conOrden)
             {
                 var existente = Nueva(50, EstadoOrden.PorAsignar, null, Ahora);
-                existente.Folio_Solicitud = "SOL-26-100";
+                OrdenDePrueba.Fijar(existente, nameof(OrdenDeTrabajo.Folio_Solicitud), "SOL-26-100");
                 contexto.OrdenesDeTrabajo.Add(existente);
             }
             contexto.SaveChanges();
@@ -387,7 +670,8 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         private static CrearOrdenDto Datos(string ejecucion = "Interno", int? tecnico = null, string? proveedor = null, string gestion = "Correctivo",
-            string? programa = null, string? prioridad = null, string trabajo = "Cambiar el compresor", int tipoServicio = 1, string folio = "SOL-26-100") => new()
+            string? programa = null, string? prioridad = null, string trabajo = "Cambiar el compresor", int tipoServicio = 1, string folio = "SOL-26-100",
+            string? contacto = "981 555 0100") => new()
             {
                 FolioSolicitud = folio,
                 TipoServicioId = tipoServicio,
@@ -397,7 +681,8 @@ namespace SistemaSolicitudes.Tests.Application
                 Prioridad = prioridad,
                 Ejecucion = ejecucion,
                 TecnicoId = tecnico,
-                ProveedorExterno = proveedor
+                ProveedorExterno = proveedor,
+                ContactoProveedor = contacto
             };
 
         [Fact]
@@ -532,6 +817,54 @@ namespace SistemaSolicitudes.Tests.Application
             var orden = contexto.OrdenesDeTrabajo.AsNoTracking().Single();
             Assert.Null(orden.TecnicoIdAsignado);
             Assert.Equal("ACME", orden.ProveedorExterno);
+            Assert.Equal("981 555 0100", orden.ContactoProveedor);
+        }
+
+        [Fact]
+        public async Task UnaExternaGuardaElContactoSinEspacios()
+        {
+            var (servicio, contexto) = PrepararCrear();
+
+            Assert.True((await servicio.CrearAsync(Datos("Externo", proveedor: "ACME", contacto: "  compras@acme.mx  "))).Exito);
+
+            Assert.Equal("compras@acme.mx", contexto.OrdenesDeTrabajo.AsNoTracking().Single().ContactoProveedor);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("     ")]
+        public async Task UnaExternaSinContactoDelProveedorEsInvalidaYNoCreaNada(string? contacto)
+        {
+            var (servicio, contexto) = PrepararCrear();
+
+            var resultado = await servicio.CrearAsync(Datos("Externo", proveedor: "ACME", contacto: contacto));
+
+            Assert.Equal(TipoError.Invalido, resultado.Error);
+            Assert.Contains("contacto", resultado.Mensaje);
+            Assert.Empty(contexto.OrdenesDeTrabajo.Where(o => o.Folio_Solicitud == "SOL-26-100"));
+        }
+
+        [Fact]
+        public async Task ElProveedorYSuContactoAceptan100CaracteresPeroNo101()
+        {
+            var (servicio, contexto) = PrepararCrear();
+
+            Assert.Equal(TipoError.Invalido, (await servicio.CrearAsync(Datos("Externo", proveedor: new string('a', 101)))).Error);
+            Assert.Equal(TipoError.Invalido, (await servicio.CrearAsync(Datos("Externo", proveedor: "ACME", contacto: new string('b', 101)))).Error);
+            Assert.True((await servicio.CrearAsync(Datos("Externo", proveedor: new string('a', 100), contacto: new string('b', 100)))).Exito);
+        }
+
+        [Fact]
+        public async Task UnaInternaIgnoraElContactoDelProveedor()
+        {
+            var (servicio, contexto) = PrepararCrear();
+
+            Assert.True((await servicio.CrearAsync(Datos(tecnico: Tecnico5, proveedor: "ACME", contacto: "981 555 0100"))).Exito);
+
+            var orden = contexto.OrdenesDeTrabajo.AsNoTracking().Single(o => o.Folio_Solicitud == "SOL-26-100");
+            Assert.Null(orden.ProveedorExterno);
+            Assert.Null(orden.ContactoProveedor);
         }
 
         [Fact]

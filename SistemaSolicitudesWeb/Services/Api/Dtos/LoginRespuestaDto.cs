@@ -6,6 +6,8 @@ namespace SistemaSolicitudesWeb.Services.Api.Dtos
         public bool Exito { get; set; }
         public string? Mensaje { get; set; }
         public string? Token { get; set; }
+        // La contraseña es temporal: solo puede cambiarla
+        public bool DebeCambiarContrasena { get; set; }
         public UsuarioLoginDto? User { get; set; }
     }
 

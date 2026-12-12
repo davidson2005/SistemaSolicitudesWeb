@@ -1,0 +1,136 @@
+/* Pantallas del subdirector. Usa las variables y clases de Solicitante.css y JefeArea.css (se cargan antes).
+   Navegador mínimo: Chrome o Edge actuales (CSS anidado, :has, :user-invalid y container queries sin respaldo) */
+
+/* Franja "Vista de muestra" (se quita al conectar): igual que la de las pantallas del SUPER_ADMIN (alert-warning con ícono);
+   se distingue por el ícono y el texto, no solo por el color */
+.SD-Franja {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+
+    > i { flex: none; }
+}
+
+/* El aviso del resultado (#avisoResultado) va arriba de la página: quien bajó hasta los botones no lo veía y parecía que
+   no pasó nada. Mientras hay aviso se queda pegado arriba al bajar; no desplaza la página ni mueve el foco (los scripts
+   enfocan el botón o la lista después de anunciar, y la página no debe moverse bajo el puntero) */
+.SD-Resultado.alert {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
+}
+
+/* Con el aviso pegado, lo que recibe el foco (Shift+Tab hacia arriba, el título del detalle) no debe quedar debajo de él:
+   el desplazamiento por foco deja libre la franja del aviso (unos 5.5rem en pantalla ancha; un aviso de varios renglones
+   en teléfono puede tapar algo más). .Container2 es el que se desplaza (Admin.css) */
+.Container2:has(.SD-Resultado.alert) { scroll-padding-block-start: 7rem; }
+
+/* "Urgente" lleva texto: el color solo lo refuerza */
+.SD-Urgente {
+    display: inline-block;
+    padding: 0.05rem 0.55rem;
+    border-radius: 999px;
+    background: #ffdad6;
+    color: #7a0008;
+    font-size: 0.8rem;
+    font-weight: 700;
+    vertical-align: middle;
+}
+
+.SD-Panel {
+    margin-block-start: 1rem;
+    padding-block-start: 1rem;
+    border-block-start: 1px solid #e5e7eb;
+}
+
+/* Textos que escribe la gente (hasta 500 caracteres, nombres de proveedor largos): se parten antes que desbordar */
+.SD-Texto { overflow-wrap: anywhere; }
+
+.SD-Decisiones {
+    margin: 0;
+    padding-inline-start: 1.25rem;
+    font-size: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+
+    > li > span { display: block; }
+}
+
+.SD-Motivo {
+    color: #374151;
+    font-style: italic;
+    overflow-wrap: anywhere;
+}
+
+/* Fotos del dictamen: miniaturas en cuadrícula que se acomodan al ancho del detalle */
+.SD-Fotos {
+    list-style: none;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    gap: 0.5rem;
+
+    a {
+        display: block;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    img {
+        display: block;
+        inline-size: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+    }
+}
+
+/* Sin conectar no hay imagen: un recuadro con el número de la foto */
+.SD-FotoEjemplo {
+    aspect-ratio: 4 / 3;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.15rem;
+    border: 1px dashed #9ca3af;
+    border-radius: 8px;
+    background: #f3f4f6;
+    color: #4b5563;
+    font-size: 0.85rem;
+
+    > i { font-size: 1.4rem; }
+}
+
+.SD-Acciones {
+    margin-block-start: 1.25rem;
+    padding-block-start: 1rem;
+    border-block-start: 1px solid #e5e7eb;
+}
+
+/* El motivo va debajo de los botones: "Sí, rechazar la orden" nunca cae donde estaba otro botón */
+.SD-Rechazo {
+    margin-block-start: 1rem;
+
+    textarea { resize: vertical; }
+}
+
+#avisoError:focus-visible { outline: 2px solid #b91c1c; outline-offset: 2px; }
+
+/* Estas reglas valen también para las pantallas de Finanzas y del jefe ejecutor, que usan el mismo maestro-detalle.
+   Un proveedor o una dirección sin espacios no desborda el ítem de la lista (JefeArea.css no lo parte) */
+:is(#vistaVistoBueno, #vistaPorAutorizar, #vistaPorAceptar, #vistaAutorizaciones, #vistaPorCerrar, #vistaPrestamos) .JA-Item-Meta { overflow-wrap: anywhere; }
+
+/* Con el menú lateral a 1280 px el maestro mide unos 880 px, por debajo de los 56rem de JefeArea.css: aquí lista y detalle
+   van lado a lado desde 52rem (la lista es más angosta). Gana a las reglas de data-vista por especificidad (#id) */
+@container ja-maestro (inline-size >= 52rem) {
+    :is(#vistaVistoBueno, #vistaPorAutorizar, #vistaPorAceptar, #vistaAutorizaciones, #vistaPorCerrar, #vistaPrestamos) .JA-Cuerpo {
+        grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr);
+        align-items: start;
+    }
+
+    :is(#vistaVistoBueno, #vistaPorAutorizar, #vistaPorAceptar, #vistaAutorizaciones, #vistaPorCerrar, #vistaPrestamos)[data-vista] :is(.JA-Lista, .JA-Detalle) { display: block; }
+    :is(#vistaVistoBueno, #vistaPorAutorizar, #vistaPorAceptar, #vistaAutorizaciones, #vistaPorCerrar, #vistaPrestamos)[data-vista] .JA-Volver { display: none; }
+}

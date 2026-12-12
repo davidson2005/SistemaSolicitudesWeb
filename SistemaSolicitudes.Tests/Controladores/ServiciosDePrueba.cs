@@ -18,13 +18,30 @@ namespace SistemaSolicitudes.Tests.Controladores
         public CrearOrdenDto? Creada;
         public (int NumControl, int TecnicoId)? Asignado;
         public int? MaterialesDe;
+        public int? DetalleDe;
         public ResultadoServicio ResultadoAsignar = ResultadoServicio.Ok();
+        public (int NumControl, string? Motivo)? Cancelada;
+        public ResultadoServicio ResultadoCancelar = ResultadoServicio.Ok();
         public ResultadoServicio<OrdenCreadaDto> ResultadoCrear = ResultadoServicio<OrdenCreadaDto>.Ok(new OrdenCreadaDto { NumControl = 9 });
 
         public Task<ResultadoServicio<PaginaDto<OrdenListaDto>>> ListarAsync(FiltroOrdenes filtro)
         {
             Filtro = filtro;
             return Task.FromResult(ResultadoServicio<PaginaDto<OrdenListaDto>>.Ok(new PaginaDto<OrdenListaDto> { Total = 1 }));
+        }
+
+        public bool CargaPedida;
+
+        public Task<ResultadoServicio<List<CargaTecnicoDto>>> ListarCargaTecnicosAsync()
+        {
+            CargaPedida = true;
+            return Task.FromResult(ResultadoServicio<List<CargaTecnicoDto>>.Ok([]));
+        }
+
+        public Task<ResultadoServicio<OrdenDetalleDto>> ObtenerDetalleAsync(int numControl)
+        {
+            DetalleDe = numControl;
+            return Task.FromResult(ResultadoServicio<OrdenDetalleDto>.Ok(new OrdenDetalleDto { NumControl = numControl }));
         }
 
         public Task<ResultadoServicio<List<OrdenMaterialDto>>> ObtenerMaterialesAsync(int numControl)
@@ -46,6 +63,12 @@ namespace SistemaSolicitudes.Tests.Controladores
         {
             Asignado = (numControl, tecnicoId);
             return Task.FromResult(ResultadoAsignar);
+        }
+
+        public Task<ResultadoServicio> CancelarAsync(int numControl, string? motivo)
+        {
+            Cancelada = (numControl, motivo);
+            return Task.FromResult(ResultadoCancelar);
         }
     }
 
@@ -83,6 +106,38 @@ namespace SistemaSolicitudes.Tests.Controladores
         {
             FotoPedida = (numControl, evidenciaId);
             return Task.FromResult(Foto);
+        }
+    }
+
+    internal sealed class CierreServiceDePrueba : ICierreService
+    {
+        public (int NumControl, string? Contrasena)? Cerrada;
+        public (int NumControl, string? Motivo)? Rechazada;
+        public ResultadoServicio Resultado = ResultadoServicio.Ok();
+
+        public Task<ResultadoServicio> CerrarAsync(int numControl, string? contrasena)
+        {
+            Cerrada = (numControl, contrasena);
+            return Task.FromResult(Resultado);
+        }
+
+        public Task<ResultadoServicio> RechazarAsync(int numControl, string? motivo)
+        {
+            Rechazada = (numControl, motivo);
+            return Task.FromResult(Resultado);
+        }
+    }
+
+    internal sealed class OrdenPdfServiceDePrueba : IOrdenPdfService
+    {
+        public int? Pedida;
+        public ResultadoServicio<ArchivoPdfDto>? Resultado;
+
+        public Task<ResultadoServicio<ArchivoPdfDto>> GenerarAsync(int numControl)
+        {
+            Pedida = numControl;
+            return Task.FromResult(Resultado ?? ResultadoServicio<ArchivoPdfDto>.Ok(
+                new ArchivoPdfDto { NombreArchivo = $"orden-{numControl}.pdf", Contenido = "%PDF-1.4"u8.ToArray() }));
         }
     }
 
@@ -238,6 +293,9 @@ namespace SistemaSolicitudes.Tests.Controladores
             Motivo = motivo;
             return Task.FromResult(Resultado);
         }
+
+        public Task<ResultadoServicio<PaginaDto<RegistroBitacoraDto>>> ConsultarAsync(FiltroBitacora filtro) =>
+            Task.FromResult(ResultadoServicio<PaginaDto<RegistroBitacoraDto>>.Ok(new PaginaDto<RegistroBitacoraDto>()));
     }
 
     internal sealed class BusquedaServiceDePrueba : IBusquedaService
@@ -257,6 +315,7 @@ namespace SistemaSolicitudes.Tests.Controladores
 
         public Task<List<OpcionDto>> ListarAreasAsync() => Lista("areas");
         public Task<List<OpcionDto>> ListarEdificiosAsync() => Lista("edificios");
+        public Task<List<OpcionDto>> ListarLugaresAsync(int edificioId) => Lista($"lugares de {edificioId}");
         public Task<List<OpcionDto>> ListarTiposServicioAsync() => Lista("tipos");
         public Task<List<OpcionDto>> ListarTecnicosAsync() => Lista("tecnicos");
         public Task<List<OpcionDto>> ListarCategoriasAsync() => Lista("categorias");

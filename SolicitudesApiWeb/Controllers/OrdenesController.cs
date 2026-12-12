@@ -23,24 +23,41 @@ namespace SolicitudesApiWeb.Controllers
         private readonly IDictamenService _dictamenService;
         private readonly IEjecucionService _ejecucionService;
         private readonly IAutorizacionService _autorizacionService;
+        private readonly IOrdenPdfService _pdfService;
 
         // Tope de la petición de autorizar: la cotización (hasta 5 MB) más los campos, con un poco de margen (6 MB)
         private const long LimitePeticionAutorizar = 6 * 1024 * 1024;
 
         public OrdenesController(IOrdenService ordenService, IDictamenService dictamenService, IEjecucionService ejecucionService,
-            IAutorizacionService autorizacionService)
+            IAutorizacionService autorizacionService, IOrdenPdfService pdfService)
         {
             _ordenService = ordenService;
             _dictamenService = dictamenService;
             _ejecucionService = ejecucionService;
             _autorizacionService = autorizacionService;
+            _pdfService = pdfService;
         }
 
-        // GET api/Ordenes?pagina=1&tamanoPagina=10&orden=antiguas&fecha=2026-11-12
+        // GET api/Ordenes?pagina=1&tamanoPagina=10&orden=antiguas&fecha=2026-11-12&estado=PorAsignar,Asignada
         [HttpGet]
         public async Task<IActionResult> Listar([FromQuery] FiltroOrdenes filtro)
         {
             return (await _ordenService.ListarAsync(filtro)).ComoRespuesta();
+        }
+
+        // GET api/Ordenes/CargaTecnicos   (cada técnico activo con sus órdenes abiertas: para elegir a quién asignar)
+        [HttpGet("CargaTecnicos")]
+        [Authorize(Roles = Rol.AsignanTecnico)]
+        public async Task<IActionResult> CargaTecnicos()
+        {
+            return (await _ordenService.ListarCargaTecnicosAsync()).ComoRespuesta();
+        }
+
+        // GET api/Ordenes/12   (la orden con los datos de su solicitud; solo las que el rol ve, las demás salen como inexistentes)
+        [HttpGet("{numControl:int}")]
+        public async Task<IActionResult> Detalle(int numControl)
+        {
+            return (await _ordenService.ObtenerDetalleAsync(numControl)).ComoRespuesta();
         }
 
         // GET api/Ordenes/12/Materiales
@@ -252,6 +269,21 @@ namespace SolicitudesApiWeb.Controllers
             return (await _autorizacionService.ObtenerAsync(numControl)).ComoRespuesta();
         }
 
+        // GET api/Ordenes/12/Pdf   (el expediente de auditoría de la orden, en cualquier estado; solo de las órdenes que el rol ve)
+        [HttpGet("{numControl:int}/Pdf")]
+        [EnableRateLimiting("pdf")]
+        public async Task<IActionResult> Pdf(int numControl)
+        {
+            var resultado = await _pdfService.GenerarAsync(numControl);
+            if (!resultado.Exito) return resultado.ComoRespuesta();
+
+            // Es una descarga con el tipo fijo; nada de lo que trae se interpreta como HTML
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            Response.Headers["Cache-Control"] = "private, no-store";
+            Response.Headers["Content-Security-Policy"] = "default-src 'none'; sandbox";
+            return File(resultado.Valor!.Contenido, "application/pdf", resultado.Valor.NombreArchivo);
+        }
+
         // GET api/Ordenes/12/Autorizacion/Cotizacion   (el archivo; no hay forma de reemplazarlo ni borrarlo)
         [HttpGet("{numControl:int}/Autorizacion/Cotizacion")]
         public async Task<IActionResult> Cotizacion(int numControl)
@@ -279,6 +311,14 @@ namespace SolicitudesApiWeb.Controllers
             await using var flujo = archivo.OpenReadStream();
             await flujo.ReadExactlyAsync(contenido);
             return await flujo.ReadAsync(new byte[1]) == 0 ? contenido : null;
+        }
+
+        // PUT api/Ordenes/12/Cancelacion   { motivo }   (jefe ejecutor; cualquier orden que no esté cerrada ni cancelada y sin préstamos abiertos)
+        [HttpPut("{numControl:int}/Cancelacion")]
+        [Authorize(Roles = Rol.CancelanOrden)]
+        public async Task<IActionResult> Cancelar(int numControl, [FromBody] MotivoDto datos)
+        {
+            return (await _ordenService.CancelarAsync(numControl, datos?.Motivo)).ComoRespuesta();
         }
 
         // PUT api/Ordenes/12/Tecnico   { tecnicoId }   (jefe de oficina; el jefe ejecutor como respaldo)

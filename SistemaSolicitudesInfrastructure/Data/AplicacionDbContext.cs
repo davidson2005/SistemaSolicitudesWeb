@@ -26,6 +26,7 @@ namespace SistemaSolicitudesInfrastructure.Data
         public DbSet<OrdenHerramienta> OrdenHerramientas { get; set; }
         public DbSet<Area> Areas { get; set; }
         public DbSet<Edificio> Edificios { get; set; }
+        public DbSet<Lugar> Lugares { get; set; }
         public DbSet<TipoServicio> TiposDeServicio { get; set; }
         public DbSet<Categoria> Categorias { get; set; }
         public DbSet<CondicionHerramienta> CondicionesHerramienta { get; set; }
@@ -33,11 +34,15 @@ namespace SistemaSolicitudesInfrastructure.Data
         public DbSet<Material> Materiales { get; set; }
         public DbSet<OrdenMaterial> OrdenMateriales { get; set; }
         public DbSet<MovimientoInventario> MovimientosInventario { get; set; }
+        public DbSet<Compra> Compras { get; set; }
+        public DbSet<CompraPartida> CompraPartidas { get; set; }
         public DbSet<RegistroBitacora> Bitacora { get; set; }
         public DbSet<Dictamen> Dictamenes { get; set; }
         public DbSet<EvidenciaDictamen> EvidenciasDictamen { get; set; }
         public DbSet<DecisionAutorizacion> DecisionesAutorizacion { get; set; }
         public DbSet<CotizacionOrden> CotizacionesOrden { get; set; }
+        public DbSet<RestablecimientoContrasena> RestablecimientosContrasena { get; set; }
+        public DbSet<ProgresoDeAvisos> ProgresoAvisos { get; set; }
 
         public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
         {
@@ -49,6 +54,10 @@ namespace SistemaSolicitudesInfrastructure.Data
             catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2627 or 2601 })
             {
                 throw new LlaveDuplicadaException(ex.Message, ex);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 1205 })
+            {
+                throw new InterbloqueoException(ex.Message, ex);
             }
         }
 

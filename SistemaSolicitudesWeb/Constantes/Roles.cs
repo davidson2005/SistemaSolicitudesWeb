@@ -20,14 +20,35 @@ namespace SistemaSolicitudesWeb.Constantes
 
         // Única fuente de los roles con pantalla y de a dónde entra cada uno tras el login. Para habilitar un rol,
         // crea su controlador y agrégalo aquí. Los demás se rechazan en LoginService antes de firmar la cookie
-        // (TECNICO y JEFE_EJECUTOR siguen fuera porque TecnicoController y EncargadoController no existen)
+        // (desde el 2026-12-11 los 8 roles tienen pantalla: FINANZAS y JEFE_EJECUTOR, con pantallas sin conectar)
         public static readonly IReadOnlyDictionary<string, (string Accion, string Controlador)> Destinos =
             new Dictionary<string, (string, string)>
             {
-                [SuperAdmin] = ("DashBoardPrincipal", "Admin")
+                [SuperAdmin] = ("DashBoardPrincipal", "Admin"),
+                [Solicitante] = ("MisSolicitudes", "Solicitante"),
+                [JefeAreaSolicitante] = ("PorAprobar", "JefeArea"),
+                [JefeOficina] = ("AsignarTecnico", "JefeOficina"),
+                [Tecnico] = ("MisOrdenes", "Tecnico"),
+                [SubdirAdmin] = ("PorVistoBueno", "Subdirector"),
+                [Finanzas] = ("PorAutorizar", "Finanzas"),
+                [JefeEjecutor] = ("PorAceptar", "Encargado")
             };
 
         public static bool TienePantalla(string rol) => Destinos.ContainsKey(rol);
+
+        // Texto para mostrar en pantalla; un rol desconocido se devuelve tal cual
+        public static string NombreLegible(string rol) => rol switch
+        {
+            SuperAdmin => "Super administrador",
+            Tecnico => "Técnico",
+            JefeEjecutor => "Jefe ejecutor",
+            Solicitante => "Solicitante",
+            JefeAreaSolicitante => "Jefe de área",
+            JefeOficina => "Jefe de oficina",
+            SubdirAdmin => "Subdirector administrativo",
+            Finanzas => "Finanzas",
+            _ => rol
+        };
 
         // Devuelve el nombre oficial del rol sin importar mayúsculas ni espacios, o vacío si no se reconoce
         public static string Normalizar(string? rol)

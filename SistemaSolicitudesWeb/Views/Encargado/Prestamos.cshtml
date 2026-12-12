@@ -1,0 +1,89 @@
+@{
+    ViewData["Title"] = "Préstamos";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Subdirector/Subdirector.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Encargado/Encargado.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaPrestamos">
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Préstamos de herramientas</h2>
+            <p class="text-muted m-0">Entrega lo que piden los técnicos, recibe lo que regresan y registra las pérdidas y su cobro.</p>
+        </div>
+        <p class="JA-Resumen m-0" id="resumenPrestamos" role="status">Cargando...</p>
+    </div>
+
+    <partial name="_FranjaEjemplo" />
+
+    <div class="alert alert-danger d-none" id="avisoError" role="alert" tabindex="-1"></div>
+    <div id="avisoResultado" class="SD-Resultado" role="status"></div>
+
+    <div class="Enc-Pestanas" role="tablist" focusgroup="tablist nomemory" aria-label="Préstamos">
+        <button type="button" role="tab" id="tab-Solicitada" data-estado="Solicitada" aria-selected="true" aria-controls="panelPrestamos" focusgroupstart>Pedidas</button>
+        <button type="button" role="tab" id="tab-Prestada" data-estado="Prestada" aria-selected="false" aria-controls="panelPrestamos">Prestadas</button>
+        <button type="button" role="tab" id="tab-Perdida" data-estado="Perdida" aria-selected="false" aria-controls="panelPrestamos">Perdidas</button>
+    </div>
+
+    <div role="tabpanel" id="panelPrestamos" aria-labelledby="tab-Solicitada">
+        <div class="Sol-Tabla" tabindex="0" role="region" aria-labelledby="tituloPrestamos">
+            <table role="table">
+                <caption id="tituloPrestamos" class="visually-hidden">Préstamos</caption>
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">Herramienta</th>
+                        <th scope="col" role="columnheader">Piezas</th>
+                        <th scope="col" role="columnheader">Técnico</th>
+                        <th scope="col" role="columnheader">Orden</th>
+                        <th scope="col" role="columnheader">Desde</th>
+                        <th scope="col" role="columnheader">Valor</th>
+                        <th scope="col" role="columnheader">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="cuerpoPrestamos" role="rowgroup"></tbody>
+            </table>
+        </div>
+        <p class="Sol-Estado text-muted" id="estadoTabla">Cargando...</p>
+    </div>
+
+    <!-- Acción con texto. novalidate y sin maxlength: el script valida como la API (recorta y mide después) -->
+    <div class="modal fade" id="modalPrestamo" tabindex="-1" aria-labelledby="modalPrestamoTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" id="formPrestamo" novalidate>
+                <div class="modal-header">
+                    <h1 class="modal-title h5 fw-bold" id="modalPrestamoTitulo"></h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body d-flex flex-column gap-2">
+                    <div id="errPrestamo" role="alert" tabindex="-1"></div>
+                    <p class="m-0" id="pResumen"></p>
+                    <p class="Enc-Alerta m-0" id="pMonto" hidden></p>
+                    <div class="Sol-Campo" id="campoCondicion" hidden>
+                        <label for="pCondicion">¿En qué condición regresó?</label>
+                        <select id="pCondicion" class="form-select" aria-describedby="ayudaCondicion"></select>
+                        <small class="text-muted" id="ayudaCondicion">Cámbiala solo si regresó distinta (por ejemplo, dañada).</small>
+                    </div>
+                    <div class="Sol-Campo">
+                        <label for="pTexto" id="pEtiqueta"></label>
+                        <textarea id="pTexto" class="form-control" rows="3" aria-describedby="pContador errPTexto"></textarea>
+                        <small class="text-muted" id="pContador" aria-live="off"></small>
+                        <div class="Enc-Error" id="errPTexto"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary Sol-Boton" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary Sol-Boton" id="btnConfirmarPrestamo">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/JefeArea/resolucion.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/vistoBueno.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/fuenteSubdirector.js" asp-append-version="true"></script>
+<script src="~/js/Encargado/encargado.js" asp-append-version="true"></script>
+<script src="~/js/Encargado/fuenteEncargado.js" asp-append-version="true"></script>
+<script src="~/js/Encargado/Prestamos.js" asp-append-version="true"></script>

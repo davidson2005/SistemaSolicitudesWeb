@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.13" />
     <!-- Base en memoria para probar los servicios sin SQL Server (no hace cumplir los tokens de concurrencia ni los CHECK) -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.13" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
@@ -25,6 +26,8 @@
     <ProjectReference Include="..\SistemaSolicitudesInfrastructure\SistemaSolicitudesInfrastructure.csproj" />
     <!-- Controladores de la API (permisos por rol, lectura de archivos y conversión de resultados) -->
     <ProjectReference Include="..\SolicitudesApiWeb\SolicitudesApiWeb.csproj" />
+    <!-- Pantallas web: proxy, menú por rol, contraseña temporal, cuenta y recuperación -->
+    <ProjectReference Include="..\SistemaSolicitudesWeb\SistemaSolicitudesWeb.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,132 @@
+@{
+    ViewData["Title"] = "Historial";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/JefeArea/JefeArea.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Subdirector/Subdirector.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaHistorialSD">
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Historial</h2>
+            <p class="text-muted m-0">Las órdenes que pasaron por el visto bueno y en qué van. Las que esperan tu decisión están en Por dar visto bueno.</p>
+        </div>
+    </div>
+
+    <partial name="_FranjaEjemplo" />
+
+    <div class="Sol-Barra" role="group" aria-label="Filtrar por decisión">
+        <!-- data-filtro es la resolución de la última decisión del visto bueno (vacío = todas) -->
+        <button type="button" class="Sol-Filtro" data-filtro="" aria-pressed="true">Todas</button>
+        <button type="button" class="Sol-Filtro" data-filtro="Aprobada" aria-pressed="false">Con visto bueno</button>
+        <button type="button" class="Sol-Filtro" data-filtro="Rechazada" aria-pressed="false">Rechazadas</button>
+
+        <label class="Sol-Orden">
+            <span class="visually-hidden">Ordenar por</span>
+            <select id="ordenHistorial" class="form-select">
+                <option value="recientes" selected>Más recientes</option>
+                <option value="antiguas">Menos recientes</option>
+            </select>
+        </label>
+    </div>
+
+    <div class="alert alert-danger d-none" id="avisoError" role="alert"></div>
+
+    <div class="Sol-Tabla" tabindex="0" role="region" aria-labelledby="tituloTabla">
+        <!-- Roles explícitos: en modo tarjeta el CSS pone display:block y algunos lectores de pantalla dejan de tratarlo como tabla -->
+        <table role="table">
+            <caption id="tituloTabla" class="visually-hidden">Órdenes que pasaron por el visto bueno</caption>
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th scope="col" role="columnheader">Orden</th>
+                    <th scope="col" role="columnheader">Servicio</th>
+                    <th scope="col" role="columnheader">Decisión</th>
+                    <th scope="col" role="columnheader">Fecha</th>
+                    <th scope="col" role="columnheader">Quién</th>
+                    <th scope="col" role="columnheader">Dónde va</th>
+                </tr>
+            </thead>
+            <tbody id="tbodyHistorial" role="rowgroup"></tbody>
+        </table>
+    </div>
+
+    <p class="Sol-Estado text-muted" id="estadoLista" role="status">Cargando órdenes...</p>
+
+    <div class="Sol-Paginacion d-none" id="paginacion">
+        <small class="text-muted" id="paginacionTexto" role="status"></small>
+        <div class="btn-group">
+            <button type="button" class="btn btn-outline-secondary" id="btnAnterior" aria-label="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+            <button type="button" class="btn btn-outline-secondary" id="btnSiguiente" aria-label="Página siguiente"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+    </div>
+
+    <!-- Detalle de una orden -->
+    <div class="modal fade" id="modalDetalle" tabindex="-1" aria-labelledby="modalDetalleTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="modalDetalleTitulo">
+                        Orden <span id="detNumero"></span>
+                        <span class="SD-Urgente d-none" id="detUrgente">Urgente</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-0" id="detCargando" role="status">Cargando...</p>
+                    <div class="alert alert-danger small d-none" id="detError" role="alert"></div>
+
+                    <dl class="Sol-Detalle d-none" id="detDatos">
+                        <dt>Folio</dt><dd id="detFolio"></dd>
+                        <dt>Pidió</dt><dd id="detSolicitante"></dd>
+                        <dt>Área</dt><dd id="detArea"></dd>
+                        <dt>Lugar</dt><dd id="detLugar"></dd>
+                        <dt>Qué falla</dt><dd id="detDescripcion" class="SD-Texto"></dd>
+                        <dt>Servicio</dt><dd id="detServicio"></dd>
+                        <dt>Estado de la orden</dt><dd id="detEstado"></dd>
+                    </dl>
+
+                    <section class="SD-Panel d-none" id="detDictamen" aria-labelledby="tituloDetDictamen">
+                        <h6 class="fw-bold" id="tituloDetDictamen">Dictamen del técnico</h6>
+                        <dl class="Sol-Detalle">
+                            <dt>Técnico</dt><dd id="dicTecnico"></dd>
+                            <dt>Diagnóstico</dt><dd id="dicDescripcion" class="SD-Texto"></dd>
+                            <dt>Costo estimado</dt><dd id="dicCosto" class="fw-bold"></dd>
+                            <dt>Días estimados</dt><dd id="dicDias"></dd>
+                        </dl>
+                        <ul class="SD-Fotos" id="dicFotos" aria-label="Fotos del dictamen"></ul>
+                    </section>
+
+                    <section class="SD-Panel d-none" id="detExterna" aria-labelledby="tituloDetExterna">
+                        <h6 class="fw-bold" id="tituloDetExterna">Trabajo externo</h6>
+                        <p class="m-0">Lo hace <strong id="extProveedor" class="SD-Texto"></strong>. No lleva dictamen.</p>
+                    </section>
+
+                    <section class="SD-Panel d-none" id="detGasto" aria-labelledby="tituloDetGasto">
+                        <h6 class="fw-bold" id="tituloDetGasto">Gasto autorizado por Finanzas</h6>
+                        <dl class="Sol-Detalle">
+                            <dt>Partida</dt><dd id="gasPartida"></dd>
+                            <dt>Monto autorizado</dt><dd id="gasMonto" class="fw-bold"></dd>
+                        </dl>
+                        <button type="button" class="btn btn-outline-primary Sol-Boton mt-2" id="btnCotizacion">
+                            <i class="bi bi-file-earmark-text" aria-hidden="true"></i> Ver cotización
+                        </button>
+                        <!-- Dentro del modal: lo de fuera queda inaccesible mientras el modal está abierto -->
+                        <p class="small mt-2 mb-0" id="detAviso" role="status"></p>
+                    </section>
+
+                    <section class="SD-Panel d-none" id="detDecisiones" aria-labelledby="tituloDetDecisiones">
+                        <h6 class="fw-bold" id="tituloDetDecisiones">Decisiones</h6>
+                        <ul class="SD-Decisiones" id="listaDecisiones"></ul>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/Solicitante/paginacion.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/vistoBueno.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/fuenteSubdirector.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/Historial.js" asp-append-version="true"></script>

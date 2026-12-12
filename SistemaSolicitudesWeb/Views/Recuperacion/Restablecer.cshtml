@@ -1,0 +1,39 @@
+@{
+    ViewData["Title"] = "Restablecer contraseña";
+    Layout = "Login/_VistaPrincipal";
+}
+
+<link rel="stylesheet" href="~/css/Cuenta/Cuenta.css" asp-append-version="true" />
+
+<section class="Cuenta-Tarjeta">
+    <h1 class="Cuenta-Titulo">Crear contraseña nueva</h1>
+
+    <div class="alert alert-danger" role="alert" id="alertaRestablecer" hidden></div>
+
+    <!-- restablecer.js lee el token del fragmento (#token=), lo borra de la barra y lo manda en el cuerpo de un POST -->
+    <form id="formRestablecer" novalidate
+          data-url-enviar="@Url.Action("RestablecerContrasena", "Recuperacion")"
+          data-url-login="@Url.Action("Index", "Login", new { contrasenaCambiada = true })">
+        @Html.AntiForgeryToken()
+
+        <div class="Cuenta-Campo">
+            <label for="contrasenaNueva">Contraseña nueva</label>
+            <input type="password" id="contrasenaNueva" class="form-control" autocomplete="new-password"
+                   minlength="8" maxlength="256" required />
+            <small class="Cuenta-Ayuda">De 8 a 256 caracteres.</small>
+        </div>
+
+        <div class="Cuenta-Campo">
+            <label for="confirmacion">Confirmar contraseña nueva</label>
+            <input type="password" id="confirmacion" class="form-control" autocomplete="new-password"
+                   minlength="8" maxlength="256" required />
+        </div>
+
+        <button type="submit" class="btn Cuenta-Boton">Cambiar contraseña</button>
+        <p class="Cuenta-Ayuda"><a asp-controller="Login" asp-action="Index">Volver al inicio de sesión</a></p>
+    </form>
+</section>
+
+@section Scripts {
+    <script src="~/js/Login/restablecer.js" asp-append-version="true"></script>
+}

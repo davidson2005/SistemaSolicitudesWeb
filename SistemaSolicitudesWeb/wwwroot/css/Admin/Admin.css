@@ -30,7 +30,14 @@ html, body {
     display: flex;
     flex-direction: column;
     flex-shrink: 0; /* Asegura que el menú nunca se encoja */
-    overflow: hidden; /* El menú queda fijo, sin scroll */
+    /* Si la pantalla es baja (laptop de 768 px o menos de alto) o el rol tiene muchas opciones,
+       el menú hace scroll y "Cerrar sesión" se alcanza; en horizontal no se mueve (se oculta al cerrarlo) */
+    overflow-x: hidden;
+    overflow-y: auto;
+    --menu-scroll-pulgar: #8d92b8; /* contraste mayor a 3:1 contra el fondo del menú */
+    --menu-scroll-riel: rgb(24, 24, 62);
+    scrollbar-width: thin;
+    scrollbar-color: var(--menu-scroll-pulgar) var(--menu-scroll-riel);
     transition: width 0.25s ease, padding 0.25s ease;
 }
 
@@ -45,7 +52,7 @@ html, body {
 .Menu {
     display: flex;
     flex-direction: column;
-    height: 100%;
+    min-height: 100%; /* crece con las opciones; el scroll lo da .Container */
     min-width: calc(300px - 2.4rem); /* Ancho fijo: al ocultarse no se reacomoda el texto */
 
     .Encabezado {
@@ -79,7 +86,7 @@ html, body {
         width: 100%;
         padding-left: 0;
         list-style: none;
-        height: 100%;
+        flex: 1 0 auto; /* llena el nav: "Cerrar sesión" (mt-auto) queda al fondo si sobra espacio */
 
         .nav-item {
             margin-bottom: 12px;
@@ -262,6 +269,12 @@ html, body {
 
     .Notificaciones {
         position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        /* Área táctil mínima de 40 px */
+        min-width: 40px;
+        min-height: 40px;
         border: none;
         background: transparent;
         font-size: 1.2rem;
@@ -436,4 +449,11 @@ html, body {
     .menu-abierto-movil .Fondo-Menu {
         display: block;
     }
+}
+
+/* Botones de paginación: área táctil mínima de 40 px */
+#btnPaginaAnterior,
+#btnPaginaSiguiente {
+    min-width: 40px;
+    min-height: 40px;
 }

@@ -9,7 +9,7 @@ using SistemaSolicitudesWeb.ViewModels.SolicitudViewModels;
 namespace SistemaSolicitudesWeb.Controllers.Admin
 {
     [Authorize(Roles = Roles.SuperAdmin)]
-    public class AdminController : Controller
+    public class AdminController : ControladorPantalla
     {
         private readonly IApiService _apiService;
         private readonly ILoginService _loginService;
@@ -25,20 +25,70 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
         public IActionResult Solicitudes(string? folio)
         {
             ViewData["Folio"] = folio;
-            return VistaAdmin();
+            return VistaPantalla();
         }
 
         [HttpGet]
         public IActionResult DashBoardPrincipal()
         {
-            return VistaAdmin();
+            return VistaPantalla();
+        }
+
+        // Usuarios y técnicos. Vista sin conectar por ahora: los datos salen de wwwroot/js/Usuarios/fuenteEjemplo.js
+        [HttpGet]
+        public IActionResult Usuarios()
+        {
+            return VistaPantalla();
+        }
+
+        // Catálogos (edificios, lugares, tipos de servicio, categorías, condiciones y estados). Sin conectar por ahora:
+        // los datos salen de wwwroot/js/Catalogos/fuenteCatalogos.js
+        [HttpGet]
+        public IActionResult Catalogos()
+        {
+            return VistaPantalla();
+        }
+
+        // Áreas y jefes. Sin conectar por ahora: los datos salen de wwwroot/js/Areas/fuenteAreas.js
+        [HttpGet]
+        public IActionResult Areas()
+        {
+            return VistaPantalla();
+        }
+
+        // Inventario: herramientas y materiales. Sin conectar por ahora: los datos salen de wwwroot/js/Inventario/fuenteInventario.js
+        [HttpGet]
+        public IActionResult Inventario()
+        {
+            return VistaPantalla();
+        }
+
+        // Compras recibidas en el almacén. Sin conectar por ahora: los datos salen de wwwroot/js/Compras/fuenteCompras.js
+        [HttpGet]
+        public IActionResult Compras()
+        {
+            return VistaPantalla();
+        }
+
+        // Reportes de órdenes, préstamos y consumo de materiales. Sin conectar por ahora: wwwroot/js/Reportes/fuenteReportes.js
+        [HttpGet]
+        public IActionResult Reportes()
+        {
+            return VistaPantalla();
+        }
+
+        // Bitácora de auditoría y su purga. Sin conectar por ahora: wwwroot/js/Bitacora/fuenteBitacora.js
+        [HttpGet]
+        public IActionResult Bitacora()
+        {
+            return VistaPantalla();
         }
 
         [HttpGet]
         public IActionResult Ordenes(string? folio)
         {
             ViewData["Folio"] = folio;
-            return VistaAdmin();
+            return VistaPantalla();
         }
 
         // Datos de las tarjetas, alertas y eficiencia del dashboard (los pide la vista con fetch)
@@ -77,6 +127,7 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
         [HttpGet]
         public async Task<IActionResult> ObtenerSolicitud(string folio)
         {
+            if (!FolioValido(folio)) return BadRequest(new { mensaje = "Folio no válido." });
             return await ReenviarGetApi($"api/Solicitudes/{Uri.EscapeDataString(folio ?? string.Empty)}");
         }
 
@@ -141,7 +192,8 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
                 prioridad = peticion?.Prioridad,
                 ejecucion = peticion?.Ejecucion,
                 tecnicoId = peticion?.TecnicoId,
-                proveedorExterno = peticion?.ProveedorExterno
+                proveedorExterno = peticion?.ProveedorExterno,
+                contactoProveedor = peticion?.ContactoProveedor
             }, HttpContext.RequestAborted));
         }
 
@@ -150,6 +202,7 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AceptarSolicitud(string folio)
         {
+            if (!FolioValido(folio)) return BadRequest(new { mensaje = "Folio no válido." });
             return await ReenviarApi(_apiService.PutAsync(
                 $"api/Solicitudes/{Uri.EscapeDataString(folio ?? string.Empty)}/Aceptar", null, HttpContext.RequestAborted));
         }
@@ -159,6 +212,7 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> RechazarSolicitud(string folio, [FromBody] RechazoSolicitudPeticion peticion)
         {
+            if (!FolioValido(folio)) return BadRequest(new { mensaje = "Folio no válido." });
             return await ReenviarApi(_apiService.PutAsync(
                 $"api/Solicitudes/{Uri.EscapeDataString(folio ?? string.Empty)}/Rechazar",
                 new { motivo = peticion?.Motivo }, HttpContext.RequestAborted));
@@ -177,6 +231,13 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
             return await ReenviarGetApi("api/Catalogos/Edificios");
         }
 
+        // Lugares activos del edificio elegido en el modal (int: no deja meter otra ruta en la de la API)
+        [HttpGet]
+        public async Task<IActionResult> ObtenerLugares(int edificioId)
+        {
+            return await ReenviarGetApi($"api/Catalogos/Edificios/{edificioId}/Lugares");
+        }
+
         // Registrar una solicitud nueva: folio, fecha, estado y solicitante (el usuario del JWT) los pone la API
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -186,6 +247,7 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
             {
                 areaId = peticion?.AreaId,
                 edificioId = peticion?.EdificioId ?? 0,
+                lugarId = peticion?.LugarId,
                 lugarFalla = peticion?.LugarFalla,
                 descripcion = peticion?.Descripcion,
                 ejecucion = peticion?.Ejecucion
@@ -198,6 +260,10 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
         {
             return await ReenviarGetApi($"api/Busqueda?termino={Uri.EscapeDataString(termino ?? string.Empty)}");
         }
+
+        // El folio va dentro de la ruta de la API: Uri.EscapeDataString deja pasar "." y "..", que HttpClient normalizaría
+        private static bool FolioValido(string? folio) =>
+            !string.IsNullOrEmpty(folio) && folio.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
         // Llama a la API (ApiService agrega el JWT) y devuelve el JSON tal cual a la vista
         private Task<IActionResult> ReenviarGetApi(string ruta)
@@ -212,7 +278,7 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
 
             if (resultado.SinConexion)
             {
-                return StatusCode(StatusCodes.Status503ServiceUnavailable, new { mensaje = "No se pudo conectar con la API." });
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new { mensaje = "Sin conexión con el servidor, intenta más tarde." });
             }
 
             if (resultado.NoAutorizado)
@@ -239,17 +305,6 @@ namespace SistemaSolicitudesWeb.Controllers.Admin
             }
 
             return Content(resultado.Contenido, "application/json");
-        }
-
-       
-
-        // Navegacion.js pide las vistas con fetch y el encabezado X-Requested-With: fetch.
-        // En ese caso se devuelve solo el contenido (sin layout) para inyectarlo en la zona blanca;
-        // si se entra por la URL directa, se devuelve la vista completa con el menú.
-        private IActionResult VistaAdmin(string? nombreVista = null, object? modelo = null)
-        {
-            var esFetch = Request.Headers["X-Requested-With"] == "fetch";
-            return esFetch ? PartialView(nombreVista, modelo) : View(nombreVista, modelo);
         }
     }
 }

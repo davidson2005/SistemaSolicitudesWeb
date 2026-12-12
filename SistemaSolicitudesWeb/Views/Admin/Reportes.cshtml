@@ -1,0 +1,125 @@
+@{
+    ViewData["Title"] = "Reportes";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Reportes/Reportes.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaReportes">
+    <div class="Sol-Encabezado Rep-NoImprimir">
+        <div>
+            <h2 class="fw-bold m-0">Reportes</h2>
+            <p class="text-muted m-0">Órdenes, préstamos de herramientas y consumo de materiales por periodo, área, técnico, edificio o lugar.</p>
+        </div>
+    </div>
+
+    <!-- Vista sin conectar (decisión de David, 2026-12-10): los datos salen de js/Reportes/fuenteReportes.js -->
+    <p class="alert alert-warning m-0 Rep-Muestra Rep-NoImprimir">
+        <i class="bi bi-cone-striped" aria-hidden="true"></i>
+        Vista de muestra: los reportes salen de datos de ejemplo.
+    </p>
+
+    <div class="Rep-Pestanas Rep-NoImprimir" role="tablist" focusgroup="tablist nomemory" aria-label="Tipo de reporte">
+        <button type="button" role="tab" id="tab-ordenes" data-tipo="ordenes" aria-selected="true" aria-controls="panelReporte" focusgroupstart>Órdenes de trabajo</button>
+        <button type="button" role="tab" id="tab-prestamos" data-tipo="prestamos" aria-selected="false" aria-controls="panelReporte">Préstamos de herramientas</button>
+        <button type="button" role="tab" id="tab-materiales" data-tipo="materiales" aria-selected="false" aria-controls="panelReporte">Consumo de materiales</button>
+    </div>
+
+    <div role="tabpanel" id="panelReporte" aria-labelledby="tab-ordenes" class="Rep-Panel">
+        <form id="formFiltros" class="Rep-Filtros Rep-NoImprimir" novalidate>
+            <div class="Rep-Atajos" role="group" aria-label="Periodos rápidos">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-atajo="ultimos30">Últimos 30 días</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-atajo="esteMes">Este mes</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-atajo="mesPasado">Mes pasado</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-atajo="esteAnio">Este año</button>
+            </div>
+            <div class="Rep-Campos">
+                <div class="Sol-Campo">
+                    <label for="fDesde">Desde</label>
+                    <input id="fDesde" type="date" class="form-control" min="2000-01-01" max="9999-12-31" aria-describedby="ayudaFechas" />
+                </div>
+                <div class="Sol-Campo">
+                    <label for="fHasta">Hasta</label>
+                    <input id="fHasta" type="date" class="form-control" min="2000-01-01" max="9999-12-31" aria-describedby="ayudaFechas" />
+                </div>
+                <div class="Sol-Campo">
+                    <label for="fEstado">Estado</label>
+                    <select id="fEstado" class="form-select"></select>
+                </div>
+                <div class="Sol-Campo">
+                    <label for="fTecnico">Técnico</label>
+                    <select id="fTecnico" class="form-select"></select>
+                </div>
+                <div class="Sol-Campo">
+                    <label for="fArea">Área que solicitó</label>
+                    <select id="fArea" class="form-select"></select>
+                </div>
+                <div class="Sol-Campo">
+                    <label for="fEdificio">Edificio</label>
+                    <select id="fEdificio" class="form-select"></select>
+                </div>
+                <div class="Sol-Campo">
+                    <label for="fLugar">Lugar</label>
+                    <select id="fLugar" class="form-select" aria-describedby="ayudaLugar"></select>
+                    <small class="text-muted" id="ayudaLugar">Elige primero el edificio. Las fallas escritas en "Otro" solo salen por su edificio.</small>
+                </div>
+            </div>
+            <small class="text-muted" id="ayudaFechas">Sin fechas son los últimos 30 días. El periodo puede ser de hasta 366 días.</small>
+            <div id="errFiltros" role="alert" tabindex="-1"></div>
+            <div class="Rep-Acciones">
+                <button type="submit" class="btn btn-primary Sol-Boton" id="btnGenerar">
+                    <i class="bi bi-play-fill" aria-hidden="true"></i> Generar reporte
+                </button>
+                <button type="button" class="btn btn-outline-secondary Sol-Boton" id="btnLimpiar">Limpiar filtros</button>
+            </div>
+        </form>
+
+        <div class="alert alert-danger d-none Rep-NoImprimir" id="avisoError" role="alert"></div>
+        <p class="text-muted m-0 Rep-NoImprimir" id="estadoReporte" role="status"></p>
+
+        <section id="areaReporte" class="Rep-Reporte" aria-labelledby="tituloReporte" hidden>
+            <header class="Rep-Cabecera">
+                <div>
+                    <h3 class="h5 fw-bold m-0" id="tituloReporte"></h3>
+                    <p class="m-0" id="periodoReporte"></p>
+                    <p class="text-muted small m-0" id="generadoReporte"></p>
+                </div>
+                <div class="Rep-Descargas Rep-NoImprimir">
+                    <button type="button" class="btn btn-outline-primary Sol-Boton" id="btnCsv">
+                        <i class="bi bi-filetype-csv" aria-hidden="true"></i> Exportar CSV
+                    </button>
+                    <button type="button" class="btn btn-outline-primary Sol-Boton" id="btnImprimir">
+                        <i class="bi bi-printer" aria-hidden="true"></i> Imprimir
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary Sol-Boton disabled" id="btnPdf" aria-disabled="true" aria-describedby="notaPdf">
+                        <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Descargar PDF
+                    </button>
+                    <small class="text-muted" id="notaPdf">Se activa al conectar con la API.</small>
+                </div>
+            </header>
+
+            <ul class="Rep-Chips" id="filtrosReporte" aria-label="Filtros aplicados"></ul>
+            <p class="Rep-SoloImprimir m-0" id="busquedaImpresa"></p>
+            <ul class="Rep-Totales" id="totalesReporte" aria-label="Totales"></ul>
+
+            <div class="Rep-Buscar Rep-NoImprimir">
+                <label for="buscarEnReporte" class="visually-hidden">Buscar en el reporte</label>
+                <input type="search" id="buscarEnReporte" class="form-control" placeholder="Buscar en el reporte" autocomplete="off" spellcheck="false" />
+                <small class="text-muted" id="conteoFilas"></small>
+            </div>
+
+            <div class="Sol-Tabla" tabindex="0" role="region" aria-labelledby="tituloReporte">
+                <table role="table">
+                    <thead role="rowgroup"><tr role="row" id="encabezadoReporte"></tr></thead>
+                    <tbody id="cuerpoReporte" role="rowgroup"></tbody>
+                </table>
+            </div>
+            <p class="Sol-Estado text-muted d-none" id="sinFilas">No hay filas para mostrar.</p>
+        </section>
+    </div>
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/Reportes/reportes.js" asp-append-version="true"></script>
+<script src="~/js/Reportes/fuenteReportes.js" asp-append-version="true"></script>
+<script src="~/js/Reportes/PantallaReportes.js" asp-append-version="true"></script>

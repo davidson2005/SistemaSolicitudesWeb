@@ -20,7 +20,7 @@ Cuando una reparación necesita comprar una refacción o contratar a un proveedo
 - Catálogo de partidas ni validación del saldo de la partida: Finanzas lo comprueba fuera del sistema y el sistema solo guarda el número de 5 dígitos.
 - Umbrales de monto: el camino B siempre pasa por el subdirector (decisión de David, 2026-11-18).
 - Pantallas web de estos roles (fase 2).
-- Separar al `JEFE_EJECUTOR` por ramo (Mantenimiento o Cómputo) y el cierre por conformidad (tramo 5).
+- Separar al `JEFE_EJECUTOR` por ramo (Mantenimiento o Cómputo) y el cierre por el jefe ejecutor (tramo 5).
 - Editar o reemplazar el dictamen. Sigue inmutable: un rechazo no se corrige editando, se corrige reabriendo con una nota.
 - Una cancelación general de órdenes. `Cancelar` aquí solo existe para una orden con autorización `Rechazada`.
 

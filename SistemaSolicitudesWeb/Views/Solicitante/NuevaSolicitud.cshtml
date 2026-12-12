@@ -1,0 +1,84 @@
+@{
+    ViewData["Title"] = "Nueva solicitud";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaNuevaSolicitud" data-url-mis-solicitudes="@ViewData["UrlVolver"]">
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Nueva solicitud</h2>
+            <p class="text-muted m-0">Cuéntanos qué falla y dónde.</p>
+        </div>
+    </div>
+
+    <div class="Sol-Formulario">
+        <form id="formNueva" class="Sol-Tarjeta">
+            <div class="Sol-Campo">
+                <label for="edificio">Edificio</label>
+                <select id="edificio" name="edificioId" class="form-select" required data-error="errEdificio">
+                    <option value="">Cargando edificios...</option>
+                </select>
+                <div id="errEdificio" class="Sol-Error"><span class="visually-hidden">Error: </span><span id="errEdificioTexto">Selecciona el edificio donde está la falla.</span></div>
+            </div>
+
+            <!-- Los lugares del edificio se cargan al elegirlo (NuevaSolicitud.js); "Otro (escríbelo)" muestra el campo de abajo -->
+            <div class="Sol-Campo">
+                <label for="lugar">Aula, laboratorio o lugar</label>
+                <select id="lugar" name="lugarId" class="form-select" required disabled data-error="errLugar">
+                    <option value="">Primero selecciona el edificio</option>
+                </select>
+                <div id="errLugar" class="Sol-Error"><span class="visually-hidden">Error: </span><span id="errLugarTexto">Selecciona el lugar de la falla, o elige "Otro" para escribirlo.</span></div>
+            </div>
+
+            <!-- Oculto y deshabilitado hasta que se elige "Otro": disabled lo saca de la validación (un campo invisible e inválido
+                 bloquearía el envío sin mostrar el error) y del envío -->
+            <div class="Sol-Campo" id="campoLugarOtro" hidden>
+                <label for="lugarOtro">Escribe el lugar</label>
+                <input id="lugarOtro" name="lugarFalla" type="text" class="form-control" maxlength="100" required disabled
+                       autocomplete="off" placeholder="Ejemplo: pasillo junto a la cafetería" data-error="errLugarOtro" />
+                <div id="errLugarOtro" class="Sol-Error"><span class="visually-hidden">Error: </span>Escribe el lugar de la falla (aula, laboratorio, pasillo...).</div>
+            </div>
+
+            <div class="Sol-Campo">
+                <label for="descripcion">Qué falla</label>
+                <textarea id="descripcion" name="descripcion" class="form-control" rows="4" maxlength="500" required
+                          placeholder="Ejemplo: el aire acondicionado hace ruido y gotea" data-error="errDescripcion"></textarea>
+                <small class="text-muted" id="contador" aria-live="off">0 de 500 caracteres</small>
+                <div id="errDescripcion" class="Sol-Error"><span class="visually-hidden">Error: </span>Describe el servicio solicitado o la falla a reparar.</div>
+            </div>
+
+            <fieldset class="Sol-Campo">
+                <legend>Tipo de servicio</legend>
+                <p class="text-muted small m-0" id="ayudaEjecucion">Interno lo hace el personal de mantenimiento; externo, un proveedor.</p>
+                <div class="Sol-Opciones">
+                    <label class="Sol-Opcion"><input type="radio" name="ejecucion" value="Interno" required data-error="errEjecucion" aria-describedby="ayudaEjecucion" /> Interno</label>
+                    <label class="Sol-Opcion"><input type="radio" name="ejecucion" value="Externo" required data-error="errEjecucion" aria-describedby="ayudaEjecucion" /> Externo</label>
+                </div>
+                <!-- Sin role="alert": un error que se muestra (no que cambia) no se anuncia de forma fiable; NuevaSolicitud.js lo agrega al aria-describedby de los radios mientras es :user-invalid -->
+                <div id="errEjecucion" class="Sol-Error"><span class="visually-hidden">Error: </span>Selecciona si el servicio es interno o externo.</div>
+            </fieldset>
+
+            <div class="alert alert-danger d-none" id="errorEnvio" role="alert"></div>
+
+            <div class="Sol-Acciones">
+                <button type="submit" class="btn btn-primary Sol-Boton" id="btnEnviar">Enviar solicitud</button>
+                <a class="btn btn-outline-secondary Sol-Boton" href="@ViewData["UrlVolver"]">Cancelar</a>
+            </div>
+        </form>
+
+        <aside class="Sol-Tarjeta">
+            <h3 class="h5 fw-bold">Qué pasa después</h3>
+            <ol class="Sol-Pasos-Lista">
+                <li><strong>El jefe de tu área la revisa.</strong> Si falta algo, no pasa a mantenimiento. Si tú diriges el área, pasa directo.</li>
+                <li><strong>Mantenimiento la atiende.</strong> Un técnico visita el lugar y revisa la falla.</li>
+                <li><strong>Se autoriza el gasto, si hace falta.</strong> Solo cuando se necesita comprar algo o contratar a un proveedor.</li>
+                <li><strong>El jefe ejecutor cierra el trabajo.</strong> Podrás ver el avance en Mis solicitudes.</li>
+            </ol>
+        </aside>
+    </div>
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/Solicitante/formulario.js" asp-append-version="true"></script>
+<script src="~/js/Solicitante/NuevaSolicitud.js" asp-append-version="true"></script>

@@ -33,7 +33,11 @@ namespace SistemaSolicitudes.Tests.Application
         private static AplicacionDbContext Base(AplicacionDbContext? contexto = null)
         {
             contexto ??= BaseDePrueba.Nueva();
-            contexto.Edificios.Add(new Edificio { Id = 1, Nombre = "Edificio A" });
+            contexto.Edificios.AddRange(new Edificio { Id = 1, Nombre = "Edificio A" }, new Edificio { Id = 2, Nombre = "Edificio B" });
+            contexto.Lugares.AddRange(
+                new Lugar { Id = 1, Nombre = "Aula B-101", EdificioId = 1 },
+                new Lugar { Id = 2, Nombre = "Taller", EdificioId = 2 },
+                new Lugar { Id = 3, Nombre = "Bodega", EdificioId = 1, Activo = false });
             contexto.TiposDeServicio.Add(new TipoServicio { Id = 1, Nombre = "Electricidad" });
             contexto.Areas.AddRange(
                 new Area { Id = 1, Nombre = "Dirección", JefeId = JefeDireccionId },
@@ -70,11 +74,12 @@ namespace SistemaSolicitudes.Tests.Application
             contexto.Solicitudes.AsNoTracking().Single(s => s.Folio == folio);
 
         private static CrearSolicitudDto Datos(string descripcion = "Aire descompuesto", string ejecucion = "Interno",
-            string lugar = "Aula 3", int edificio = 1, int? areaId = null) => new()
+            string lugar = "Aula 3", int edificio = 1, int? areaId = null, int? lugarId = null) => new()
             {
                 Descripcion = descripcion,
                 Ejecucion = ejecucion,
                 LugarFalla = lugar,
+                LugarId = lugarId,
                 EdificioId = edificio,
                 AreaId = areaId
             };
@@ -318,6 +323,130 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         [Fact]
+        public async Task ConUnLugarDelEdificioGuardaSuIdYSuNombre()
+        {
+            var contexto = Base();
+
+            var resultado = await Servicio(contexto, Rol.Solicitante, SolicitanteId).CrearAsync(Datos(lugar: "lo que sea", lugarId: 1), "u6@t.mx");
+
+            Assert.True(resultado.Exito);
+            var solicitud = Leer(contexto, resultado.Valor!.Folio);
+            Assert.Equal(1, solicitud.LugarId);
+            Assert.Equal("Aula B-101", solicitud.LugarFalla);
+        }
+
+        [Fact]
+        public async Task ConLugarDelCatalogoNoHaceFaltaEscribirElLugar()
+        {
+            var contexto = Base();
+
+            var resultado = await Servicio(contexto, Rol.Solicitante, SolicitanteId).CrearAsync(Datos(lugar: "", lugarId: 1), "u6@t.mx");
+
+            Assert.True(resultado.Exito);
+            Assert.Equal("Aula B-101", Leer(contexto, resultado.Valor!.Folio).LugarFalla);
+        }
+
+        [Fact]
+        public async Task SinLugarDelCatalogoSeGuardaElTextoEscritoYElLugarIdQuedaNulo()
+        {
+            var contexto = Base();
+
+            var resultado = await Servicio(contexto, Rol.Solicitante, SolicitanteId).CrearAsync(Datos(lugar: " Pasillo norte "), "u6@t.mx");
+
+            var solicitud = Leer(contexto, resultado.Valor!.Folio);
+            Assert.Null(solicitud.LugarId);
+            Assert.Equal("Pasillo norte", solicitud.LugarFalla);
+        }
+
+        [Fact]
+        public async Task UnLugarDeOtroEdificioSeRechaza()
+        {
+            var contexto = Base();
+
+            var resultado = await Servicio(contexto, Rol.Solicitante, SolicitanteId).CrearAsync(Datos(edificio: 1, lugarId: 2), "u6@t.mx");
+
+            Assert.Equal(TipoError.Invalido, resultado.Error);
+            Assert.Equal("El lugar seleccionado no es de ese edificio.", resultado.Mensaje);
+            Assert.Empty(contexto.Solicitudes);
+        }
+
+        [Theory]
+        [InlineData(99)]
+        [InlineData(3)]
+        public async Task UnLugarQueNoExisteOInactivoSeRechaza(int lugarId)
+        {
+            var contexto = Base();
+
+            var resultado = await Servicio(contexto, Rol.Solicitante, SolicitanteId).CrearAsync(Datos(lugarId: lugarId), "u6@t.mx");
+
+            Assert.Equal(TipoError.Invalido, resultado.Error);
+            Assert.Equal("El lugar seleccionado no existe o ya no está disponible.", resultado.Mensaje);
+            Assert.Empty(contexto.Solicitudes);
+        }
+
+        // Con un lugar del catálogo el texto se ignora: aunque pase de 100 caracteres no estorba
+        [Fact]
+        public async Task ConLugarDelCatalogoElTextoLargoSeIgnora()
+        {
+            var contexto = Base();
+
+            var resultado = await Servicio(contexto, Rol.Solicitante, SolicitanteId).CrearAsync(Datos(lugar: new string('a', 101), lugarId: 1), "u6@t.mx");
+
+            Assert.True(resultado.Exito);
+            Assert.Equal("Aula B-101", Leer(contexto, resultado.Valor!.Folio).LugarFalla);
+        }
+
+        [Fact]
+        public async Task ElLugarFallaNoTieneTopeEnElDtoPorqueLoValidaElServicio()
+        {
+            var datos = Datos(lugar: new string('a', 101), lugarId: 1);
+
+            Assert.True(System.ComponentModel.DataAnnotations.Validator.TryValidateObject(datos,
+                new System.ComponentModel.DataAnnotations.ValidationContext(datos), null, validateAllProperties: true));
+        }
+
+        // Si el lugar se borra entre la validación y el guardado, la llave foránea falla: se responde como un lugar que ya no existe
+        [Fact]
+        public async Task SiElLugarDesapareceAlGuardarSeRespondeComoLugarNoDisponible()
+        {
+            var contexto = Base(new ContextoQueBorraElLugar(BaseDePrueba.Opciones(), lugarId: 1));
+
+            var resultado = await Servicio(contexto, Rol.Solicitante, SolicitanteId).CrearAsync(Datos(lugarId: 1), "u6@t.mx");
+
+            Assert.Equal(TipoError.Invalido, resultado.Error);
+            Assert.Equal("El lugar seleccionado no existe o ya no está disponible.", resultado.Mensaje);
+            Assert.Empty(contexto.Solicitudes);
+            Assert.Empty(contexto.Bitacora);
+        }
+
+        // Otro error al guardar (el lugar sigue ahí) no se disfraza de lugar no disponible
+        [Fact]
+        public async Task OtroErrorAlGuardarConLugarSube()
+        {
+            var contexto = (ContextoQueFalla)Base(new ContextoQueFalla(BaseDePrueba.Opciones()));
+            contexto.Falla = new DbUpdateException("otra falla");
+
+            await Assert.ThrowsAsync<DbUpdateException>(() =>
+                Servicio(contexto, Rol.Solicitante, SolicitanteId).CrearAsync(Datos(lugarId: 1), "u6@t.mx"));
+        }
+
+        // Al guardar, otra persona ya borró el lugar (en otro contexto de la misma base) y la llave foránea falla
+        private sealed class ContextoQueBorraElLugar(DbContextOptions<AplicacionDbContext> opciones, int lugarId) : AplicacionDbContext(opciones)
+        {
+            public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+            {
+                if (ChangeTracker.Entries<Solicitud>().Any(e => e.State == EntityState.Added))
+                {
+                    using var otro = new AplicacionDbContext(opciones);
+                    otro.Lugares.Remove(otro.Lugares.Single(l => l.Id == lugarId));
+                    await otro.SaveChangesAsync(cancellationToken);
+                    throw new DbUpdateException("FK_Solicitudes_Lugares_LugarId", new Exception());
+                }
+                return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            }
+        }
+
+        [Fact]
         public async Task UnEdificioQueNoExisteSeRechaza()
         {
             var contexto = Base();
@@ -494,14 +623,20 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Equal(["SOL-26-003"], await Folios(Servicio(Escenario(), Rol.JefeAreaSolicitante, JefeMantenimientoId)));
         }
 
+        // Todos los roles crean solicitudes: los que no aprueban ni aceptan ven solo las que crearon
         [Theory]
         [InlineData(Rol.SubdirAdmin)]
         [InlineData(Rol.Finanzas)]
         [InlineData(Rol.JefeOficina)]
-        [InlineData(null)]
-        public async Task LosRolesSinPasoEnElFlujoNoVenNinguna(string? rol)
+        public async Task LosRolesSinPasoEnLaSolicitudVenSoloLasSuyas(string rol)
         {
-            Assert.Empty(await Folios(Servicio(Escenario(), rol, 6)));
+            Assert.Equal(["SOL-26-001", "SOL-26-004"], await Folios(Servicio(Escenario(), rol, SolicitanteId)));
+        }
+
+        [Fact]
+        public async Task UnRolDesconocidoNoVeNinguna()
+        {
+            Assert.Empty(await Folios(Servicio(Escenario(), null, SolicitanteId)));
         }
 
         [Fact]
@@ -561,6 +696,31 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Single(pagina.Datos);
         }
 
+        // Una página pasada del final (dos clics rápidos en "Siguiente") devuelve la última, no una página vacía con un total que no cuadra
+        [Fact]
+        public async Task UnaPaginaPasadaDelFinalDevuelveLaUltima()
+        {
+            var servicio = Servicio(Escenario(), Rol.SuperAdmin, AdminId);
+
+            var pagina = (await servicio.ListarAsync(new FiltroSolicitudes { Pagina = 99, TamanoPagina = 3 })).Valor!;
+
+            Assert.Equal(2, pagina.Pagina);
+            Assert.Equal(4, pagina.Total);
+            Assert.Single(pagina.Datos);
+        }
+
+        [Fact]
+        public async Task SinResultadosLaPaginaEsLaPrimeraAunqueSePidaOtra()
+        {
+            var servicio = Servicio(Escenario(), Rol.SuperAdmin, AdminId);
+
+            var pagina = (await servicio.ListarAsync(new FiltroSolicitudes { Pagina = 5, Folio = "NO-EXISTE" })).Valor!;
+
+            Assert.Equal(1, pagina.Pagina);
+            Assert.Equal(0, pagina.Total);
+            Assert.Empty(pagina.Datos);
+        }
+
         [Theory]
         [InlineData(0, 10)]
         [InlineData(-3, 10)]
@@ -607,16 +767,16 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var contexto = Escenario();
             contexto.OrdenesDeTrabajo.AddRange(
-                new OrdenDeTrabajo
+                new OrdenDePrueba
                 {
                     Num_control = 1, Folio_Solicitud = "SOL-26-004", TipoServicioId = 1, TecnicoIdAsignado = TecnicoId,
                     FechaRealizacion = Ahora.AddDays(-1), TrabajoARealizar = "Vieja", Estado = EstadoOrden.Cancelada
                 },
-                new OrdenDeTrabajo
+                new OrdenDePrueba
                 {
                     Num_control = 2, Folio_Solicitud = "SOL-26-004", TipoServicioId = 1, TecnicoIdAsignado = null,
                     FechaRealizacion = Ahora, TrabajoARealizar = "Nueva", Ejecucion = TipoEjecucion.Externo,
-                    ProveedorExterno = "ACME", Estado = EstadoOrden.EnProceso
+                    ProveedorExterno = "ACME", Estado = EstadoOrden.EnProceso, DiasEstimados = 5
                 });
             contexto.SaveChanges();
 
@@ -626,6 +786,7 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Equal(2, detalle.Orden!.NumControl);
             Assert.Equal("ACME", detalle.Orden.Tecnico);
             Assert.Equal("EnProceso", detalle.Orden.Estado);
+            Assert.Equal(5, detalle.Orden.DiasEstimados);      // cuánto estará fuera de servicio lo que reportó
         }
 
         [Fact]

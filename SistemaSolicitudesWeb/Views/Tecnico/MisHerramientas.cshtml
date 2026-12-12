@@ -1,0 +1,114 @@
+@{
+    ViewData["Title"] = "Mis herramientas";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Tecnico/Tecnico.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaMisHerramientas">
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Mis herramientas</h2>
+            <p class="text-muted m-0">Lo que has pedido y tienes prestado del almacén. El Encargado entrega y recibe en persona.</p>
+        </div>
+        <!-- Sin data-bs-toggle: PedirHerramienta.js abre el modal para cargar antes las órdenes y las herramientas -->
+        <button type="button" class="btn btn-primary Sol-Boton" id="btnPedir">
+            <i class="bi bi-plus-circle" aria-hidden="true"></i> Pedir herramienta
+        </button>
+    </div>
+
+    <!-- Visible y vacío desde el inicio: los lectores de pantalla solo anuncian lo que cambia dentro de una región ya presente -->
+    <div id="avisoResultado" role="status"></div>
+
+    <div class="Sol-Barra" role="group" aria-label="Filtrar por estado">
+        <!-- data-estado es el nombre de EstadoPrestamo (vacío = todos) -->
+        <button type="button" class="Sol-Filtro" data-estado="" aria-pressed="true">Todas</button>
+        <button type="button" class="Sol-Filtro" data-estado="Solicitada" aria-pressed="false">Pedidas</button>
+        <button type="button" class="Sol-Filtro" data-estado="Prestada" aria-pressed="false">En uso</button>
+        <button type="button" class="Sol-Filtro" data-estado="Devuelta" aria-pressed="false">Devueltas</button>
+        <button type="button" class="Sol-Filtro" data-estado="Rechazada" aria-pressed="false">Rechazadas</button>
+        <button type="button" class="Sol-Filtro" data-estado="Perdida" aria-pressed="false">Perdidas</button>
+        <button type="button" class="Sol-Filtro" data-estado="Cobrada" aria-pressed="false">Cobradas</button>
+    </div>
+
+    <div class="alert alert-danger d-none" id="avisoError" role="alert"></div>
+
+    <div class="Sol-Tabla" tabindex="0" role="region" aria-labelledby="tituloTabla">
+        <!-- Roles explícitos: en modo tarjeta el CSS pone display:block y algunos lectores de pantalla dejan de tratarlo como tabla -->
+        <table role="table">
+            <caption id="tituloTabla" class="visually-hidden">Mis herramientas pedidas y prestadas</caption>
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th scope="col" role="columnheader">Herramienta</th>
+                    <th scope="col" role="columnheader">Cantidad</th>
+                    <th scope="col" role="columnheader">Orden</th>
+                    <th scope="col" role="columnheader">Fecha</th>
+                    <th scope="col" role="columnheader">Estado</th>
+                </tr>
+            </thead>
+            <tbody id="tbodyPrestamos" role="rowgroup"></tbody>
+        </table>
+    </div>
+
+    <p class="Sol-Estado text-muted" id="estadoLista" role="status">Cargando herramientas...</p>
+
+    <div class="Sol-Paginacion d-none" id="paginacion">
+        <small class="text-muted" id="paginacionTexto" role="status"></small>
+        <div class="btn-group">
+            <button type="button" class="btn btn-outline-secondary" id="btnAnterior" aria-label="Página anterior"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+            <button type="button" class="btn btn-outline-secondary" id="btnSiguiente" aria-label="Página siguiente"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+    </div>
+
+    <!-- Pedir una herramienta para una de mis órdenes abiertas -->
+    <div class="modal fade" id="modalPedir" tabindex="-1" aria-labelledby="modalPedirTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="modalPedirTitulo" tabindex="-1">Pedir herramienta</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <!-- Sin novalidate: el navegador exige primero lo obligatorio; el resto lo revisa PedirHerramienta.js -->
+                <form id="formPedir">
+                    <div class="modal-body">
+                        <p class="text-muted small" id="pedCargando" role="status"></p>
+                        <!-- Anuncia que una herramienta entró o salió del pedido (visible y vacío desde el inicio para que los lectores lo lean) -->
+                        <p class="visually-hidden" id="pedAnuncio" role="status"></p>
+
+                        <div class="Sol-Campo">
+                            <label for="pedOrden">Para la orden</label>
+                            <select id="pedOrden" class="form-select" required></select>
+                        </div>
+
+                        <!-- Sin required en la herramienta ni en la cantidad: con la lista armada, la línea en curso vacía no debe bloquear el envío -->
+                        <fieldset class="Sol-Campo">
+                            <legend>Herramientas del pedido</legend>
+                            <div class="TE-Material">
+                                <label for="pedHerramienta" class="visually-hidden">Herramienta</label>
+                                <select id="pedHerramienta" class="form-select" aria-describedby="pedDisponibles"></select>
+                                <label for="pedCantidad" class="visually-hidden">Cantidad</label>
+                                <input id="pedCantidad" type="number" min="1" step="1" inputmode="numeric" class="form-control" placeholder="Cantidad" aria-describedby="pedDisponibles" />
+                                <button type="button" class="btn btn-outline-secondary Sol-Boton" id="btnAgregarHerramienta">Agregar herramienta</button>
+                            </div>
+                            <p class="text-muted small m-0" id="pedDisponibles"></p>
+                            <ul class="TE-Usados" id="pedLineas" aria-label="Herramientas del pedido"></ul>
+                        </fieldset>
+
+                        <div class="alert alert-danger small d-none" id="errPedido" role="alert"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary Sol-Boton" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary Sol-Boton" id="btnEnviarPedido">Enviar pedido</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/Solicitante/paginacion.js" asp-append-version="true"></script>
+<script src="~/js/JefeArea/resolucion.js" asp-append-version="true"></script>
+<script src="~/js/Tecnico/herramientas.js" asp-append-version="true"></script>
+<script src="~/js/Tecnico/PedirHerramienta.js" asp-append-version="true"></script>
+<script src="~/js/Tecnico/MisHerramientas.js" asp-append-version="true"></script>

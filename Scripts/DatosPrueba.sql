@@ -1,7 +1,8 @@
 ﻿/* ==================================================================
    DATOS DE PRUEBA - SistemaSolicitudes
-   Requisitos: haber aplicado la migración "Inicial" (crea las tablas y
-   los roles semilla: SUPER_ADMIN, TECNICO, JEFE_EJECUTOR, SOLICITANTE y los 4 de la migración de roles).
+   Requisitos: haber aplicado TODAS las migraciones (dotnet ef database update): crean las tablas,
+   los roles semilla (SUPER_ADMIN, TECNICO, JEFE_EJECUTOR, SOLICITANTE y los 4 de la migración de roles)
+   y la tabla Lugares de la migración "LugaresPorEdificio", que este script también llena.
    Los enums se guardan como texto, con el nombre exacto del valor.
    ===================================================================== */
 USE [SistemaSolicitudes]; -- Reemplaza por el nombre de tu BD
@@ -37,6 +38,23 @@ BEGIN TRY
     DECLARE @EdificioBId INT = (SELECT Id FROM [dbo].[Edificios] WHERE Nombre LIKE N'%Cómputo%');
     DECLARE @EdificioCId INT = (SELECT Id FROM [dbo].[Edificios] WHERE Nombre LIKE N'%Talleres%');
 
+    -- 2b. LUGARES de cada edificio (la lista "Aula, laboratorio o lugar" de Nueva solicitud; los mismos de Scripts\LugaresEjemplo.sql)
+    INSERT INTO [dbo].[Lugares] ([Nombre], [EdificioId], [Activo])
+    VALUES
+        (N'Dirección', @EdificioAId, 1),
+        (N'Sala de juntas', @EdificioAId, 1),
+        (N'Recursos Humanos', @EdificioAId, 1),
+        (N'Servicios Escolares', @EdificioAId, 1),
+        (N'Laboratorio de Redes', @EdificioBId, 1),
+        (N'Centro de Cómputo 1', @EdificioBId, 1),
+        (N'Centro de Cómputo 2', @EdificioBId, 1),
+        (N'Aula B-101', @EdificioBId, 1),
+        (N'Aula B-102', @EdificioBId, 1),
+        (N'Taller de Electrónica', @EdificioCId, 1),
+        (N'Taller de Máquinas y Herramientas', @EdificioCId, 1),
+        (N'Almacén de talleres', @EdificioCId, 1),
+        (N'Aula C-101', @EdificioCId, 1);
+
     -- 3. ÁREAS
     INSERT INTO [dbo].[Areas] ([Nombre], [EdificioId])
     VALUES 
@@ -62,16 +80,19 @@ BEGIN TRY
     DECLARE @TipoInstalacionId INT = (SELECT Id FROM [dbo].[TiposDeServicio] WHERE Nombre LIKE 'Instalación%');
 
     -- 5. CATÁLOGOS DE HERRAMIENTA
+    -- Los valores del SRS (RF-005). La migración InventarioPrestamosYContrasenaTemporal ya los crea; aquí solo se agrega lo que falte
     INSERT INTO [dbo].[CondicionesHerramienta] ([Nombre])
-    VALUES ('Excelente'), ('Bueno'), ('Regular'), ('Dañado');
+    SELECT v.Nombre FROM (VALUES ('Buena'), ('Regular'), (N'Dañada')) AS v (Nombre)
+    WHERE NOT EXISTS (SELECT 1 FROM [dbo].[CondicionesHerramienta] c WHERE c.Nombre = v.Nombre);
 
     INSERT INTO [dbo].[EstadosHerramienta] ([Nombre])
-    VALUES ('Disponible'), ('En Uso'), ('En Mantenimiento'), ('Baja');
+    SELECT v.Nombre FROM (VALUES ('Activa'), (N'En reparación'), ('Dada de baja')) AS v (Nombre)
+    WHERE NOT EXISTS (SELECT 1 FROM [dbo].[EstadosHerramienta] e WHERE e.Nombre = v.Nombre);
 
-    DECLARE @CondExcelenteId    INT = (SELECT Id FROM [dbo].[CondicionesHerramienta] WHERE Nombre = 'Excelente');
-    DECLARE @CondBuenaId        INT = (SELECT Id FROM [dbo].[CondicionesHerramienta] WHERE Nombre = 'Bueno');
+    DECLARE @CondExcelenteId    INT = (SELECT Id FROM [dbo].[CondicionesHerramienta] WHERE Nombre = 'Buena');
+    DECLARE @CondBuenaId        INT = (SELECT Id FROM [dbo].[CondicionesHerramienta] WHERE Nombre = 'Buena');
     DECLARE @CondRegularId      INT = (SELECT Id FROM [dbo].[CondicionesHerramienta] WHERE Nombre = 'Regular');
-    DECLARE @EstadoDisponibleId INT = (SELECT Id FROM [dbo].[EstadosHerramienta] WHERE Nombre = 'Disponible');
+    DECLARE @EstadoDisponibleId INT = (SELECT Id FROM [dbo].[EstadosHerramienta] WHERE Nombre = 'Activa');
 
     -- 6. USUARIOS (contraseñas de prueba en texto plano: la API las convierte a hash al arrancar)
     INSERT INTO [dbo].[Usuarios] ([Nombre], [Apellido], [Correo], [Contrasena], [activo], [FechaCreacion], [RolId], [AreaId])
@@ -92,13 +113,13 @@ BEGIN TRY
 
     -- 7. HERRAMIENTAS (Nombre_Herramientas es varchar(20))
     INSERT INTO [dbo].[Herramientas] 
-        ([Nombre_Herramientas], [Cantidad], [Numero_Serie], [Marca], [Fecha_Adquisicion], [CondicionId], [EstadoActualId], [AreaId])
+        ([Nombre_Herramientas], [Cantidad], [Numero_Serie], [Marca], [ValorReposicion], [Fecha_Adquisicion], [CondicionId], [EstadoActualId], [AreaId])
     VALUES
         -- Numero_Serie solo se permite con Cantidad = 1 (CK_Herramienta_NumeroSerie); aquí hay varias piezas, así que va en NULL
-        ('Ponchadora RJ45',    5, NULL, 'Steren', DATEADD(MONTH, -6, GETDATE()), @CondExcelenteId, @EstadoDisponibleId, @AreaTallerId),
-        ('Multímetro Digital', 3, NULL, 'Fluke',  DATEADD(YEAR, -1, GETDATE()),  @CondBuenaId,     @EstadoDisponibleId, @AreaTallerId),
-        ('Probador de Cable',  2, NULL, 'Klein',  DATEADD(YEAR, -2, GETDATE()),  @CondRegularId,   @EstadoDisponibleId, @AreaRedesId),
-        ('Taladro Inalámbrico',2, NULL, 'DeWalt', DATEADD(MONTH, -8, GETDATE()), @CondBuenaId,     @EstadoDisponibleId, @AreaTallerId);
+        ('Ponchadora RJ45',    5, NULL, 'Steren', 350.00,  DATEADD(MONTH, -6, GETDATE()), @CondExcelenteId, @EstadoDisponibleId, @AreaTallerId),
+        ('Multímetro Digital', 3, NULL, 'Fluke',  1800.00, DATEADD(YEAR, -1, GETDATE()),  @CondBuenaId,     @EstadoDisponibleId, @AreaTallerId),
+        ('Probador de Cable',  2, NULL, 'Klein',  650.00,  DATEADD(YEAR, -2, GETDATE()),  @CondRegularId,   @EstadoDisponibleId, @AreaRedesId),
+        ('Taladro Inalámbrico',2, NULL, 'DeWalt', 2500.00, DATEADD(MONTH, -8, GETDATE()), @CondBuenaId,     @EstadoDisponibleId, @AreaTallerId);
 
     DECLARE @HerrPonchadoraId INT = (SELECT Cod_Herramientas FROM [dbo].[Herramientas] WHERE Nombre_Herramientas = 'Ponchadora RJ45');
     DECLARE @HerrMultimetroId INT = (SELECT Cod_Herramientas FROM [dbo].[Herramientas] WHERE Nombre_Herramientas = 'Multímetro Digital');
@@ -159,10 +180,10 @@ BEGIN TRY
     -- Orden en pausa (SOL-26-006), con proveedor externo
     INSERT INTO [dbo].[OrdenesDeTrabajo] 
         ([Folio_Solicitud], [TipoServicioId], [TecnicoIdAsignado], [FechaRealizacion],
-         [TrabajoARealizar], [Ejecucion], [ProveedorExterno], [AprobadoPorId], [FechaAprobacion], [TipoGestion], [Estado])
+         [TrabajoARealizar], [Ejecucion], [ProveedorExterno], [ContactoProveedor], [AprobadoPorId], [FechaAprobacion], [TipoGestion], [Estado])
     VALUES
         (N'SOL-26-006', @TipoInstalacionId, NULL, DATEADD(DAY, -2, GETDATE()),   -- una orden externa no lleva técnico
-         N'Diagnosticar switch y gestionar garantía con el proveedor.', N'Externo', N'Redes y Soluciones SA', @UsuarioEncargadoId, DATEADD(DAY, -11, GETDATE()), N'Solicitud', N'EnPausa');
+         N'Diagnosticar switch y gestionar garantía con el proveedor.', N'Externo', N'Redes y Soluciones SA', N'981 555 0100', @UsuarioEncargadoId, DATEADD(DAY, -11, GETDATE()), N'Solicitud', N'EnPausa');
     SET @Orden6 = SCOPE_IDENTITY();
 
     -- 11. PRÉSTAMOS DE HERRAMIENTA (OrdenHerramientas)

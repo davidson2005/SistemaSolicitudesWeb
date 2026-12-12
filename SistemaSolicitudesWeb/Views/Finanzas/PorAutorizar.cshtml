@@ -1,0 +1,144 @@
+@{
+    ViewData["Title"] = "Por autorizar";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/JefeArea/JefeArea.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Subdirector/Subdirector.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Finanzas/Finanzas.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaPorAutorizar" data-vista="lista">
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Por autorizar</h2>
+            <p class="text-muted m-0">Gastos con el visto bueno del subdirector. Al autorizar con partida, monto y cotización, el trabajo arranca.</p>
+        </div>
+        <p class="JA-Resumen m-0" id="resumenPendientes" role="status">Cargando...</p>
+    </div>
+
+    <partial name="_FranjaEjemplo" />
+
+    <div class="alert alert-danger d-none" id="avisoError" role="alert" tabindex="-1"></div>
+    <div id="avisoResultado" class="SD-Resultado" role="status"></div>
+
+    <div class="JA-Maestro">
+        <div class="JA-Cuerpo">
+            <section class="JA-Lista Sol-Tarjeta" aria-label="Órdenes que esperan la autorización del gasto">
+                <p class="Sol-Estado text-muted" id="estadoLista" tabindex="-1">Cargando órdenes...</p>
+                <ul class="JA-Items" id="listaPendientes"></ul>
+            </section>
+
+            <section class="JA-Detalle Sol-Tarjeta" aria-labelledby="detTitulo">
+                <button type="button" class="btn btn-outline-secondary Sol-Boton JA-Volver" id="btnVolverLista">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a la lista
+                </button>
+
+                <p class="text-muted m-0" id="detalleVacio" tabindex="-1">Elige una orden de la lista para verla.</p>
+                <p class="text-muted m-0 d-none" id="detCargando" role="status">Cargando la orden...</p>
+
+                <div class="d-none" id="detalleContenido">
+                    <h3 class="h5 fw-bold" id="detTitulo" tabindex="-1">
+                        Orden <span id="detNumero"></span>
+                        <span class="SD-Urgente d-none" id="detUrgente">Urgente</span>
+                    </h3>
+
+                    <h4 class="h6 fw-bold mt-3">La solicitud</h4>
+                    <dl class="Sol-Detalle">
+                        <dt>Folio</dt><dd id="detFolio"></dd>
+                        <dt>Pidió</dt><dd id="detSolicitante"></dd>
+                        <dt>Área</dt><dd id="detArea"></dd>
+                        <dt>Lugar</dt><dd id="detLugar"></dd>
+                        <dt>Qué falla</dt><dd id="detDescripcion" class="SD-Texto"></dd>
+                        <dt>Servicio</dt><dd id="detServicio"></dd>
+                        <dt>Trabajo a realizar</dt><dd id="detTrabajo" class="SD-Texto"></dd>
+                    </dl>
+
+                    <section class="SD-Panel d-none" id="panelDictamen" aria-labelledby="tituloDictamen">
+                        <h4 class="h6 fw-bold" id="tituloDictamen">Dictamen del técnico</h4>
+                        <dl class="Sol-Detalle">
+                            <dt>Técnico</dt><dd id="dicTecnico"></dd>
+                            <dt>Fecha</dt><dd id="dicFecha"></dd>
+                            <dt>Diagnóstico</dt><dd id="dicDescripcion" class="SD-Texto"></dd>
+                            <dt>Costo estimado</dt><dd id="dicCosto" class="fw-bold"></dd>
+                            <dt>Refacciones</dt><dd id="dicRefacciones" class="SD-Texto"></dd>
+                        </dl>
+                    </section>
+
+                    <section class="SD-Panel d-none" id="panelExterna" aria-labelledby="tituloExterna">
+                        <h4 class="h6 fw-bold" id="tituloExterna">Trabajo externo</h4>
+                        <p class="m-0">Lo hace <strong id="extProveedor" class="SD-Texto"></strong>. No lleva dictamen: el monto sale de la cotización.</p>
+                    </section>
+
+                    <section class="SD-Panel d-none" id="panelDecisiones" aria-labelledby="tituloDecisiones">
+                        <h4 class="h6 fw-bold" id="tituloDecisiones">Decisiones anteriores</h4>
+                        <ul class="SD-Decisiones" id="listaDecisiones"></ul>
+                    </section>
+
+                    <!-- Autorizar. novalidate: el script valida en el orden de la API. Sin maxlength: la API recorta y mide después -->
+                    <form id="formAutorizar" class="SD-Panel Fin-Autorizar" novalidate>
+                        <h4 class="h6 fw-bold">Autorizar el gasto</h4>
+                        <div id="errAutorizar" role="alert" tabindex="-1"></div>
+                        <div class="Fin-Campos">
+                            <div class="Sol-Campo">
+                                <label for="aPartida">Partida presupuestal</label>
+                                <input type="text" id="aPartida" class="form-control" inputmode="numeric" autocomplete="off" spellcheck="false"
+                                       aria-describedby="ayudaPartida errAPartida" />
+                                <small class="text-muted" id="ayudaPartida">5 dígitos, por ejemplo 35101.</small>
+                                <div class="Fin-Error" id="errAPartida"></div>
+                            </div>
+                            <div class="Sol-Campo">
+                                <label for="aMonto">Monto autorizado</label>
+                                <input type="text" id="aMonto" class="form-control" inputmode="decimal" autocomplete="off"
+                                       aria-describedby="aDiferencia errAMonto" />
+                                <small class="text-muted" id="aDiferencia"></small>
+                                <div class="Fin-Error" id="errAMonto"></div>
+                            </div>
+                        </div>
+                        <div class="Sol-Campo" id="campoMotivo" hidden>
+                            <label for="aMotivo">Motivo del cambio de monto</label>
+                            <textarea id="aMotivo" class="form-control" rows="2" aria-describedby="ayudaMotivoMonto errAMotivo"></textarea>
+                            <small class="text-muted" id="ayudaMotivoMonto">Se pide porque el monto es distinto al costo estimado del dictamen. Hasta 500 caracteres.</small>
+                            <div class="Fin-Error" id="errAMotivo"></div>
+                        </div>
+                        <div class="Sol-Campo">
+                            <label for="aCotizacion">Cotización</label>
+                            <input type="file" id="aCotizacion" class="form-control" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"
+                                   aria-describedby="ayudaCotizacion errACotizacion" />
+                            <small class="text-muted" id="ayudaCotizacion">PDF, JPG o PNG, hasta 5 MB. Queda guardada con la orden y no se puede cambiar después.</small>
+                            <div class="Fin-Error" id="errACotizacion"></div>
+                        </div>
+                        <div class="Sol-Acciones SD-Acciones">
+                            <button type="submit" class="btn btn-primary Sol-Boton" id="btnAutorizar">Autorizar el gasto</button>
+                            <div class="Sol-Ranura" id="ranuraRechazo">
+                                <button type="button" class="btn btn-outline-danger Sol-Boton" id="btnRechazar" aria-controls="bloqueRechazo" aria-expanded="false">Rechazar</button>
+                                <button type="button" class="btn btn-outline-secondary Sol-Boton Sol-Oculto" id="btnNoRechazar" aria-controls="bloqueRechazo" aria-expanded="true">No rechazar</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="SD-Rechazo" id="bloqueRechazo" hidden>
+                        <form id="formRechazo" class="Sol-Campo" novalidate>
+                            <label for="motivo">Motivo del rechazo</label>
+                            <p class="text-muted small m-0" id="ayudaRechazo">El jefe ejecutor verá tu motivo y decidirá si la reabre o la cancela.</p>
+                            <textarea id="motivo" name="motivo" class="form-control" rows="3" required data-error="errMotivo"
+                                      aria-describedby="ayudaRechazo contador"></textarea>
+                            <small class="text-muted" id="contador" aria-live="off">0 de 500 caracteres</small>
+                            <div id="errMotivo" class="Sol-Error"><span class="visually-hidden">Error: </span><span id="errMotivoTexto">Escribe el motivo del rechazo.</span></div>
+                            <div class="Sol-Acciones">
+                                <button type="submit" class="btn btn-danger Sol-Boton" id="btnConfirmarRechazo">Sí, rechazar la orden</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/JefeArea/resolucion.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/vistoBueno.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/fuenteSubdirector.js" asp-append-version="true"></script>
+<script src="~/js/Finanzas/autorizacionGasto.js" asp-append-version="true"></script>
+<script src="~/js/Finanzas/fuenteFinanzas.js" asp-append-version="true"></script>
+<script src="~/js/Finanzas/PorAutorizar.js" asp-append-version="true"></script>

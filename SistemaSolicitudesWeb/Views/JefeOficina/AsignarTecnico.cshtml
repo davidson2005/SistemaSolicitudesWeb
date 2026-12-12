@@ -1,0 +1,83 @@
+@{
+    ViewData["Title"] = "Asignar técnico";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/JefeArea/JefeArea.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/JefeOficina/JefeOficina.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaAsignar" data-vista="lista">
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Asignar técnico</h2>
+            <p class="text-muted m-0">Mantenimiento generó estas órdenes. Elige quién las atiende según el trabajo que ya tiene cada técnico.</p>
+        </div>
+        <p class="JA-Resumen m-0" id="resumenOrdenes" role="status">Cargando...</p>
+    </div>
+
+    <div class="Sol-Barra" role="group" aria-label="Filtrar órdenes">
+        <!-- data-estado es el nombre de EstadoOrden. Las asignadas se pueden reasignar mientras no empiece el diagnóstico -->
+        <button type="button" class="Sol-Filtro" data-estado="PorAsignar" aria-pressed="true">Por asignar</button>
+        <button type="button" class="Sol-Filtro" data-estado="Asignada" aria-pressed="false">Asignadas</button>
+    </div>
+
+    <div class="alert alert-danger d-none" id="avisoError" role="alert"></div>
+    <!-- Visible y vacío desde el inicio: los lectores de pantalla solo anuncian lo que cambia dentro de una región ya presente -->
+    <div id="avisoResultado" role="status"></div>
+
+    <!-- El contenedor se mide a sí mismo: lista y detalle van lado a lado si hay sitio y se alternan si no -->
+    <div class="JA-Maestro">
+        <div class="JA-Cuerpo">
+            <section class="JA-Lista Sol-Tarjeta" aria-label="Órdenes">
+                <p class="Sol-Estado text-muted" id="estadoLista" tabindex="-1">Cargando órdenes...</p>
+                <ul class="JA-Items" id="listaOrdenes"></ul>
+            </section>
+
+            <section class="JA-Detalle Sol-Tarjeta" aria-labelledby="detTitulo">
+                <button type="button" class="btn btn-outline-secondary Sol-Boton JA-Volver" id="btnVolverLista">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a la lista
+                </button>
+
+                <p class="text-muted m-0" id="detalleVacio" tabindex="-1">Elige una orden de la lista para verla.</p>
+
+                <div class="d-none" id="detalleContenido">
+                    <h3 class="h5 fw-bold" id="detTitulo" tabindex="-1">Orden <span id="detFolio"></span></h3>
+                    <p class="text-muted small m-0" id="detCargando" role="status">Cargando...</p>
+                    <div class="alert alert-danger small d-none" id="detError" role="alert"></div>
+
+                    <dl class="Sol-Detalle">
+                        <dt>Trabajo a realizar</dt><dd id="detTrabajo"></dd>
+                        <dt>Servicio</dt><dd id="detServicio"></dd>
+                        <dt>Mantenimiento</dt><dd id="detGestion"></dd>
+                        <dt>Prioridad</dt><dd id="detPrioridad"></dd>
+                        <dt>Lugar</dt><dd id="detLugar"></dd>
+                        <dt>Pidió</dt><dd id="detSolicitante"></dd>
+                        <dt>Qué reportó</dt><dd id="detDescripcion"></dd>
+                        <dt>Técnico actual</dt><dd id="detTecnico"></dd>
+                    </dl>
+
+                    <!-- El botón es type="submit": el navegador exige elegir un técnico (required) antes de enviar -->
+                    <form id="formAsignar">
+                        <fieldset class="Sol-Campo">
+                            <legend>Técnico</legend>
+                            <div class="alert alert-danger small d-none" id="avisoTecnicos" role="alert"></div>
+                            <p class="text-muted m-0" id="sinTecnicos" hidden>No hay técnicos activos para asignar.</p>
+                            <ul class="JO-Tecnicos" id="listaTecnicos"></ul>
+                            <div id="errTecnico" class="Sol-Error"><span class="visually-hidden">Error: </span>Elige a quién asignar la orden.</div>
+                        </fieldset>
+
+                        <div class="Sol-Acciones">
+                            <button type="submit" class="btn btn-primary Sol-Boton" id="btnAsignar">Asignar técnico</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/Solicitante/avance.js" asp-append-version="true"></script>
+<script src="~/js/JefeArea/resolucion.js" asp-append-version="true"></script>
+<script src="~/js/JefeOficina/asignacion.js" asp-append-version="true"></script>
+<script src="~/js/JefeOficina/AsignarTecnico.js" asp-append-version="true"></script>

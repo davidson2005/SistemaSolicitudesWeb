@@ -8,6 +8,9 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Solicitudes
     {
         public void Configure(EntityTypeBuilder<Solicitud> e)
         {
+            // Una solicitud no se borra (RNF-010): solo cambia de estado. TR_Solicitudes_NoBorrar lo impide en la base; HasTrigger le avisa
+            // a EF que la tabla tiene triggers, para que no use la cláusula OUTPUT en sus INSERT y UPDATE
+            e.ToTable(t => t.HasTrigger("TR_Solicitudes_NoBorrar"));
             e.HasKey(s => s.Folio);
             e.Property(s => s.Folio).HasColumnType("nvarchar(10)");
             e.Property(s => s.Descripcion_Servicio).HasColumnType("nvarchar(500)");
@@ -16,6 +19,9 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Solicitudes
 
             // Edificio donde está la falla (un edificio con solicitudes no se puede borrar)
             e.HasOne(s => s.Edificio).WithMany().HasForeignKey(s => s.EdificioId).OnDelete(DeleteBehavior.Restrict);
+
+            // Lugar del catálogo, si se eligió de la lista (un lugar con solicitudes no se puede borrar: se desactiva)
+            e.HasOne(s => s.Lugar).WithMany().HasForeignKey(s => s.LugarId).OnDelete(DeleteBehavior.Restrict);
 
             // Enums guardados como texto
             e.Property(s => s.Estado)

@@ -16,6 +16,8 @@ namespace SistemaSolicitudesApplication.Solicitudes
         public string? Estado { get; set; }      // nombre de EstadoSolicitud; vacío = todas
         public string? Folio { get; set; }
         public string? Orden { get; set; }       // "recientes" (por defecto) o "antiguas"
+        // Solo las que creó quien consulta ("Mis solicitudes"): el jefe ejecutor y el jefe de área ven también las ajenas
+        public bool Mias { get; set; }
     }
 
     public interface ISolicitudService
@@ -52,29 +54,31 @@ namespace SistemaSolicitudesApplication.Solicitudes
         // Hora local del servidor; en las pruebas se usa un reloj fijo
         private DateTime Ahora() => _reloj.GetLocalNow().DateTime;
 
-        // Las solicitudes que el usuario puede ver. Los roles de oficina, técnico, subdirección y finanzas
-        // no ven ninguna todavía: se amplía cuando existan sus pasos del flujo (aprobación, diagnóstico, presupuesto)
+        // Las solicitudes que el usuario puede ver. Todos los roles crean solicitudes, así que cada quien ve siempre las suyas;
+        // las ajenas solo el administrador, el jefe ejecutor y el jefe de área. Sin Id en el token (sesión antigua), ninguna
         private async Task<IQueryable<Solicitud>> VisiblesAsync()
         {
             var consulta = _context.Solicitudes.AsQueryable();
+            if (_usuario.Rol == Rol.SuperAdmin)
+                return consulta;
+            if (_usuario.Id is not { } usuarioId)
+                return consulta.Where(_ => false);
+
             switch (_usuario.Rol)
             {
-                case Rol.SuperAdmin:
-                    return consulta;
-
-                // Le llegan cuando el jefe del área ya las aprobó
+                // Las ajenas le llegan cuando el jefe del área ya las aprobó; las suyas, desde que las crea
                 case Rol.JefeEjecutor:
-                    return consulta.Where(s => s.Estado != EstadoSolicitud.PorAprobar);
-
-                // Solo las suyas (el técnico también crea solicitudes; sus órdenes se verán en su propia pantalla)
-                case Rol.Solicitante or Rol.Tecnico when _usuario.Id is { } solicitanteId:
-                    return consulta.Where(s => s.UsuarioId_Solicitante == solicitanteId);
+                    return consulta.Where(s => s.Estado != EstadoSolicitud.PorAprobar || s.UsuarioId_Solicitante == usuarioId);
 
                 // Las de las áreas que dirige y sus subáreas, más las que él mismo creó (puede crear en su propia área aunque no la dirija)
-                case Rol.JefeAreaSolicitante when _usuario.Id is { } jefeId:
-                    var areas = await AmbitoDeAreas.AreasQueDirigeAsync(_context, jefeId);
-                    return consulta.Where(s => areas.Contains(s.AreaID_Solicitante) || s.UsuarioId_Solicitante == jefeId);
+                case Rol.JefeAreaSolicitante:
+                    var areas = await AmbitoDeAreas.AreasQueDirigeAsync(_context, usuarioId);
+                    return consulta.Where(s => areas.Contains(s.AreaID_Solicitante) || s.UsuarioId_Solicitante == usuarioId);
 
+                case Rol.Solicitante or Rol.Tecnico or Rol.JefeOficina or Rol.SubdirAdmin or Rol.Finanzas:
+                    return consulta.Where(s => s.UsuarioId_Solicitante == usuarioId);
+
+                // Un rol que no está en la lista no ve nada: cerrado por defecto
                 default:
                     return consulta.Where(_ => false);
             }
@@ -86,6 +90,11 @@ namespace SistemaSolicitudesApplication.Solicitudes
             var tamanoPagina = filtro.TamanoPagina is < 1 or > TamanoMaximoPagina ? 10 : filtro.TamanoPagina;
 
             var consulta = await VisiblesAsync();
+
+            if (filtro.Mias)
+                consulta = _usuario.Id is { } usuarioId
+                    ? consulta.Where(s => s.UsuarioId_Solicitante == usuarioId)
+                    : consulta.Where(_ => false);
 
             if (!string.IsNullOrWhiteSpace(filtro.Estado))
             {
@@ -105,6 +114,9 @@ namespace SistemaSolicitudesApplication.Solicitudes
                 : consulta.OrderByDescending(s => s.Fecha_Elaboracion);
 
             var total = await consulta.CountAsync();
+
+            // Una página pasada del final devuelve la última (la primera si no hay nada) en vez de una página vacía con un total que no cuadra
+            pagina = Math.Min(pagina, Math.Max(1, (int)Math.Ceiling(total / (double)tamanoPagina)));
 
             var filas = await consulta
                 .Skip((pagina - 1) * tamanoPagina)
@@ -185,7 +197,8 @@ namespace SistemaSolicitudesApplication.Solicitudes
                                 : o.ProveedorExterno,
                             Fecha = o.FechaRealizacion,
                             TrabajoARealizar = o.TrabajoARealizar,
-                            TrabajoRealizado = o.TrabajoRealizado
+                            TrabajoRealizado = o.TrabajoRealizado,
+                            DiasEstimados = o.DiasEstimados
                         })
                         .FirstOrDefault()
                 })
@@ -291,14 +304,32 @@ namespace SistemaSolicitudesApplication.Solicitudes
             if (!Enum.TryParse<TipoEjecucion>(datos.Ejecucion, true, out var ejecucion) || !Enum.IsDefined(ejecucion))
                 return ResultadoServicio<SolicitudCreadaDto>.Invalido("Selecciona si el servicio es interno o externo.");
 
-            var lugar = datos.LugarFalla?.Trim();
-            if (string.IsNullOrEmpty(lugar))
-                return ResultadoServicio<SolicitudCreadaDto>.Invalido("Escribe el lugar de la falla (aula, laboratorio, pasillo...).");
-            if (lugar.Length > 100)
-                return ResultadoServicio<SolicitudCreadaDto>.Invalido("El lugar no puede pasar de 100 caracteres.");
-
             if (!await _context.Edificios.AnyAsync(e => e.Id == datos.EdificioId))
                 return ResultadoServicio<SolicitudCreadaDto>.Invalido("El edificio seleccionado no existe.");
+
+            // El lugar se elige de la lista del edificio (se guarda su nombre del catálogo, no el texto del cliente) o se escribe en "Otro"
+            string lugar;
+            if (datos.LugarId is { } lugarId)
+            {
+                var delCatalogo = await _context.Lugares.AsNoTracking()
+                    .Where(l => l.Id == lugarId && l.Activo)
+                    .Select(l => new { l.EdificioId, l.Nombre })
+                    .FirstOrDefaultAsync();
+                if (delCatalogo is null)
+                    return ResultadoServicio<SolicitudCreadaDto>.Invalido("El lugar seleccionado no existe o ya no está disponible.");
+                if (delCatalogo.EdificioId != datos.EdificioId)
+                    return ResultadoServicio<SolicitudCreadaDto>.Invalido("El lugar seleccionado no es de ese edificio.");
+                lugar = delCatalogo.Nombre;
+            }
+            else
+            {
+                var escrito = datos.LugarFalla?.Trim();
+                if (string.IsNullOrEmpty(escrito))
+                    return ResultadoServicio<SolicitudCreadaDto>.Invalido("Escribe el lugar de la falla (aula, laboratorio, pasillo...).");
+                if (escrito.Length > 100)
+                    return ResultadoServicio<SolicitudCreadaDto>.Invalido("El lugar no puede pasar de 100 caracteres.");
+                lugar = escrito;
+            }
 
             // Se usa el Id del token; el correo solo cuando el token no lo trae (tokens anteriores), porque si alguien
             // cambia su correo, el correo viejo podría caer en otro usuario
@@ -348,7 +379,7 @@ namespace SistemaSolicitudesApplication.Solicitudes
                         $"Se alcanzó el máximo de {Solicitud.MaximoFoliosPorAnio} folios del año.");
 
                 var solicitud = Solicitud.Crear(folio, descripcion, areaId.Value, solicitante.Id, ejecucion, Ahora(), requiereAprobacion,
-                    datos.EdificioId, lugar);
+                    datos.EdificioId, lugar, datos.LugarId);
                 var registro = RegistroBitacora.Crear(EntidadBitacora.Solicitud, folio, AccionBitacora.Creada, solicitante.Id, Ahora(),
                     requiereAprobacion ? "Espera la aprobación del jefe del área." : null);
                 _context.Solicitudes.Add(solicitud);
@@ -365,6 +396,16 @@ namespace SistemaSolicitudesApplication.Solicitudes
                     // Remove sobre una entidad Added solo la deja de rastrear (no borra nada)
                     _context.Solicitudes.Remove(solicitud);
                     _context.Bitacora.Remove(registro);
+                }
+                // Si el lugar se borró o desactivó entre la validación y el guardado, la llave foránea falla: se responde igual que
+                // a un lugar que ya no está. Si el lugar sigue disponible, el error era otro y sube tal cual
+                catch (DbUpdateException) when (datos.LugarId is not null)
+                {
+                    _context.Solicitudes.Remove(solicitud);
+                    _context.Bitacora.Remove(registro);
+                    if (await _context.Lugares.AsNoTracking().AnyAsync(l => l.Id == datos.LugarId && l.Activo))
+                        throw;
+                    return ResultadoServicio<SolicitudCreadaDto>.Invalido("El lugar seleccionado no existe o ya no está disponible.");
                 }
             }
         }

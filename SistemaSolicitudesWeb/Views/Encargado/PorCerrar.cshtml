@@ -1,0 +1,32 @@
+@{
+    ViewData["Title"] = "Por cerrar";
+    ViewData["ConCierre"] = true;
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/JefeArea/JefeArea.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Subdirector/Subdirector.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/Encargado/Encargado.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaPorCerrar" data-vista="lista">
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Por cerrar</h2>
+            <p class="text-muted m-0">Órdenes que el técnico terminó. Revisa lo que hizo y ciérrala con tu contraseña, o regrésala con un motivo.</p>
+        </div>
+        <p class="JA-Resumen m-0" id="resumenPendientes" role="status">Cargando...</p>
+    </div>
+
+    <partial name="_FranjaEjemplo" />
+
+    <partial name="_BandejaOrdenes" />
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/JefeArea/resolucion.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/vistoBueno.js" asp-append-version="true"></script>
+<script src="~/js/Subdirector/fuenteSubdirector.js" asp-append-version="true"></script>
+<script src="~/js/Encargado/encargado.js" asp-append-version="true"></script>
+<script src="~/js/Encargado/fuenteEncargado.js" asp-append-version="true"></script>
+<script src="~/js/Encargado/bandeja.js" asp-append-version="true"></script>
+<script src="~/js/Encargado/PorCerrar.js" asp-append-version="true"></script>

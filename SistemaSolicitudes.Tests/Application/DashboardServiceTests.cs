@@ -24,7 +24,7 @@ namespace SistemaSolicitudes.Tests.Application
         private static int _numero;
 
         private static void Orden(AplicacionDbContext c, EstadoOrden estado, int? tecnico = null, DateTime? fecha = null) =>
-            c.OrdenesDeTrabajo.Add(new OrdenDeTrabajo
+            c.OrdenesDeTrabajo.Add(new OrdenDePrueba
             {
                 Num_control = ++_numero,
                 Folio_Solicitud = "SOL-26-001",
@@ -95,7 +95,8 @@ namespace SistemaSolicitudes.Tests.Application
             Assert.Equal(6, resumen.OrdenesActivas);          // por asignar, asignada, diagnóstico, 2 en proceso y en pausa
             Assert.Equal(3, resumen.OrdenesPendientes);       // por asignar, asignada y en pausa
             Assert.Equal(3, resumen.OrdenesEnProceso);        // diagnóstico y 2 en proceso
-            Assert.Equal(2, resumen.MantenimientosFinalizados);
+            Assert.Equal(1, resumen.MantenimientosFinalizados);   // solo la cerrada
+            Assert.Equal(1, resumen.OrdenesPorCerrar);       // la finalizada por el técnico, sin cerrar
         }
 
         [Fact]
@@ -130,8 +131,9 @@ namespace SistemaSolicitudes.Tests.Application
 
             var resumen = await Servicio(c).ObtenerResumenAsync();
 
-            Assert.Equal(50, resumen.EficienciaMes);                // 2 de 4
-            Assert.Equal(3, resumen.MantenimientosFinalizados);     // las finalizadas de siempre sí cuentan
+            Assert.Equal(25, resumen.EficienciaMes);                // 1 de 4: la finalizada por el técnico sin firmar no cuenta
+            Assert.Equal(2, resumen.MantenimientosFinalizados);     // las dos cerradas, también la del mes pasado
+            Assert.Equal(1, resumen.OrdenesPorCerrar);
         }
 
         [Theory]
@@ -198,9 +200,9 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var c = BaseDePrueba.Nueva();
             c.Materiales.AddRange(
-                new Material { Id = 1, Codigo = "A", Nombre = "Foco", UnidadMedida = "Pieza", CantidadDisponible = 3, CantidadMinima = 5 },
-                new Material { Id = 2, Codigo = "B", Nombre = "Cinta", UnidadMedida = "Rollo", CantidadDisponible = 0, CantidadMinima = 5 },
-                new Material { Id = 3, Codigo = "C", Nombre = "Cable", UnidadMedida = "Metro", CantidadDisponible = 100, CantidadMinima = 5 });
+                new MaterialDePrueba { Id = 1, Codigo = "A", Nombre = "Foco", UnidadMedida = "Pieza", CantidadDisponible = 3, CantidadMinima = 5 },
+                new MaterialDePrueba { Id = 2, Codigo = "B", Nombre = "Cinta", UnidadMedida = "Rollo", CantidadDisponible = 0, CantidadMinima = 5 },
+                new MaterialDePrueba { Id = 3, Codigo = "C", Nombre = "Cable", UnidadMedida = "Metro", CantidadDisponible = 100, CantidadMinima = 5 });
 
             var alertas = (await Servicio(c).ObtenerResumenAsync()).Alertas;
 
@@ -216,7 +218,7 @@ namespace SistemaSolicitudes.Tests.Application
         {
             var c = BaseDePrueba.Nueva();
             for (var i = 1; i <= 8; i++)
-                c.Materiales.Add(new Material { Id = i, Codigo = $"M{i}", Nombre = $"Material {i}", UnidadMedida = "Pieza", CantidadDisponible = i, CantidadMinima = 10 });
+                c.Materiales.Add(new MaterialDePrueba { Id = i, Codigo = $"M{i}", Nombre = $"Material {i}", UnidadMedida = "Pieza", CantidadDisponible = i, CantidadMinima = 10 });
 
             Assert.Equal(5, (await Servicio(c).ObtenerResumenAsync()).Alertas.Count);
         }
@@ -235,18 +237,46 @@ namespace SistemaSolicitudes.Tests.Application
         }
 
         [Fact]
-        public async Task AlertaDeSolicitudesSinAtenderConMasDeTresDias()
+        public async Task AlertaDeSolicitudesSinAtenderConMasDeTresDiasHabiles()
         {
+            // Hoy es miércoles 25/11 10:30: hace 3 días hábiles es el viernes 20/11 10:30 (el fin de semana no cuenta)
             var c = BaseDePrueba.Nueva();
-            Solicitud(c, EstadoSolicitud.Pendiente, Ahora.AddDays(-5));
-            Solicitud(c, EstadoSolicitud.PorAprobar, Ahora.AddDays(-4));
-            Solicitud(c, EstadoSolicitud.Pendiente, Ahora.AddDays(-3));        // todavía en plazo (el límite es el inicio de hace 3 días)
-            Solicitud(c, EstadoSolicitud.Aceptada, Ahora.AddDays(-30));        // ya atendida
+            Solicitud(c, EstadoSolicitud.Pendiente, new DateTime(2026, 11, 19, 10, 30, 0));    // jueves: 4 días hábiles
+            Solicitud(c, EstadoSolicitud.PorAprobar, new DateTime(2026, 11, 20, 9, 0, 0));     // viernes antes de las 10:30
+            Solicitud(c, EstadoSolicitud.Pendiente, new DateTime(2026, 11, 20, 11, 0, 0));     // viernes después de las 10:30: en plazo
+            Solicitud(c, EstadoSolicitud.Pendiente, new DateTime(2026, 11, 21, 12, 0, 0));     // sábado: en plazo
+            Solicitud(c, EstadoSolicitud.Aceptada, new DateTime(2026, 10, 1, 12, 0, 0));       // ya atendida
 
             var alerta = Assert.Single((await Servicio(c).ObtenerResumenAsync()).Alertas);
 
             Assert.Equal(SeveridadAlerta.Alta, alerta.Severidad);
-            Assert.StartsWith("2 solicitud(es)", alerta.Mensaje);
+            Assert.Equal("2 solicitud(es) pendiente(s) o por aprobar con más de 3 días hábiles sin atender.", alerta.Mensaje);
+        }
+
+        [Fact]
+        public async Task UnaSolicitudDelFinDeSemanaNoAlertaAunqueTengaMasDeTresDiasNaturales()
+        {
+            // Sábado 21/11 a las 12:00: son 4 días naturales pero solo 2 hábiles (lunes y martes) y una fracción del miércoles
+            var c = BaseDePrueba.Nueva();
+            Solicitud(c, EstadoSolicitud.Pendiente, new DateTime(2026, 11, 21, 12, 0, 0));
+
+            Assert.Empty((await Servicio(c).ObtenerResumenAsync()).Alertas);
+        }
+
+        [Fact]
+        public async Task AlertaDeHerramientasPerdidasPendientesDeCobro()
+        {
+            var c = BaseDePrueba.Nueva();
+            Herramientas(c, 10);
+            Prestamo(c, 1, 1, EstadoPrestamo.Perdida, diasAtras: 2);
+            Prestamo(c, 1, 1, EstadoPrestamo.Perdida, diasAtras: 3);
+            Prestamo(c, 1, 1, EstadoPrestamo.Cobrada, diasAtras: 4);      // ya cobrada: no alerta
+            Prestamo(c, 1, 1, EstadoPrestamo.Devuelta, diasAtras: 5);
+
+            var alerta = Assert.Single((await Servicio(c).ObtenerResumenAsync()).Alertas);
+
+            Assert.Equal(SeveridadAlerta.Media, alerta.Severidad);
+            Assert.Equal("2 préstamo(s) de herramienta perdido(s) pendiente(s) de cobro.", alerta.Mensaje);
         }
 
         [Fact]

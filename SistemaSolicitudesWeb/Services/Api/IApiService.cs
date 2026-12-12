@@ -8,5 +8,9 @@ namespace SistemaSolicitudesWeb.Services.Api
         Task<ApiResultado> PostAsync(string ruta, object? cuerpo, CancellationToken cancellationToken = default);
         Task<ApiResultado> PutAsync(string ruta, object? cuerpo, CancellationToken cancellationToken = default);
         Task<ApiResultado> DeleteAsync(string ruta, CancellationToken cancellationToken = default);
+
+        // Reenvía la petición tal cual (JSON, multipart, descargas) y devuelve la respuesta sin leerla, para copiarla como flujo.
+        // null si no hay conexión o se agotó el tiempo. Quien la recibe la libera (Dispose).
+        Task<HttpResponseMessage?> ReenviarAsync(HttpMethod metodo, string rutaApi, Stream? cuerpo, string? contentType, CancellationToken cancellationToken = default);
     }
 }

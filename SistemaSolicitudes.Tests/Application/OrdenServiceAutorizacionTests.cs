@@ -27,14 +27,15 @@ namespace SistemaSolicitudes.Tests.Application
             return (new OrdenService(contexto, new RelojDePrueba(), new UsuarioDePrueba(JefeId, Rol.JefeEjecutor)), contexto);
         }
 
-        private static CrearOrdenDto Datos(string ejecucion, string? proveedor = null) => new()
+        private static CrearOrdenDto Datos(string ejecucion, string? proveedor = null, string? contacto = "981 555 0100") => new()
         {
             FolioSolicitud = "SOL-26-001",
             TipoServicioId = 1,
             TrabajoARealizar = "Cambiar el compresor",
             TipoGestion = "Correctivo",
             Ejecucion = ejecucion,
-            ProveedorExterno = proveedor
+            ProveedorExterno = proveedor,
+            ContactoProveedor = contacto
         };
 
         [Fact]

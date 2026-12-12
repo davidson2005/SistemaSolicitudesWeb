@@ -13,7 +13,21 @@ namespace SistemaSolicitudesInfrastructure.Data.Configuraciones.Inventario
             e.Property(h => h.Numero_Serie).HasColumnType("nvarchar(20)");
             e.Property(h => h.Marca).HasColumnType("varchar(20)");
 
-            e.ToTable(t => t.HasCheckConstraint("CK_Herramienta_NumeroSerie", "[Numero_Serie] IS NULL OR [Cantidad] = 1"));
+            // Una condición o un estado en uso no se borra (antes la llave era en cascada: borrarlos habría arrastrado las herramientas)
+            e.HasOne(h => h.Condicion).WithMany(c => c.Herramientas).HasForeignKey(h => h.CondicionId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(h => h.EstadoActual).WithMany(x => x.Herramientas).HasForeignKey(h => h.EstadoActualId).OnDelete(DeleteBehavior.Restrict);
+
+            e.Property(h => h.ValorReposicion).HasColumnType("decimal(10,2)");
+            // rowversion: si dos peticiones cambian el total de piezas a la vez, la segunda no pisa a la primera
+            e.Property(h => h.Version).IsRowVersion();
+
+            // Una herramienta con número de serie es una sola pieza; si se pierde (0 piezas) conserva su número
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Herramienta_NumeroSerie", "[Numero_Serie] IS NULL OR [Cantidad] <= 1");
+                t.HasCheckConstraint("CK_Herramienta_Cantidad", "[Cantidad] >= 0");
+                t.HasCheckConstraint("CK_Herramienta_ValorReposicion", "[ValorReposicion] >= 0");
+            });
         }
     }
 

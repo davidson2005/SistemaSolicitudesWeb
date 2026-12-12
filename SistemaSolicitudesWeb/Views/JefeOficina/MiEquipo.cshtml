@@ -1,0 +1,40 @@
+@{
+    ViewData["Title"] = "Mi equipo";
+}
+
+<link rel="stylesheet" href="~/css/Solicitante/Solicitante.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/JefeArea/JefeArea.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/JefeOficina/JefeOficina.css" asp-append-version="true" />
+
+<div class="Sol-Pagina" id="vistaMiEquipo">
+    <div class="Sol-Encabezado">
+        <div>
+            <h2 class="fw-bold m-0">Mi equipo</h2>
+            <p class="text-muted m-0">Los técnicos activos y cuántas órdenes tiene abiertas cada uno. Ordenados del más cargado al menos cargado.</p>
+        </div>
+        <p class="JA-Resumen m-0" id="resumenEquipo" role="status">Cargando...</p>
+    </div>
+
+    <div class="alert alert-danger d-none" id="avisoError" role="alert"></div>
+
+    <div class="Sol-Tabla" tabindex="0" role="region" aria-labelledby="tituloTabla">
+        <!-- Roles explícitos: en modo tarjeta el CSS pone display:block y algunos lectores de pantalla dejan de tratarlo como tabla -->
+        <table role="table">
+            <caption id="tituloTabla" class="visually-hidden">Técnicos y sus órdenes abiertas</caption>
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th scope="col" role="columnheader">Técnico</th>
+                    <th scope="col" role="columnheader">Carga</th>
+                    <th scope="col" role="columnheader">Órdenes abiertas</th>
+                </tr>
+            </thead>
+            <tbody id="tbodyEquipo" role="rowgroup"></tbody>
+        </table>
+    </div>
+
+    <p class="Sol-Estado text-muted" id="estadoLista" role="status">Cargando técnicos...</p>
+</div>
+
+<script src="~/js/Solicitante/aviso.js" asp-append-version="true"></script>
+<script src="~/js/JefeOficina/asignacion.js" asp-append-version="true"></script>
+<script src="~/js/JefeOficina/MiEquipo.js" asp-append-version="true"></script>

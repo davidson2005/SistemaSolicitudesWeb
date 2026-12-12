@@ -28,11 +28,38 @@ namespace SistemaSolicitudesWeb.Services.Api
         public static ApiResultado Respuesta(HttpStatusCode codigoEstado, string contenido) => new(codigoEstado, contenido);
         public static ApiResultado ErrorConexion() => new(null, string.Empty);
 
-        // Convierte el JSON de la respuesta al tipo indicado (null si viene vacío)
+        // Convierte el JSON de la respuesta al tipo indicado (null si viene vacío o no es JSON)
         public T? Leer<T>()
         {
             if (string.IsNullOrWhiteSpace(Contenido)) return default;
-            return JsonSerializer.Deserialize<T>(Contenido, OpcionesJson);
+            try
+            {
+                return JsonSerializer.Deserialize<T>(Contenido, OpcionesJson);
+            }
+            catch (JsonException)
+            {
+                // Una respuesta que no es JSON (por ejemplo una página de error de un proxy) se trata como vacía
+                return default;
+            }
+        }
+
+        // El "mensaje" con que la API explica un error ({ mensaje: "..." }), o null si no lo trae o el cuerpo no es JSON
+        public string? LeerMensaje()
+        {
+            if (string.IsNullOrWhiteSpace(Contenido)) return null;
+            try
+            {
+                using var documento = JsonDocument.Parse(Contenido);
+                return documento.RootElement.ValueKind == JsonValueKind.Object
+                    && documento.RootElement.TryGetProperty("mensaje", out var mensaje)
+                    && mensaje.ValueKind == JsonValueKind.String
+                        ? mensaje.GetString()
+                        : null;
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
         }
     }
 }

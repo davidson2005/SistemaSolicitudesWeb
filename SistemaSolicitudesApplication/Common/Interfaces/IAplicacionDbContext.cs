@@ -20,6 +20,7 @@ namespace SistemaSolicitudesApplication.Common.Interfaces
         DbSet<OrdenHerramienta> OrdenHerramientas { get; }
         DbSet<Area> Areas { get; }
         DbSet<Edificio> Edificios { get; }
+        DbSet<Lugar> Lugares { get; }
         DbSet<TipoServicio> TiposDeServicio { get; }
         DbSet<Categoria> Categorias { get; }
         DbSet<CondicionHerramienta> CondicionesHerramienta { get; }
@@ -27,11 +28,15 @@ namespace SistemaSolicitudesApplication.Common.Interfaces
         DbSet<Material> Materiales { get; }
         DbSet<OrdenMaterial> OrdenMateriales { get; }
         DbSet<MovimientoInventario> MovimientosInventario { get; }
+        DbSet<Compra> Compras { get; }
+        DbSet<CompraPartida> CompraPartidas { get; }
         DbSet<RegistroBitacora> Bitacora { get; }
         DbSet<Dictamen> Dictamenes { get; }
         DbSet<EvidenciaDictamen> EvidenciasDictamen { get; }
         DbSet<DecisionAutorizacion> DecisionesAutorizacion { get; }
         DbSet<CotizacionOrden> CotizacionesOrden { get; }
+        DbSet<RestablecimientoContrasena> RestablecimientosContrasena { get; }
+        DbSet<ProgresoDeAvisos> ProgresoAvisos { get; }
 
         // Para guardar varios cambios juntos o ninguno (por ejemplo una orden y su registro en la bitácora)
         DatabaseFacade Database { get; }
@@ -44,5 +49,11 @@ namespace SistemaSolicitudesApplication.Common.Interfaces
     public class LlaveDuplicadaException : DbUpdateException
     {
         public LlaveDuplicadaException(string mensaje, Exception interna) : base(mensaje, interna) { }
+    }
+
+    // SQL Server eligió esta petición como víctima de un interbloqueo (error 1205): se deshizo entera y se puede reintentar
+    public class InterbloqueoException : DbUpdateException
+    {
+        public InterbloqueoException(string mensaje, Exception interna) : base(mensaje, interna) { }
     }
 }

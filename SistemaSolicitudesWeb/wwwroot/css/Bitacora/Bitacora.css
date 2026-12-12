@@ -1,0 +1,95 @@
+/* Bitácora (SUPER_ADMIN). Usa las variables y clases de Solicitante.css (se carga antes).
+   Navegador mínimo: Chrome o Edge actuales (anidado de CSS) */
+
+.Bit-Muestra {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+}
+
+.Bit-Filtros {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.Bit-Atajos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    .btn { min-block-size: var(--sol-objetivo); }
+}
+
+.Bit-Campos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 0.75rem 1rem;
+
+    .Sol-Campo { margin: 0; }
+}
+
+.Bit-Barra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.Bit-Resumen {
+    font-weight: 700;
+    color: var(--sol-azul);
+}
+
+/* Enlaces que filtran (la clave y el usuario): parecen enlace, son botones */
+.Bit-Filtrar {
+    min-block-size: var(--sol-objetivo);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--sol-azul);
+    text-align: start;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    &:hover { text-decoration-thickness: 2px; }
+}
+
+.Bit-Quitar, .Bit-Limpiar { min-block-size: var(--sol-objetivo); }
+
+.Bit-Detalle {
+    max-inline-size: 32rem;
+
+    summary { color: var(--sol-azul); cursor: pointer; min-block-size: var(--sol-objetivo); display: flex; align-items: center; }
+}
+
+.Bit-Chip {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: center;
+    align-self: flex-start;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #3730a3;
+    font-weight: 600;
+
+    &[hidden] { display: none; }
+}
+
+.Bit-Error {
+    color: #b91c1c;
+    font-size: 0.875rem;
+
+    &:empty { display: none; }
+}
+
+#errFiltros:focus, #errPurga:focus {
+    outline: 2px solid var(--sol-azul);
+    outline-offset: 2px;
+}

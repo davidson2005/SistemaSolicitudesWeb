@@ -6,10 +6,17 @@
         return new URL(url, window.location.origin).pathname.toLowerCase().replace(/\/$/, '');
     }
 
-    // Marca como activa la opción indicada y quita el activo de las demás
+    // Marca como activa la opción indicada y quita el activo de las demás. aria-current="page" dice a los lectores
+    // de pantalla cuál es la página actual (el color de "activo" solo se ve)
     function marcarActivo(opcion) {
-        opciones.forEach(item => item.classList.remove('activo'));
-        if (opcion) opcion.classList.add('activo');
+        opciones.forEach(item => {
+            item.classList.remove('activo');
+            item.querySelector('.nav-link').removeAttribute('aria-current');
+        });
+        if (opcion) {
+            opcion.classList.add('activo');
+            opcion.querySelector('.nav-link').setAttribute('aria-current', 'page');
+        }
     }
 
     // Activa la opción cuya URL coincide con la indicada (si ninguna coincide, deja el activo como estaba)

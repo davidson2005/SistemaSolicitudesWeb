@@ -26,6 +26,25 @@ namespace SistemaSolicitudes.Tests.Core
             Assert.Null(solicitud.FechaRespuesta);
         }
 
+        [Fact]
+        public void CrearGuardaElLugarDelCatalogo()
+        {
+            var solicitud = Solicitud.Crear("SOL-26-001", "x", 1, 7, TipoEjecucion.Interno, Elaboracion, requiereAprobacion: false,
+                edificioId: 1, lugarFalla: "Aula B-101", lugarId: 7);
+
+            Assert.Equal(7, solicitud.LugarId);
+            Assert.Equal("Aula B-101", solicitud.LugarFalla);
+        }
+
+        [Fact]
+        public void SinLugarDelCatalogoElLugarIdEsNulo()
+        {
+            var solicitud = Solicitud.Crear("SOL-26-001", "x", 1, 7, TipoEjecucion.Interno, Elaboracion, requiereAprobacion: false,
+                edificioId: 1, lugarFalla: "Pasillo");
+
+            Assert.Null(solicitud.LugarId);
+        }
+
         [Theory]
         [InlineData("")]
         [InlineData("   ")]

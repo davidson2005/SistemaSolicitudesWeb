@@ -15,8 +15,9 @@ namespace SistemaSolicitudesWeb.Controllers.Login
         }
 
         [HttpGet]
-        public IActionResult Index(bool demasiadosIntentos = false)
+        public IActionResult Index(bool demasiadosIntentos = false, bool contrasenaCambiada = false)
         {
+            ViewData["ContrasenaCambiada"] = contrasenaCambiada;
             // Llega aquí cuando el límite de peticiones de Program.cs rechazó el envío
             if (demasiadosIntentos)
                 ModelState.AddModelError(string.Empty, "Demasiados intentos de inicio de sesión. Espera un minuto e intenta de nuevo.");
@@ -33,13 +34,17 @@ namespace SistemaSolicitudesWeb.Controllers.Login
                 return View(model);
 
             // LoginService habla con la API e inicia la sesión; aquí solo se decide a dónde ir
-            var resultado = await _loginService.IniciarSesionAsync(model.Email, model.Password, model.Rol, cancellationToken);
+            var resultado = await _loginService.IniciarSesionAsync(model.Email, model.Password, cancellationToken);
 
             if (!resultado.Exito)
             {
                 ModelState.AddModelError(string.Empty, resultado.Error!);
                 return View(model);
             }
+
+            // Con contraseña temporal solo puede cambiarla
+            if (resultado.DebeCambiarContrasena)
+                return RedirectToAction("CambiarContraseña", "Cuenta");
 
             // LoginService ya rechazó los roles sin destino, y ambos leen Roles.Destinos
             var destino = Roles.Destinos[resultado.Rol];
